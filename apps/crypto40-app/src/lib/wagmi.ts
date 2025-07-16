@@ -3,7 +3,7 @@ import { mainnet, sepolia, arbitrum, polygon } from "wagmi/chains";
 import { metaMask, walletConnect, coinbaseWallet, injected } from "wagmi/connectors";
 
 // WalletConnect Project ID - you should get this from https://cloud.walletconnect.com
-const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "202d4be6ba30a3728d439b4a2c2f6f98";
+const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
 let cachedConfig: ReturnType<typeof createConfig> | null = null;
 
