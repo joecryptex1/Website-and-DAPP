@@ -1,9 +1,13 @@
 import { http, createConfig } from "wagmi";
 import { mainnet, sepolia, arbitrum, polygon } from "wagmi/chains";
-import { metaMask, walletConnect, coinbaseWallet, injected } from "wagmi/connectors";
+import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 
-// WalletConnect Project ID - you should get this from https://cloud.walletconnect.com
+// You need to get a project ID from https://cloud.walletconnect.com
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+
+if (!projectId) {
+  console.warn("WalletConnect Project ID is not set. Some wallets will be disabled.");
+}
 
 let cachedConfig: ReturnType<typeof createConfig> | null = null;
 
@@ -12,36 +16,26 @@ function createWagmiConfig() {
     return cachedConfig;
   }
 
+  const connectors = [
+    metaMask(),
+    coinbaseWallet({
+      appName: "Crypto40",
+    }),
+    walletConnect({
+      projectId: projectId || "",
+      metadata: {
+        name: "Crypto40",
+        description: "Crypto40 DeFi Application",
+        url: "https://cryptex.finance",
+        icons: [""],
+      },
+    }),
+    injected(),
+  ];
+
   cachedConfig = createConfig({
     chains: [mainnet, sepolia, arbitrum, polygon],
-    connectors: [
-      metaMask(),
-      walletConnect({
-        projectId,
-        metadata: {
-          name: "Crypto40",
-          description: "Crypto40 DeFi Application",
-          url: typeof window !== "undefined" ? window.location.origin : "",
-          icons: ["https://walletconnect.com/walletconnect-logo.png"],
-        },
-      }),
-      coinbaseWallet({
-        appName: "Crypto40",
-        appLogoUrl: "https://walletconnect.com/walletconnect-logo.png",
-      }),
-      injected({
-        target() {
-          return {
-            id: "rainbow",
-            name: "Rainbow",
-            provider:
-              typeof window !== "undefined" && (window as { ethereum?: { isRainbow?: boolean } }).ethereum?.isRainbow
-                ? (window as { ethereum: any }).ethereum // eslint-disable-line @typescript-eslint/no-explicit-any
-                : undefined,
-          };
-        },
-      }),
-    ],
+    connectors,
     transports: {
       [mainnet.id]: http(),
       [sepolia.id]: http(),

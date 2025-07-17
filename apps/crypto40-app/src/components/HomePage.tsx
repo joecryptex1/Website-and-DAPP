@@ -1,13 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAccount, useDisconnect } from "wagmi";
 import WalletModal from "./WalletModal";
 
 export default function HomePage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
+
+  const CONTENT = {
+    title: "Crypto40",
+    loading: "Loading...",
+    connected: "Your wallet is connected! Welcome to Crypto40.",
+    disconnected: "Connect your wallet to get started.",
+    connectWallet: "Connect a Wallet",
+    walletInfo: "Wallet Information",
+    status: "Status",
+    address: "Address",
+    statusConnected: "Connected ✓",
+  } as const;
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
 
   const handleConnect = () => {
     if (isConnected) {
@@ -22,11 +39,33 @@ export default function HomePage() {
   };
 
   const getButtonText = () => {
+    if (!isHydrated) {
+      return CONTENT.loading;
+    }
     if (isConnected && address) {
       return formatAddress(address);
     }
-    return "Connect a Wallet";
+    return CONTENT.connectWallet;
   };
+
+  if (!isHydrated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+        <div className="container mx-auto px-4 py-16">
+          <div className="text-center">
+            <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-6">Crypto40</h1>
+            <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">Loading...</p>
+            <button
+              disabled
+              className="px-8 py-3 rounded-lg font-semibold text-white bg-gray-400 cursor-not-allowed shadow-lg"
+            >
+              Loading...
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
