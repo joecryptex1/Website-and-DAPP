@@ -16,22 +16,26 @@ function createWagmiConfig() {
     return cachedConfig;
   }
 
-  const connectors = [
-    metaMask(),
-    coinbaseWallet({
-      appName: "Crypto40",
-    }),
-    walletConnect({
-      projectId: projectId || "",
-      metadata: {
-        name: "Crypto40",
-        description: "Crypto40 DeFi Application",
-        url: "https://cryptex.finance",
-        icons: [""],
-      },
-    }),
-    injected(),
-  ];
+  // Skip WalletConnect initialization during SSR
+  const connectors =
+    typeof window !== "undefined"
+      ? [
+          metaMask(),
+          coinbaseWallet({
+            appName: "Crypto40",
+          }),
+          walletConnect({
+            projectId: projectId || "",
+            metadata: {
+              name: "Crypto40",
+              description: "Crypto40 DeFi Application",
+              url: "https://cryptex.finance",
+              icons: [""],
+            },
+          }),
+          injected(),
+        ]
+      : [];
 
   cachedConfig = createConfig({
     chains: [mainnet, sepolia, arbitrum, polygon],
