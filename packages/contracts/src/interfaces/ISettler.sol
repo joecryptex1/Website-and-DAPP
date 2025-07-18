@@ -23,7 +23,12 @@ interface ISettler {
   error NotOrderOwner();
   error OrderExpired();
   error OrderIsFilling();
-  function setInstitutionStatus(address _institution, bool _status) external;
+  error OrderNotFilled();
+  error OrderNotOpen();
+  error OrderNotFilling();
+  error OrderNotExpired();
+  function addInstitution(address _institution, address _custody) external;
+  function removeInstitution(address _institution) external;
   function setMarketMakerStatus(address _marketMaker, bool _status) external;
   function setPaused(bool _paused) external;
   function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external;
