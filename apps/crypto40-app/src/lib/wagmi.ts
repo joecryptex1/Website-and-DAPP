@@ -1,0 +1,60 @@
+import { http, createConfig } from "wagmi";
+import { mainnet, sepolia, arbitrum, polygon } from "wagmi/chains";
+import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
+
+// You need to get a project ID from https://cloud.walletconnect.com
+const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+
+if (!projectId) {
+  console.warn("WalletConnect Project ID is not set. Some wallets will be disabled.");
+}
+
+let cachedConfig: ReturnType<typeof createConfig> | null = null;
+
+function createWagmiConfig() {
+  if (cachedConfig) {
+    return cachedConfig;
+  }
+
+  // Skip WalletConnect initialization during SSR
+  const connectors =
+    typeof window !== "undefined"
+      ? [
+          metaMask(),
+          coinbaseWallet({
+            appName: "Crypto40",
+          }),
+          walletConnect({
+            projectId: projectId || "",
+            metadata: {
+              name: "Crypto40",
+              description: "Crypto40 DeFi Application",
+              url: "https://cryptex.finance",
+              icons: [""],
+            },
+          }),
+          injected(),
+        ]
+      : [];
+
+  cachedConfig = createConfig({
+    chains: [mainnet, sepolia, arbitrum, polygon],
+    connectors,
+    transports: {
+      [mainnet.id]: http(),
+      [sepolia.id]: http(),
+      [arbitrum.id]: http(),
+      [polygon.id]: http(),
+    },
+  });
+
+  return cachedConfig;
+}
+
+export const config = createWagmiConfig();
+
+declare module "wagmi" {
+  interface Register {
+    config: typeof config;
+  }
+}
