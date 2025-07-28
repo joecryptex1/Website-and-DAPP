@@ -16,7 +16,6 @@ interface ISettler {
   event OrderTaken(int256 orderId, address user, uint256 nonce);
   event OrderFilled(int256 orderId, address marketMaker, uint256 nonce);
   error DeviationTooHigh();
-  error OnlyAdmin();
   error OnlyGuardian();
   error OnlyAllowedInstitutions();
   error OnlyAllowedMarketMakers();
@@ -27,10 +26,11 @@ interface ISettler {
   error OrderNotOpen();
   error OrderNotFilling();
   error OrderNotExpired();
+  function pause() external;
+  function unpause() external;
   function addInstitution(address _institution, address _custody) external;
   function removeInstitution(address _institution) external;
   function setMarketMakerStatus(address _marketMaker, bool _status) external;
-  function setPaused(bool _paused) external;
   function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external;
   function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external;
   function createOrder(address _inputToken, uint256 _amount) external;

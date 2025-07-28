@@ -9,6 +9,8 @@ import { MockERC20 } from "../src/mockups/MockToken.sol";
 import { IERC20Errors } from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
 import { Crypto40 } from "../src/Crypto40.sol";
 import { ISettler } from "../src/interfaces/ISettler.sol";
+import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
+import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
 
 contract SettlerTest is Test {
   Settler public settler;
@@ -67,9 +69,9 @@ contract SettlerTest is Test {
 
   // test: only admin can update the open and fill deadlines
   function test_OnlyAdminCanUpdateOpenAndFillDeadlines() public {
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setOpenDeadlineConfig(1 hours);
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setFillDeadlineConfig(1 hours);
     vm.startPrank(ADMIN);
     settler.setOpenDeadlineConfig(1 hours);
@@ -80,7 +82,7 @@ contract SettlerTest is Test {
 
   //test: only admin can set the deviation
   function test_OnlyAdminCanSetTheDeviation() public {
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setDeviation(100);
   }
 
@@ -94,19 +96,19 @@ contract SettlerTest is Test {
   // Test: only guardian can pause the contract
   function test_OnlyGuardianCanPauseTheContract() public {
     vm.expectRevert(ISettler.OnlyGuardian.selector);
-    settler.setPaused(true);
+    settler.pause();
     vm.expectRevert(ISettler.OnlyGuardian.selector);
-    settler.setPaused(false);
+    settler.unpause();
     vm.startPrank(GUARDIAN);
-    settler.setPaused(true);
+    settler.pause();
     assertEq(settler.paused(), true);
-    settler.setPaused(false);
+    settler.unpause();
     assertEq(settler.paused(), false);
   }
 
   // Test: Only admin can add institutions to allowlist
   function test_OnlyAdminCanAddInstitutionsToAllowlist() public {
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.addInstitution(NOT_ALLOWED_INSTITUTION, CUSTODY);
     vm.startPrank(ADMIN);
     settler.addInstitution(INSTITUTION, CUSTODY);
@@ -127,7 +129,7 @@ contract SettlerTest is Test {
     assertEq(settler.allowedInstitutions(INSTITUTION), false);
     assertEq(settler.allowedInstitutions(INSTITUTION_2), true);
     vm.stopPrank();
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.removeInstitution(INSTITUTION_2);
     assertEq(settler.institutionToCustody(INSTITUTION), address(0));
     assertEq(settler.institutionToCustody(INSTITUTION_2), CUSTODY_2);
@@ -135,7 +137,7 @@ contract SettlerTest is Test {
 
   // Test: Only admin can add market makers to allowlist
   function test_OnlyAdminCanAddMarketMakersToAllowlist() public {
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setMarketMakerStatus(NOT_ALLOWED_MARKET_MAKER, true);
     vm.startPrank(ADMIN);
     settler.setMarketMakerStatus(MARKET_MAKER, true);
@@ -154,7 +156,7 @@ contract SettlerTest is Test {
     assertEq(settler.allowedMarketMakers(MARKET_MAKER), false);
     assertEq(settler.allowedMarketMakers(MARKET_MAKER_2), true);
     vm.stopPrank();
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setMarketMakerStatus(MARKET_MAKER_2, false);
   }
 
@@ -402,7 +404,7 @@ contract SettlerTest is Test {
   function test_OnlyAdminCanMarkAnOrderAsFilled() public {
     createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
     vm.prank(MARKET_MAKER);
-    vm.expectRevert(ISettler.OnlyAdmin.selector);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, MARKET_MAKER));
     settler.markOrderAsFilled(1);
   }
 
@@ -424,110 +426,81 @@ contract SettlerTest is Test {
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.FILLED));
   }
 
-  // Test: Allowed Market Makers can fulfill orders
-  function test_AllowedMarketMakersCanCompleteAnOrder() public {
-    // MockERC20(address(USDC)).mint(INSTITUTION, 250_000_000); // 250 USDC
-    // vm.startPrank(ADMIN);
-    // tcap.addInstitution(INSTITUTION);
-    // tcap.addMarketMaker(MARKET_MAKER);
-    // vm.stopPrank();
-    // vm.startPrank(INSTITUTION);
-    // MockERC20(address(USDC)).approve(address(tcap), 250_000_000);
-    // tcap.createOrder(address(USDC), 250_000_000);
-    // vm.stopPrank();
-    // vm.startPrank(MARKET_MAKER);
-    // tcap.fillOrder(1);
-    // vm.stopPrank();
-    //  revert("Not implemented");
-  }
-
-  // Test: Orders deposits can support any ERC20
-  function test_OrdersSupportAnyERC20() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: Orders only support USDC, USDT, and ETH
-  function test_OrdersOnlySupportSpecificTokens() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: Market Maker can submit proof and enable minting after PoR update
-  function test_MarketMakerCanSubmitProofAfterPoRUpdate() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: TCAP minted amount is related to TCAP price
-  function test_TCAPMintAmountRelatedToPrice() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: Orders are measured in USD
-  function test_OrdersMeasuredInUSD() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: Core Team Multisig can control parameters
-  function test_CoreTeamMultisigCanControlParameters() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
   // Test: Emergency Signer can pause
   function test_EmergencySignerCanPause() public {
-    // TODO: Implement test
-    //  revert("Not implemented");
-  }
-
-  // Test: Oracles are defined at deploy time
-  function test_OraclesDefinedAtDeployTime() public {
-    // TODO: Implement test
     //  revert("Not implemented");
   }
 
   // Test: Burning TCAP creates an Order
   function test_BurningTCAPCreatesOrder() public {
-    // TODO: Implement test
     //  revert("Not implemented");
   }
 
   // Test: Market Makers can fulfill burn orders
   function test_MarketMakersCanFulfillBurnOrders() public {
-    // TODO: Implement test
     //  revert("Not implemented");
   }
 
   // Test: TCAP is burned and USD is released
   function test_TCAPBurnedAndUSDReleased() public {
-    // TODO: Implement test
     // revert("Not implemented");
   }
 
   // Test: Only admin can claim fees
   function test_OnlyAdminCanClaimFees() public {
-    // TODO: Implement test
     // revert("Not implemented");
   }
 
   // Test: Only admin can update the emergency signer
   function test_OnlyAdminCanUpdateEmergencySigner() public {
-    // TODO: Implement test
     // revert("Not implemented");
   }
 
   // Test: Only admin can claim ETH or ERC20 Tokens
   function test_OnlyAdminCanClaimETHOrERC20Tokens() public {
-    // TODO: Implement test
     // revert("Not implemented");
   }
 
-  // TODO: it should pause contracts
-  // TODO: token shouldn't be transferrable
-  // TODO: fuzz some tests
+  // Test: Create order should fail if paused
+  function test_CreateOrderShouldFailIfPaused() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(GUARDIAN);
+    settler.pause();
+    vm.startPrank(INSTITUTION);
+    vm.expectRevert(Pausable.EnforcedPause.selector);
+    settler.createOrder(address(USDC), 250_000_000);
+  }
+
+  // Test: Take order should fail if paused
+  function test_TakeOrderShouldFailIfPaused() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(GUARDIAN);
+    settler.pause();
+    vm.startPrank(MARKET_MAKER);
+    vm.expectRevert(Pausable.EnforcedPause.selector);
+    settler.takeOrder(1);
+    vm.stopPrank();
+  }
+
+  // Test: Fill order should fail if paused
+  function test_FillOrderShouldFailIfPaused() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(GUARDIAN);
+    settler.pause();
+    vm.startPrank(MARKET_MAKER);
+    vm.expectRevert(Pausable.EnforcedPause.selector);
+    settler.fillOrder(1);
+    vm.stopPrank();
+  }
+
+  // Test update order status should fail if paused
+  function test_UpdateOrderStatusShouldFailIfPaused() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(GUARDIAN);
+    settler.pause();
+    vm.expectRevert(Pausable.EnforcedPause.selector);
+    settler.updateOrderStatus(1);
+  }
 
   // Utils
   function createOrder(address _institution, address _marketMaker, address _inputToken, uint256 _amount) public {
