@@ -59,7 +59,7 @@ contract SettlerTest is Test {
   // Test: should deploy with the correct parameters
   function test_ShouldDeployWithCorrectParameters() public view {
     assertEq(settler.owner(), ADMIN);
-    assertEq(settler.GUARDIAN(), GUARDIAN);
+    assertEq(settler.guardian(), GUARDIAN);
     assertEq(settler.openDeadlineConfig(), openDeadlineConfig);
     assertEq(settler.fillDeadlineConfig(), fillDeadlineConfig);
     assertEq(address(settler.TOKEN_PRICE_ORACLE()), address(TOKEN_PRICE_ORACLE));
@@ -91,6 +91,15 @@ contract SettlerTest is Test {
     vm.startPrank(ADMIN);
     settler.setDeviation(100);
     assertEq(settler.deviation(), 100);
+  }
+
+  //test: only admin can set the guardian
+  function test_OnlyAdminCanSetTheGuardian() public {
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
+    settler.setGuardian(INSTITUTION);
+    vm.startPrank(ADMIN);
+    settler.setGuardian(INSTITUTION);
+    assertEq(settler.guardian(), INSTITUTION);
   }
 
   // Test: only guardian can pause the contract
