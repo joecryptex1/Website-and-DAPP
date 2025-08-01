@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "lerna run build",
+    "dev:crypto40": "pnpm --filter @cryptex/ui build && pnpm --filter crypto40-app dev",
     "clean": "lerna exec -- rm -rf node_modules build && rm -rf node_modules",
     "test": "lerna run test",
     "lint": "eslint .",
