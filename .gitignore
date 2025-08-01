@@ -1,6 +1,10 @@
 node_modules
 apps/crypto40-app/.next/
 
+# Build artifacts
+**/dist/
+packages/*/dist/
+
 # Cursor IDE files
 .cursor/
 .cursorrules*
