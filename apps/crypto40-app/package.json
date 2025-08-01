@@ -7,13 +7,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint src --ext .ts,.tsx"
   },
   "dependencies": {
+    "@cryptex/ui": "workspace:*",
     "@tanstack/react-query": "^5.17.19",
     "next": "^15.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-responsive": "^10.0.0",
     "viem": "^2.7.9",
     "wagmi": "^2.5.7"
   },
@@ -22,8 +24,6 @@
     "@types/react": "^18.2.48",
     "@types/react-dom": "^18.2.18",
     "autoprefixer": "^10.4.17",
-    "eslint": "^8.56.0",
-    "eslint-config-next": "^15.0.0",
     "pino-pretty": "^13.0.0",
     "postcss": "^8.4.33",
     "tailwindcss": "^3.4.1",
