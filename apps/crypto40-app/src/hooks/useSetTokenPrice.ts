@@ -12,7 +12,7 @@ export const useSetTokenPrice = (setToken: SupportedSetTokens) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Mock price data - in real app you'd fetch from API
+    // Mock price data - coming soon: fetch from API
     const timer = setTimeout(() => {
       const mockData: SetTokenPriceData = {
         priceOneSetToken: setToken === SupportedSetTokens.crypto40 ? 125.5 : 89.75,

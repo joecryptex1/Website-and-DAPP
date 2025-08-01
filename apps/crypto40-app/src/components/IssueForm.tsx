@@ -33,7 +33,6 @@ export const IssueForm = () => {
   const [inputValue, setInputValue] = useState("");
   const [indexAmountBI, setIndexAmountBI] = useState(BigInt(0));
 
-  // Log unused variables to avoid ESLint errors
   console.log("User address:", userAddress);
   const { data: tokensBalances } = useTokensBalances();
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
