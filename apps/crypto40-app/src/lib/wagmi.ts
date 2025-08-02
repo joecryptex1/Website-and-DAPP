@@ -1,5 +1,5 @@
 import { http, createConfig } from "wagmi";
-import { mainnet, sepolia, arbitrum, polygon } from "wagmi/chains";
+import { mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy } from "wagmi/chains";
 import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 
 // You need to get a project ID from https://cloud.walletconnect.com
@@ -30,7 +30,7 @@ function createWagmiConfig() {
               name: "Crypto40",
               description: "Crypto40 DeFi Application",
               url: "https://cryptex.finance",
-              icons: [""],
+              icons: ["https://cryptex.finance/favicon.ico"],
             },
           }),
           injected(),
@@ -38,13 +38,15 @@ function createWagmiConfig() {
       : [];
 
   cachedConfig = createConfig({
-    chains: [mainnet, sepolia, arbitrum, polygon],
+    chains: [mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
     connectors,
     transports: {
       [mainnet.id]: http(),
       [sepolia.id]: http(),
       [arbitrum.id]: http(),
+      [arbitrumSepolia.id]: http(),
       [polygon.id]: http(),
+      [polygonAmoy.id]: http(),
     },
   });
 

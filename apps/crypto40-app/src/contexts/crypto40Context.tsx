@@ -34,7 +34,6 @@ export const useCrypto40Context = () => {
 export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
   const [selectedSetToken, setSelectedSetToken] = useState<SupportedSetTokens>(SupportedSetTokens.crypto40);
 
-  // Mock data - in real app this would come from API/blockchain
   const snapshots: Snapshot[] = [
     {
       timestamp: Date.now(),

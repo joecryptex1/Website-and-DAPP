@@ -5,15 +5,18 @@
   "main": "index.js",
   "scripts": {
     "build": "lerna run build",
+    "build:contracts": "cd packages/contracts && forge build",
+    "build:contracts:full": "pnpm run build:contracts && cd apps/crypto40-app && pnpm extract-abi",
     "dev:crypto40": "pnpm --filter @cryptex/ui build && pnpm --filter crypto40-app dev",
     "clean": "lerna exec -- rm -rf node_modules build && rm -rf node_modules",
     "test": "lerna run test",
+    "test:contracts": "cd packages/contracts && forge test",
     "lint": "eslint .",
     "prettier": "prettier -c .",
     "prettier:fix": "prettier -w .",
     "lint:ts": "eslint './**/**/*.ts' './**/**/*.tsx'",
     "lint:ts:fix": "pnpm run lint:ts --fix",
-    "lint:sol": "solhint './packages/contracts/contracts/**/*.sol'",
+    "lint:sol": "solhint './packages/contracts/src/**/*.sol'",
     "lint:sol:fix": "pnpm run lint:sol --fix --noPrompt",
     "format": "prettier --write .",
     "prepare": "husky"
@@ -48,5 +51,8 @@
     ],
     "**/*": "prettier --write --ignore-unknown"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "resolutions": {
+    "viem": "^2.23.2"
+  }
 }
