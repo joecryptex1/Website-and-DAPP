@@ -4,6 +4,7 @@ pragma solidity 0.8.29;
 import { Test } from "forge-std/Test.sol";
 import { Crypto40 } from "../src/Crypto40.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
+import { ITokenIndex } from "../src/interfaces/ITokenIndex.sol";
 
 contract Crypto40Test is Test {
   Crypto40 public crypto40;
@@ -53,7 +54,7 @@ contract Crypto40Test is Test {
   function test_tokenCanNotBeTransferred() public {
     vm.startPrank(OWNER);
     crypto40.mint(OWNER, 1000);
-    vm.expectRevert(Crypto40.NotTransferable.selector);
+    vm.expectRevert(ITokenIndex.NotTransferable.selector);
     crypto40.transfer(USER, 1000);
     vm.stopPrank();
   }
@@ -64,13 +65,13 @@ contract Crypto40Test is Test {
     crypto40.approve(USER, 1000);
     vm.stopPrank();
     vm.startPrank(USER);
-    vm.expectRevert(Crypto40.NotTransferable.selector);
+    vm.expectRevert(ITokenIndex.NotTransferable.selector);
     crypto40.transferFrom(OWNER, USER, 1000);
     vm.stopPrank();
   }
 
   function test_onlyAdminCanSetTransferable() public {
-    vm.expectRevert(abi.encodeWithSelector(Crypto40.NotAdmin.selector, address(this)));
+    vm.expectRevert(abi.encodeWithSelector(ITokenIndex.NotAdmin.selector, address(this)));
     crypto40.setTransferable(true);
   }
 
