@@ -32,7 +32,7 @@ export const TokenMetadata: Record<SupportedTokens, TokenData> = {
     name: "USDC",
     decimals: 6,
     icon: "/icons/usdc.png",
-    address: "0xa0b86a33e6045f6d8c1b2d8d27c7b3e4c19e7c0e",
+    address: "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
   },
 };
 
@@ -42,7 +42,7 @@ export const SetTokenMetadata: Record<SupportedSetTokens, SetTokenData> = {
     name: "Crypto40 Index",
     decimals: 18,
     icon: "/icons/crypto_40.png",
-    token: "0x1234567890123456789012345678901234567890",
+    token: process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS || "",
   },
 };
 

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useAccount } from "wagmi";
+import { useAccount, useReadContract } from "wagmi";
+import { erc20Abi } from "viem";
 import { SupportedTokens, TokenMetadata } from "../constants/tokens";
 
 export interface TokenBalance {
@@ -9,54 +9,47 @@ export interface TokenBalance {
 
 export const useTokenBalance = (token: SupportedTokens) => {
   const { address } = useAccount();
-  const [balance, setBalance] = useState<bigint>(BigInt(0));
-  const [allowance, setAllowance] = useState<bigint>(BigInt(0));
+  const tokenAddress = TokenMetadata[token].address;
 
-  useEffect(() => {
-    if (address) {
-      // Simulate loading balances
-      const timer = setTimeout(() => {
-        setBalance(BigInt(Math.floor(Math.random() * 1000000)) * BigInt(10 ** TokenMetadata[token].decimals));
-        setAllowance(BigInt(Math.floor(Math.random() * 1000000)) * BigInt(10 ** TokenMetadata[token].decimals));
-      }, 1000);
+  const { data: balance = BigInt(0), isLoading: isBalanceLoading } = useReadContract({
+    address: tokenAddress as `0x${string}`,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: [address as `0x${string}`],
+    account: address,
+  });
 
-      return () => clearTimeout(timer);
-    }
-  }, [address, token]);
+  const { data: allowance = BigInt(0), isLoading: isAllowanceLoading } = useReadContract({
+    address: tokenAddress as `0x${string}`,
+    abi: erc20Abi,
+    functionName: "allowance",
+    args: [address as `0x${string}`, process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS as `0x${string}`],
+    account: address,
+  });
 
   return {
-    data: { balance, allowance },
-    isLoading: !address || (balance === BigInt(0) && allowance === BigInt(0)),
+    data: { balance: balance as bigint, allowance: allowance as bigint },
+    isLoading: !address || isBalanceLoading || isAllowanceLoading,
   };
 };
 
 export const useTokensBalances = () => {
-  const { address } = useAccount();
-  const [balances, setBalances] = useState<Record<SupportedTokens, TokenBalance>>();
+  const results = Object.values(SupportedTokens).map((token) => {
+    const { data, isLoading } = useTokenBalance(token);
+    return { token, data, isLoading };
+  });
 
-  useEffect(() => {
-    if (address) {
-      const timer = setTimeout(() => {
-        const mockBalances = Object.values(SupportedTokens).reduce(
-          (acc, token) => {
-            acc[token] = {
-              balance: BigInt(Math.floor(Math.random() * 1000000)) * BigInt(10 ** TokenMetadata[token].decimals),
-              allowance: BigInt(Math.floor(Math.random() * 1000000)) * BigInt(10 ** TokenMetadata[token].decimals),
-            };
-            return acc;
-          },
-          {} as Record<SupportedTokens, TokenBalance>,
-        );
-
-        setBalances(mockBalances);
-      }, 1000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [address]);
+  const isLoading = results.some((result) => result.isLoading);
+  const balances = results.reduce(
+    (acc, { token, data }) => {
+      acc[token] = data;
+      return acc;
+    },
+    {} as Record<SupportedTokens, TokenBalance>,
+  );
 
   return {
     data: balances,
-    isLoading: !address || !balances,
+    isLoading,
   };
 };

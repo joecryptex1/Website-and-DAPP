@@ -55,23 +55,16 @@ export const TokenInput = ({
 
   const formatBalance = (balance: bigint) => {
     const formatted = formatUnits(balance, tokenMetadata.decimals);
-    return parseFloat(formatted).toFixed(4);
+    return parseFloat(formatted).toFixed(2);
   };
 
   return (
     <div className="space-y-2">
-      <div className="flex justify-between items-center">
-        <label htmlFor={controlId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          {title}
-        </label>
-        {tokenBalance && (
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            Balance: {formatBalance(tokenBalance.balance)} {tokenMetadata.symbol}
-          </span>
-        )}
-      </div>
+      <label htmlFor={controlId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        {title}
+      </label>
 
-      <div className="relative">
+      <div className="space-y-2">
         <div className="flex">
           <input
             id={controlId}
@@ -82,7 +75,7 @@ export const TokenInput = ({
             onBlur={onBlur}
             disabled={disabled}
             placeholder="0.00"
-            className={`flex-1 px-4 py-3 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+            className={`flex-1 px-4 py-5 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
           />
 
           {/* Token Selector */}
@@ -90,14 +83,36 @@ export const TokenInput = ({
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="px-4 py-3 border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="h-full w-[180px] border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
-              <div className="flex items-center gap-2">
-                <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-5 h-5" />
-                <span className="font-medium">{tokenMetadata.symbol}</span>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
+              <div className="flex flex-col items-end gap-2 py-3 px-6">
+                <div className="flex items-center gap-2">
+                  <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-6 h-6" />
+                  <span className="font-medium">{tokenMetadata.symbol}</span>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+                {tokenBalance && (
+                  <div className="flex items-center gap-2 text-right">
+                    {isIssuing && tokenBalance.balance > BigInt(0) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMaxClick();
+                        }}
+                        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
+                      >
+                        MAX
+                      </Button>
+                    )}
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {formatBalance(tokenBalance.balance)}
+                    </span>
+                  </div>
+                )}
               </div>
             </button>
 
@@ -129,18 +144,6 @@ export const TokenInput = ({
             )}
           </div>
         </div>
-
-        {/* Max Button */}
-        {isIssuing && tokenBalance && tokenBalance.balance > BigInt(0) && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={handleMaxClick}
-            className="absolute right-16 top-1/2 transform -translate-y-1/2 text-xs"
-          >
-            MAX
-          </Button>
-        )}
       </div>
     </div>
   );
