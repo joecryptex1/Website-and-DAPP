@@ -1,8 +1,27 @@
 "use client";
 
 import { ConnectButton as RainbowKitConnectButton } from "@rainbow-me/rainbowkit";
+import { useState, useEffect } from "react";
 
 export const ConnectButton = () => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <button
+        type="button"
+        className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 opacity-50 cursor-not-allowed"
+        disabled
+      >
+        Loading...
+      </button>
+    );
+  }
+
   return (
     <RainbowKitConnectButton.Custom>
       {({ account, chain, openAccountModal, openChainModal, openConnectModal, mounted }) => {

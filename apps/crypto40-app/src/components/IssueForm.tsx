@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { useMediaQuery } from "react-responsive";
 import { useAccount } from "wagmi";
 import { formatUnits, parseUnits } from "viem";
@@ -28,21 +28,89 @@ enum InputTypes {
 }
 
 export const IssueForm = () => {
-  const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const { address: userAddress } = useAccount();
+  const [mounted, setMounted] = useState(false);
+  const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const [inputValue, setInputValue] = useState("");
   const [indexAmountBI, setIndexAmountBI] = useState(BigInt(0));
-
-  console.log("User address:", userAddress);
-  const { data: tokensBalances } = useTokensBalances();
-  const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
-  const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
   const [fetchingTransferData] = useState(false);
   const [currentAction, setCurrentAction] = useState(TradeActions.issue);
   const [currentInputType, setCurrentInputType] = useState(InputTypes.index);
   const [quotedToken, setQuotedToken] = useState<SupportedTokens>(SupportedTokens.usdc);
   const [quotedTokenAmount, setQuotedTokenAmount] = useState("");
   const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(BigInt(0));
+
+  const { data: tokensBalances } = useTokensBalances();
+  const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
+  const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
+
+  const { tokenAllowance, tokenBalance } = useMemo(() => {
+    if (!tokensBalances) return { tokenAllowance: BigInt(0), tokenBalance: BigInt(0) };
+
+    return {
+      tokenAllowance: tokensBalances[quotedToken].allowance,
+      tokenBalance: tokensBalances[quotedToken].balance,
+    };
+  }, [quotedToken, tokensBalances]);
+
+  const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
+    let indexErrorMsg, tokenErrorMsg;
+    //const setTokenMetadata = SetTokenMetadata[selectedSetToken];
+
+    if (!isPositiveNumber(inputValue) && inputValue !== "") {
+      return { indexErrorMsg: "Please enter a valid value.", tokenErrorMsg: undefined };
+    }
+
+    if (currentInputType === InputTypes.other && !isPositiveNumber(quotedTokenAmount) && quotedTokenAmount !== "") {
+      return { indexErrorMsg: undefined, tokenErrorMsg: "Please enter a valid value." };
+    }
+
+    if (currentAction === TradeActions.issue) {
+      if (tokenBalance < quotedTokenAmountBI) {
+        tokenErrorMsg = `Not enough ${quotedToken.toUpperCase()} to issue ${selectedSetToken.toUpperCase()}.`;
+      } else if (setTokenPriceData && indexAmountBI > BigInt(0)) {
+        const totalUSD =
+          parseFloat(formatUnits(indexAmountBI, SetTokenMetadata[selectedSetToken].decimals)) *
+          setTokenPriceData.priceOneSetToken;
+        if (totalUSD < 10) {
+          indexErrorMsg = "Minimum issue amount is $10.00.";
+        }
+      }
+    } else if (userCurrentSetToken) {
+      if (userCurrentSetToken.balance < indexAmountBI) {
+        indexErrorMsg = `Not enough ${selectedSetToken.toUpperCase()} to redeem.`;
+      }
+    }
+
+    return { indexErrorMsg, tokenErrorMsg };
+  }, [
+    currentAction,
+    currentInputType,
+    indexAmountBI,
+    inputValue,
+    quotedTokenAmount,
+    selectedSetToken,
+    tokenBalance,
+    userCurrentSetToken,
+    quotedTokenAmountBI,
+    quotedToken,
+    setTokenPriceData,
+  ]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <span className="ml-3 text-gray-600 dark:text-gray-400">Loading...</span>
+      </div>
+    );
+  }
+
+  console.log("User address:", userAddress);
 
   const resetValues = () => {
     setInputValue("");
@@ -66,57 +134,6 @@ export const IssueForm = () => {
       setQuotedTokenAmountBI(BigInt(0));
     }
   };
-
-  const { tokenAllowance, tokenBalance } = useMemo(() => {
-    if (!tokensBalances) return { tokenAllowance: BigInt(0), tokenBalance: BigInt(0) };
-
-    return {
-      tokenAllowance: tokensBalances[quotedToken].allowance,
-      tokenBalance: tokensBalances[quotedToken].balance,
-    };
-  }, [quotedToken, tokensBalances]);
-
-  const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
-    let indexErrorMsg, tokenErrorMsg;
-    const setTokenMetadata = SetTokenMetadata[selectedSetToken];
-
-    if (!isPositiveNumber(inputValue) && inputValue !== "") {
-      return { indexErrorMsg: "Please enter a valid value." };
-    }
-
-    if (currentInputType === InputTypes.other && !isPositiveNumber(quotedTokenAmount) && quotedTokenAmount !== "") {
-      return { tokenErrorMsg: "Please enter a valid value." };
-    }
-
-    if (currentAction === TradeActions.issue) {
-      if (tokenBalance < quotedTokenAmountBI) {
-        tokenErrorMsg = `Not enough ${quotedToken.toUpperCase()} to issue ${selectedSetToken.toUpperCase()}.`;
-      } else if (setTokenPriceData && indexAmountBI > BigInt(0)) {
-        const totalUSD =
-          parseFloat(formatUnits(indexAmountBI, setTokenMetadata.decimals)) * setTokenPriceData.priceOneSetToken;
-        if (totalUSD < 10) {
-          indexErrorMsg = "Minimum issue amount is $10.00.";
-        }
-      }
-    } else if (userCurrentSetToken) {
-      if (userCurrentSetToken.balance < indexAmountBI) {
-        indexErrorMsg = `Not enough ${selectedSetToken.toUpperCase()} to redeem.`;
-      }
-    }
-
-    return { indexErrorMsg, tokenErrorMsg };
-  }, [
-    currentAction,
-    indexAmountBI,
-    inputValue,
-    quotedTokenAmount,
-    selectedSetToken,
-    tokenBalance,
-    userCurrentSetToken,
-    quotedTokenAmountBI,
-    quotedToken,
-    setTokenPriceData,
-  ]);
 
   return (
     <div className="flex justify-center">

@@ -4,6 +4,7 @@ import { useReadContract, useWriteContract, useTransaction } from "wagmi";
 import { useAccount } from "wagmi";
 import { parseEther, formatEther } from "viem";
 import { Crypto40ABI, SettlerABI } from "@/lib/abis";
+import { useState, useEffect } from "react";
 
 const CONTRACT_ADDRESSES = {
   crypto40: process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS as `0x${string}`,
@@ -19,16 +20,21 @@ console.log("SettlerABI available:", !!SettlerABI);
 console.log("CHAIN_CONFIG:", CHAIN_CONFIG);
 
 export const useCrypto40Contract = () => {
+  const [mounted, setMounted] = useState(false);
   const { address } = useAccount();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Read contract data
   const { data: balance, refetch: refetchBalance } = useReadContract({
     address: CONTRACT_ADDRESSES.crypto40,
     abi: Crypto40ABI,
     functionName: "balanceOf",
-    args: address ? [address] : undefined,
+    args: mounted && address ? [address] : undefined,
     query: {
-      enabled: !!address && !!CONTRACT_ADDRESSES.crypto40,
+      enabled: mounted && !!address && !!CONTRACT_ADDRESSES.crypto40,
     },
   });
 
@@ -37,7 +43,7 @@ export const useCrypto40Contract = () => {
     abi: Crypto40ABI,
     functionName: "totalSupply",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.crypto40,
+      enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
   });
 
@@ -46,7 +52,7 @@ export const useCrypto40Contract = () => {
     abi: Crypto40ABI,
     functionName: "name",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.crypto40,
+      enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
   });
 
@@ -55,7 +61,7 @@ export const useCrypto40Contract = () => {
     abi: Crypto40ABI,
     functionName: "symbol",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.crypto40,
+      enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
   });
 

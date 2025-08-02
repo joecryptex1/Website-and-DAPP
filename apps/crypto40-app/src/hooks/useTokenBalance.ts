@@ -12,7 +12,6 @@ export const useTokenBalance = (token: SupportedTokens) => {
   const [balance, setBalance] = useState<bigint>(BigInt(0));
   const [allowance, setAllowance] = useState<bigint>(BigInt(0));
 
-  // Temp mock data
   useEffect(() => {
     if (address) {
       // Simulate loading balances

@@ -9,6 +9,25 @@ if (!projectId) {
   console.warn("WalletConnect Project ID is not set. Some wallets will be disabled.");
 }
 
+// Local Anvil chain configuration
+const anvil = {
+  id: 31337,
+  name: "Anvil",
+  nativeCurrency: {
+    decimals: 18,
+    name: "Ether",
+    symbol: "ETH",
+  },
+  rpcUrls: {
+    default: {
+      http: ["http://localhost:8545"],
+    },
+    public: {
+      http: ["http://localhost:8545"],
+    },
+  },
+} as const;
+
 let cachedConfig: ReturnType<typeof createConfig> | null = null;
 
 function createWagmiConfig() {
@@ -38,9 +57,10 @@ function createWagmiConfig() {
       : [];
 
   cachedConfig = createConfig({
-    chains: [mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
+    chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
     connectors,
     transports: {
+      [anvil.id]: http(),
       [mainnet.id]: http(),
       [sepolia.id]: http(),
       [arbitrum.id]: http(),

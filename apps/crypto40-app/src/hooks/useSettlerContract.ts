@@ -3,22 +3,28 @@
 import { useReadContract, useWriteContract, useTransaction } from "wagmi";
 import { useAccount } from "wagmi";
 import { SettlerABI } from "@/lib/abis";
+import { useState, useEffect } from "react";
 
 const CONTRACT_ADDRESSES = {
   settler: process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`,
 } as const;
 
 export const useSettlerContract = () => {
+  const [mounted, setMounted] = useState(false);
   const { address } = useAccount();
 
   console.log("Address", address);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { data: isPaused, refetch: refetchPaused } = useReadContract({
     address: CONTRACT_ADDRESSES.settler,
     abi: SettlerABI,
     functionName: "paused",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.settler,
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler,
     },
   });
 
@@ -27,7 +33,7 @@ export const useSettlerContract = () => {
     abi: SettlerABI,
     functionName: "owner",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.settler,
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler,
     },
   });
 
@@ -36,7 +42,7 @@ export const useSettlerContract = () => {
     abi: SettlerABI,
     functionName: "GUARDIAN",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.settler,
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler,
     },
   });
 
@@ -45,7 +51,7 @@ export const useSettlerContract = () => {
     abi: SettlerABI,
     functionName: "TOKEN",
     query: {
-      enabled: !!CONTRACT_ADDRESSES.settler,
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler,
     },
   });
 
