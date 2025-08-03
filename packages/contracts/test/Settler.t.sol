@@ -206,7 +206,8 @@ contract SettlerTest is Test {
       address(USDC),
       250_000_000,
       uint32(block.timestamp + openDeadlineConfig),
-      uint32(block.timestamp + fillDeadlineConfig)
+      uint32(block.timestamp + fillDeadlineConfig),
+      uint256(Settler.OrderType.BUY)
     );
     settler.createOrder(address(USDC), 250_000_000);
     vm.stopPrank();
@@ -222,7 +223,8 @@ contract SettlerTest is Test {
       address inputToken,
       uint256 deposit,
       uint32 openDeadline,
-      uint32 fillDeadline
+      uint32 fillDeadline,
+      Settler.OrderType orderType
     ) = settler.orders(1);
     assertEq(minReceived, 1 ether);
     assertEq(inputToken, address(USDC));
@@ -234,6 +236,7 @@ contract SettlerTest is Test {
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertEq(settler.usedNonces(INSTITUTION, nonce), true);
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.OPEN));
+    assertEq(orderType, uint256(Settler.OrderType.BUY));
   }
 
   // Test: Should fail if order is closed by others
@@ -262,7 +265,8 @@ contract SettlerTest is Test {
       address inputToken,
       uint256 deposit,
       uint32 openDeadline,
-      uint32 fillDeadline
+      uint32 fillDeadline,
+      uint256 orderType
     ) = settler.cancelledOrders(1);
     assertEq(orderId, 1);
     assertEq(minReceived, 1 ether);
@@ -274,6 +278,7 @@ contract SettlerTest is Test {
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertEq(MockERC20(address(USDC)).balanceOf(INSTITUTION), 0);
     assertEq(MockERC20(address(USDC)).balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
+    assertEq(orderType, uint256(Settler.OrderType.BUY));
   }
 
   // Test: Should fail if order is closed
@@ -397,7 +402,8 @@ contract SettlerTest is Test {
       address inputToken,
       uint256 deposit,
       uint32 openDeadline,
-      uint32 fillDeadline
+      uint32 fillDeadline,
+      uint256 orderType
     ) = settler.filledOrders(1);
     assertEq(orderId, 1);
     assertEq(minReceived, 1 ether);
@@ -407,6 +413,7 @@ contract SettlerTest is Test {
     assertEq(deposit, 250_000_000);
     assertEq(openDeadline, uint32(block.timestamp + openDeadlineConfig));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
+    assertEq(orderType, uint256(Settler.OrderType.BUY));
   }
 
   // Test: Only admin can mark an order as filled

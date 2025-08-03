@@ -10,7 +10,8 @@ interface ISettler {
     address inputToken,
     uint256 amount,
     uint32 openDeadline,
-    uint32 fillDeadline
+    uint32 fillDeadline,
+    uint256 orderType
   );
   event OrderCancelled(int256 orderId, address user, uint256 nonce);
   event OrderTaken(int256 orderId, address user, uint256 nonce);

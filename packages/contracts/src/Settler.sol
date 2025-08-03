@@ -19,6 +19,11 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     EXPIRED
   }
 
+  enum OrderType {
+    BUY,
+    SELL
+  }
+
   struct Order {
     int256 orderId;
     uint256 minReceived;
@@ -28,6 +33,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     uint256 deposit;
     uint32 openDeadline;
     uint32 fillDeadline;
+    OrderType orderType;
   }
 
   address public guardian;
@@ -172,7 +178,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       inputToken: _inputToken,
       deposit: _amount,
       openDeadline: uint32(block.timestamp + openDeadlineConfig),
-      fillDeadline: uint32(block.timestamp + fillDeadlineConfig)
+      fillDeadline: uint32(block.timestamp + fillDeadlineConfig),
+      orderType: OrderType.BUY
     });
     usedNonces[msg.sender][nonce] = true;
     orderStatus[currentOrderId] = OrderStatus.OPEN;
@@ -184,7 +191,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       _inputToken,
       _amount,
       uint32(block.timestamp + openDeadlineConfig),
-      uint32(block.timestamp + fillDeadlineConfig)
+      uint32(block.timestamp + fillDeadlineConfig),
+      uint256(OrderType.BUY)
     );
   }
 
