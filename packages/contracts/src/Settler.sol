@@ -3,8 +3,8 @@ pragma solidity 0.8.29;
 
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import { Crypto40 } from "./Crypto40.sol";
+import { IERC20Metadata } from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import { ITokenIndex } from "./interfaces/ITokenIndex.sol";
 import { AggregatorV3Interface } from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 import { Nonces } from "@openzeppelin/contracts/utils/Nonces.sol";
 import { ISettler } from "./interfaces/ISettler.sol";
@@ -30,8 +30,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     uint32 fillDeadline;
   }
 
-  address public immutable GUARDIAN;
-  Crypto40 public immutable TOKEN;
+  address public guardian;
+  ITokenIndex public immutable TOKEN;
   AggregatorV3Interface public immutable TOKEN_PRICE_ORACLE;
   AggregatorV3Interface public immutable PROOF_OF_RESERVES_ORACLE;
   uint256 public openDeadlineConfig;
@@ -53,7 +53,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   uint256 public deviation;
 
   modifier onlyGuardian() {
-    if (msg.sender != GUARDIAN) revert OnlyGuardian();
+    if (msg.sender != guardian) revert OnlyGuardian();
     _;
   }
 
@@ -78,15 +78,15 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   constructor(
     address _ADMIN,
-    address _GUARDIAN,
-    Crypto40 _TOKEN,
+    address _guardian,
+    ITokenIndex _TOKEN,
     AggregatorV3Interface _TOKEN_PRICE_ORACLE,
     AggregatorV3Interface _PROOF_OF_RESERVES_ORACLE,
     uint256 _openDeadlineConfig,
     uint256 _fillDeadlineConfig,
     uint256 _deviation
   ) Ownable(_ADMIN) {
-    GUARDIAN = _GUARDIAN;
+    guardian = _guardian;
     TOKEN = _TOKEN;
     TOKEN_PRICE_ORACLE = _TOKEN_PRICE_ORACLE;
     PROOF_OF_RESERVES_ORACLE = _PROOF_OF_RESERVES_ORACLE;
@@ -101,6 +101,10 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   function unpause() external onlyGuardian {
     _unpause();
+  }
+
+  function setGuardian(address _guardian) external onlyOwner {
+    guardian = _guardian;
   }
 
   function addInstitution(address _institution, address _custody) external onlyOwner {
@@ -138,7 +142,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     // Step 1: Get all decimal configurations
     uint8 crypto40Decimals = TOKEN.decimals();
     uint8 oracleDecimals = TOKEN_PRICE_ORACLE.decimals();
-    uint8 inputTokenDecimals = ERC20(_inputToken).decimals();
+    uint8 inputTokenDecimals = IERC20Metadata(_inputToken).decimals();
 
     // Step 2: Calculate the scaling factors
     uint256 inputTokenScaling = 10 ** inputTokenDecimals;
@@ -159,7 +163,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     // we should add in this order the deviation
     uint256 nonce = _useNonce(msg.sender);
     currentOrderId++;
-    ERC20(_inputToken).transferFrom(msg.sender, institutionToCustody[msg.sender], _amount);
+    IERC20Metadata(_inputToken).transferFrom(msg.sender, institutionToCustody[msg.sender], _amount);
     orders[currentOrderId] = Order({
       orderId: currentOrderId,
       minReceived: calculatedCrypto40Amount,

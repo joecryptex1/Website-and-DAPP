@@ -3,11 +3,9 @@ pragma solidity 0.8.29;
 
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import { ITokenIndex } from "./interfaces/ITokenIndex.sol";
 
-contract Crypto40 is ERC20, Ownable {
-  error NotTransferable();
-  error NotAdmin();
-
+contract Crypto40 is ERC20, Ownable, ITokenIndex {
   bool public transferable;
   address public admin;
 
@@ -29,17 +27,25 @@ contract Crypto40 is ERC20, Ownable {
     _burn(_from, _amount);
   }
 
-  function transfer(address _to, uint256 _amount) public override returns (bool) {
+  function transfer(address _to, uint256 _amount) public override(ERC20, ITokenIndex) returns (bool) {
     if (!transferable) revert NotTransferable();
     return super.transfer(_to, _amount);
   }
 
-  function transferFrom(address _from, address _to, uint256 _amount) public override returns (bool) {
+  function transferFrom(
+    address _from,
+    address _to,
+    uint256 _amount
+  ) public override(ERC20, ITokenIndex) returns (bool) {
     if (!transferable) revert NotTransferable();
     return super.transferFrom(_from, _to, _amount);
   }
 
   function setTransferable(bool _transferable) external onlyAdmin {
     transferable = _transferable;
+  }
+
+  function decimals() public view override(ERC20, ITokenIndex) returns (uint8) {
+    return super.decimals();
   }
 }
