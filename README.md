@@ -95,13 +95,4 @@ This requires the UI package to be built before the app can run.
 
 ## Smart Contracts
 
-# From the root directory:
-
-pnpm run build:contracts # Compile contracts
-pnpm run test:contracts # Run contract tests
-
-# From packages/contracts directory:
-
-forge build # Compile contracts
-forge test # Run tests
-forge script # Run deployment scripts
+WiP

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAccount, useDisconnect } from "wagmi";
-import { Button, Card } from "@cryptex/ui";
+import { Button } from "@cryptex/ui";
 import WalletModal from "./WalletModal";
 
 interface WalletButtonProps {
@@ -10,8 +10,6 @@ interface WalletButtonProps {
   variant?: "primary" | "secondary" | "outline" | "ghost";
   size?: "sm" | "md" | "lg";
   showStatus?: boolean;
-  showWalletInfo?: boolean;
-  compact?: boolean;
 }
 
 export const WalletButton = ({
@@ -19,8 +17,6 @@ export const WalletButton = ({
   variant = "primary",
   size = "md",
   showStatus = false,
-  showWalletInfo = false,
-  compact = false,
 }: WalletButtonProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
@@ -49,53 +45,23 @@ export const WalletButton = ({
     return "Connect Wallet";
   };
 
-  if (!isHydrated) {
-    return (
-      <div className={`flex items-center gap-2 ${className}`}>
-        <Button disabled variant="secondary" size={size} className="opacity-50 cursor-not-allowed">
-          Loading...
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className={`flex ${compact ? "items-center gap-2" : "flex-col items-center gap-4"} ${className}`}>
-      <div
-        className={`flex ${compact ? "items-center gap-2" : "flex-col sm:flex-row gap-4 justify-center items-center"}`}
+    <div className={`flex items-center gap-2 ${className}`}>
+      <Button
+        onClick={handleConnect}
+        variant={isConnected ? "secondary" : variant}
+        size={size}
+        disabled={!isHydrated}
+        className="transform hover:scale-105 transition-transform"
       >
-        <Button
-          onClick={handleConnect}
-          variant={isConnected ? "secondary" : variant}
-          size={size}
-          disabled={!isHydrated}
-          className="transform hover:scale-105 transition-transform"
-        >
-          {getButtonText()}
-        </Button>
+        {getButtonText()}
+      </Button>
 
-        {showStatus && isConnected && (
-          <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <span className="hidden sm:inline">Connected</span>
-          </div>
-        )}
-      </div>
-
-      {isConnected && showWalletInfo && address && (
-        <Card variant="elevated" className="w-full max-w-md">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Wallet Information</h3>
-          <div className="text-left space-y-2">
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">Address:</span>
-              <span className="font-mono text-sm text-gray-900 dark:text-white">{formatAddress(address)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600 dark:text-gray-400">Status:</span>
-              <span className="text-green-600 dark:text-green-400 font-semibold">Connected ✓</span>
-            </div>
-          </div>
-        </Card>
+      {showStatus && isConnected && (
+        <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
+          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+          <span className="hidden sm:inline">Connected</span>
+        </div>
       )}
 
       <WalletModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
