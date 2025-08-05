@@ -34,9 +34,9 @@ interface ISettler {
   function setMarketMakerStatus(address _marketMaker, bool _status) external;
   function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external;
   function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external;
-  function createOrder(address _inputToken, uint256 _amount) external;
+  function createOrder(address _inputToken, uint256 _amount, uint256 _orderType) external;
   function cancelOrder(int256 _orderId) external;
   function takeOrder(int256 _orderId) external;
-  function fillOrder(int256 _orderId) external;
+  function completeOrder(int256 _orderId) external;
   function updateOrderStatus(int256 _orderId) external;
 }

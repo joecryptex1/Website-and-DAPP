@@ -48,7 +48,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @notice Tracks the used nonces for each address.
   mapping(address => mapping(uint256 => bool)) public usedNonces;
   /// @notice Tracks filled orders and their associated data.
-  mapping(int256 orderId => Order filledOrder) public filledOrders;
+  mapping(int256 orderId => Order filledOrder) public completedOrders;
   /// @notice Tracks the cancelled orders and their associated data.
   mapping(int256 orderId => Order cancelledOrder) public cancelledOrders;
   /// @notice Tracks the status of each order by its ID.
@@ -164,7 +164,11 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     return calculatedCrypto40Amount;
   }
 
-  function createOrder(address _inputToken, uint256 _amount) external onlyAllowedInstitutions whenNotPaused {
+  function createOrder(
+    address _inputToken,
+    uint256 _amount,
+    uint256 _orderType
+  ) external onlyAllowedInstitutions whenNotPaused {
     uint256 calculatedCrypto40Amount = calculateCrypto40Amount(_inputToken, _amount);
     // we should add in this order the deviation
     uint256 nonce = _useNonce(msg.sender);
@@ -179,7 +183,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       deposit: _amount,
       openDeadline: uint32(block.timestamp + openDeadlineConfig),
       fillDeadline: uint32(block.timestamp + fillDeadlineConfig),
-      orderType: OrderType.BUY
+      orderType: OrderType(_orderType)
     });
     usedNonces[msg.sender][nonce] = true;
     orderStatus[currentOrderId] = OrderStatus.OPEN;
@@ -192,7 +196,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       _amount,
       uint32(block.timestamp + openDeadlineConfig),
       uint32(block.timestamp + fillDeadlineConfig),
-      uint256(OrderType.BUY)
+      _orderType
     );
   }
 
@@ -211,10 +215,10 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
-  function fillOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
+  function completeOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
     if (orderStatus[_orderId] != OrderStatus.FILLED) revert OrderNotFilled();
     orderStatus[_orderId] = OrderStatus.COMPLETED;
-    filledOrders[_orderId] = orders[_orderId];
+    completedOrders[_orderId] = orders[_orderId];
     TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
     emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
   }

@@ -173,7 +173,7 @@ contract SettlerTest is Test {
     vm.startPrank(INSTITUTION);
     vm.expectRevert(ISettler.OnlyAllowedInstitutions.selector);
     // 1 CRYPTO40 = 250 USDC
-    settler.createOrder(address(USDC), 250 ether);
+    settler.createOrder(address(USDC), 250 ether, uint256(Settler.OrderType.BUY));
     vm.stopPrank();
   }
 
@@ -186,7 +186,7 @@ contract SettlerTest is Test {
     vm.expectRevert(
       abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(settler), 0, 250 ether)
     );
-    settler.createOrder(address(USDC), 250 ether);
+    settler.createOrder(address(USDC), 250 ether, uint256(Settler.OrderType.BUY));
     vm.stopPrank();
   }
 
@@ -209,7 +209,7 @@ contract SettlerTest is Test {
       uint32(block.timestamp + fillDeadlineConfig),
       uint256(Settler.OrderType.BUY)
     );
-    settler.createOrder(address(USDC), 250_000_000);
+    settler.createOrder(address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.stopPrank();
     assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
     assertEq(USDC.balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
@@ -236,13 +236,13 @@ contract SettlerTest is Test {
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertEq(settler.usedNonces(INSTITUTION, nonce), true);
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.OPEN));
-    assertEq(orderType, uint256(Settler.OrderType.BUY));
+    assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
   }
 
   // Test: Should fail if order is closed by others
   function test_ShouldFailIfOrderIsClosedByOthers() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
-    createOrder(INSTITUTION_2, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
+    createOrder(INSTITUTION_2, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.startPrank(INSTITUTION_2);
     vm.expectRevert(ISettler.NotOrderOwner.selector);
     settler.cancelOrder(1);
@@ -251,7 +251,7 @@ contract SettlerTest is Test {
 
   // Test: Allow institutions to cancel orders
   function test_AllowInstitutionsToCancelOrders() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderCancelled(1, INSTITUTION, 0);
     vm.prank(INSTITUTION);
@@ -266,7 +266,7 @@ contract SettlerTest is Test {
       uint256 deposit,
       uint32 openDeadline,
       uint32 fillDeadline,
-      uint256 orderType
+      Settler.OrderType orderType
     ) = settler.cancelledOrders(1);
     assertEq(orderId, 1);
     assertEq(minReceived, 1 ether);
@@ -278,12 +278,12 @@ contract SettlerTest is Test {
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertEq(MockERC20(address(USDC)).balanceOf(INSTITUTION), 0);
     assertEq(MockERC20(address(USDC)).balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
-    assertEq(orderType, uint256(Settler.OrderType.BUY));
+    assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
   }
 
   // Test: Should fail if order is closed
   function test_UpdateOrderStatusShouldFailIfOrderIsClosed() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(INSTITUTION);
     settler.cancelOrder(1);
     vm.expectRevert(ISettler.OrderNotOpen.selector);
@@ -292,7 +292,7 @@ contract SettlerTest is Test {
 
   // Test: If time hasnt passed, order should be open
   function test_UpdateOrderStatusShouldFaildIfTimeHasntPassed() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.expectRevert(ISettler.OrderNotExpired.selector);
     settler.updateOrderStatus(1);
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.OPEN));
@@ -300,14 +300,14 @@ contract SettlerTest is Test {
 
   // Test: Anyone can update order status based on time
   function test_AnyoneCanUpdateOrderStatusBasedOnTime() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.warp(block.timestamp + openDeadlineConfig + 1);
     settler.updateOrderStatus(1);
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.EXPIRED));
   }
   // Test: Test update order for filling deadlines
   function test_UpdateOrderForFillingDeadlines() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(MARKET_MAKER);
     settler.takeOrder(1);
     vm.warp(block.timestamp + fillDeadlineConfig + 1);
@@ -325,7 +325,7 @@ contract SettlerTest is Test {
 
   // Test: Order cannot be taken if is expired
   function test_OrderCannotBeTakenIfIsExpired() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.warp(block.timestamp + openDeadlineConfig + 1);
     vm.startPrank(MARKET_MAKER);
     vm.expectRevert(ISettler.OrderExpired.selector);
@@ -335,14 +335,14 @@ contract SettlerTest is Test {
 
   // Test: Market Makers can grab an order
   function test_MarketMakersCanTakeAnOrder() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.startPrank(MARKET_MAKER);
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderTaken(1, MARKET_MAKER, 0);
     vm.warp(block.timestamp + 1 hours); // 1 hour after order is created
     settler.takeOrder(1);
     vm.stopPrank();
-    (, , , , , , uint32 openDeadline, uint32 fillDeadline) = settler.orders(1);
+    (, , , , , , uint32 openDeadline, uint32 fillDeadline, ) = settler.orders(1);
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.FILLING));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
@@ -350,7 +350,7 @@ contract SettlerTest is Test {
 
   // Test: Market Makers can grab an order
   function test_MarketMakersCantTakeAnOrderIfNotOpen() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.startPrank(MARKET_MAKER);
     settler.takeOrder(1);
     vm.expectRevert(ISettler.OrderNotOpen.selector);
@@ -360,7 +360,7 @@ contract SettlerTest is Test {
 
   // Test: Should fail cancel if order is not open
   function test_ShouldFailCancelIfOrderIsNotOpen() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(MARKET_MAKER);
     settler.takeOrder(1);
     vm.prank(INSTITUTION);
@@ -369,20 +369,45 @@ contract SettlerTest is Test {
     vm.stopPrank();
   }
 
+  // Test: Only admin can mark an order as filled
+  function test_OnlyAdminCanMarkAnOrderAsFilled() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
+    vm.prank(MARKET_MAKER);
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, MARKET_MAKER));
+    settler.markOrderAsFilled(1);
+  }
+
+  // Test: Order should be filling to be marked as filled
+  function test_OrderShouldBeFillingToBeMarkedAsFilled() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
+    vm.prank(ADMIN);
+    vm.expectRevert(ISettler.OrderNotFilling.selector);
+    settler.markOrderAsFilled(1);
+  }
+
+  // Test: admin can mark an order as filled
+  function test_AdminCanMarkAnOrderAsFilled() public {
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
+    vm.prank(MARKET_MAKER);
+    settler.takeOrder(1);
+    vm.prank(ADMIN);
+    settler.markOrderAsFilled(1);
+    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.FILLED));
+  }
+
   // Order can only be completed if proof of reserves is updated
   function test_FillOrderShouldFailIfOrderIsNotFilled() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.startPrank(MARKET_MAKER);
     settler.takeOrder(1);
     vm.expectRevert(ISettler.OrderNotFilled.selector);
-    settler.fillOrder(1);
+    settler.completeOrder(1);
     vm.stopPrank();
-    //TODO: This should be based on the proof of reserves oracle
   }
 
   // Test: Only Allowed Market Makers can complete orders
   function test_OnlyAllowedMarketMakersCanFillOrders() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(MARKET_MAKER);
     settler.takeOrder(1);
     vm.prank(ADMIN);
@@ -390,7 +415,7 @@ contract SettlerTest is Test {
     vm.prank(MARKET_MAKER);
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderFilled(1, MARKET_MAKER, 0);
-    settler.fillOrder(1);
+    settler.completeOrder(1);
     vm.stopPrank();
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.COMPLETED));
     assertEq(CRYPTO40.balanceOf(INSTITUTION), 1 ether);
@@ -403,8 +428,8 @@ contract SettlerTest is Test {
       uint256 deposit,
       uint32 openDeadline,
       uint32 fillDeadline,
-      uint256 orderType
-    ) = settler.filledOrders(1);
+      Settler.OrderType orderType
+    ) = settler.completedOrders(1);
     assertEq(orderId, 1);
     assertEq(minReceived, 1 ether);
     assertEq(nonce, 0);
@@ -413,43 +438,18 @@ contract SettlerTest is Test {
     assertEq(deposit, 250_000_000);
     assertEq(openDeadline, uint32(block.timestamp + openDeadlineConfig));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
-    assertEq(orderType, uint256(Settler.OrderType.BUY));
+    assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
   }
 
-  // Test: Only admin can mark an order as filled
-  function test_OnlyAdminCanMarkAnOrderAsFilled() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
-    vm.prank(MARKET_MAKER);
-    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, MARKET_MAKER));
-    settler.markOrderAsFilled(1);
+  // Test: Can't Sell if there is no Crypto40 created
+  function test_CanNotSellIfThereIsNoCrypto40Created() public {
+    vm.expectRevert(ISettler.OrderNotFilled.selector);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.SELL));
   }
 
-  // Test: Order should be filling to be marked as filled
-  function test_OrderShouldBeFillingToBeMarkedAsFilled() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
-    vm.prank(ADMIN);
-    vm.expectRevert(ISettler.OrderNotFilling.selector);
-    settler.markOrderAsFilled(1);
-  }
-
-  // Test: admin can mark an order as filled
-  function test_AdminCanMarkAnOrderAsFilled() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
-    vm.prank(MARKET_MAKER);
-    settler.takeOrder(1);
-    vm.prank(ADMIN);
-    settler.markOrderAsFilled(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.FILLED));
-  }
-
-  // Test: Emergency Signer can pause
-  function test_EmergencySignerCanPause() public {
-    //  revert("Not implemented");
-  }
-
-  // Test: Burning TCAP creates an Order
+  // Test: Burning Crypto40 creates an Order
   function test_BurningTCAPCreatesOrder() public {
-    //  revert("Not implemented");
+    fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
   }
 
   // Test: Market Makers can fulfill burn orders
@@ -479,17 +479,17 @@ contract SettlerTest is Test {
 
   // Test: Create order should fail if paused
   function test_CreateOrderShouldFailIfPaused() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(GUARDIAN);
     settler.pause();
     vm.startPrank(INSTITUTION);
     vm.expectRevert(Pausable.EnforcedPause.selector);
-    settler.createOrder(address(USDC), 250_000_000);
+    settler.createOrder(address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
   }
 
   // Test: Take order should fail if paused
   function test_TakeOrderShouldFailIfPaused() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(GUARDIAN);
     settler.pause();
     vm.startPrank(MARKET_MAKER);
@@ -498,20 +498,20 @@ contract SettlerTest is Test {
     vm.stopPrank();
   }
 
-  // Test: Fill order should fail if paused
-  function test_FillOrderShouldFailIfPaused() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+  // Test: Complete order should fail if paused
+  function test_CompleteOrderShouldFailIfPaused() public {
+    fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
     vm.prank(GUARDIAN);
     settler.pause();
     vm.startPrank(MARKET_MAKER);
     vm.expectRevert(Pausable.EnforcedPause.selector);
-    settler.fillOrder(1);
+    settler.completeOrder(1);
     vm.stopPrank();
   }
 
   // Test update order status should fail if paused
   function test_UpdateOrderStatusShouldFailIfPaused() public {
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.prank(GUARDIAN);
     settler.pause();
     vm.expectRevert(Pausable.EnforcedPause.selector);
@@ -519,7 +519,13 @@ contract SettlerTest is Test {
   }
 
   // Utils
-  function createOrder(address _institution, address _marketMaker, address _inputToken, uint256 _amount) public {
+  function createOrder(
+    address _institution,
+    address _marketMaker,
+    address _inputToken,
+    uint256 _amount,
+    uint256 _orderType
+  ) public {
     MockERC20(address(_inputToken)).mint(_institution, _amount); // 250 USDC
     vm.startPrank(ADMIN);
     settler.addInstitution(_institution, CUSTODY);
@@ -527,7 +533,15 @@ contract SettlerTest is Test {
     vm.stopPrank();
     vm.startPrank(_institution);
     MockERC20(address(_inputToken)).approve(address(settler), _amount);
-    settler.createOrder(address(_inputToken), _amount);
+    settler.createOrder(address(_inputToken), _amount, _orderType);
     vm.stopPrank();
+  }
+
+  function fillOrder(address _institution, address _marketMaker, address _inputToken, uint256 _amount) public {
+    createOrder(_institution, _marketMaker, _inputToken, _amount, uint256(Settler.OrderType.BUY));
+    vm.prank(MARKET_MAKER);
+    settler.takeOrder(1);
+    vm.prank(ADMIN);
+    settler.markOrderAsFilled(1);
   }
 }
