@@ -7,14 +7,17 @@ import { MockERC20 } from "../src/mockups/MockToken.sol";
 
 contract DeployMockScript is Script {
   function run() external {
-    uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
-    vm.startBroadcast(deployerPrivateKey);
+    if (block.chainid == 1) {
+      console.log("Script aborted: mainnet detected");
+      return;
+    }
+    vm.startBroadcast();
 
     // Deploy MockUSDC
     MockERC20 mockUSDC = new MockERC20("USD Coin", "USDC", 6);
 
     // Mint some initial tokens to the deployer
-    mockUSDC.mint(vm.addr(deployerPrivateKey), 1_000_000 * 10 ** 6); // Mint 1M USDC
+    mockUSDC.mint(msg.sender, 1_000_000 * 10 ** 6);
 
     vm.stopBroadcast();
 
