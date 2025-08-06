@@ -2,7 +2,6 @@ import { http, createConfig } from "wagmi";
 import { mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy } from "wagmi/chains";
 import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 
-// You need to get a project ID from https://cloud.walletconnect.com
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
 if (!projectId) {
@@ -35,26 +34,27 @@ function createWagmiConfig() {
     return cachedConfig;
   }
 
-  // Skip WalletConnect initialization during SSR
-  const connectors =
-    typeof window !== "undefined"
-      ? [
-          metaMask(),
-          coinbaseWallet({
-            appName: "Crypto40",
-          }),
-          walletConnect({
-            projectId: projectId || "",
-            metadata: {
-              name: "Crypto40",
-              description: "Crypto40 DeFi Application",
-              url: "https://cryptex.finance",
-              icons: ["https://cryptex.finance/favicon.ico"],
-            },
-          }),
-          injected(),
-        ]
-      : [];
+  // Ensure we're in a browser environment
+  const isClient = typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
+
+  const connectors = isClient
+    ? [
+        metaMask(),
+        coinbaseWallet({
+          appName: "Crypto40",
+        }),
+        walletConnect({
+          projectId: projectId || "",
+          metadata: {
+            name: "Crypto40",
+            description: "Crypto40 DeFi Application",
+            url: "https://cryptex.finance",
+            icons: ["https://cryptex.finance/favicon.ico"],
+          },
+        }),
+        injected(),
+      ]
+    : [];
 
   cachedConfig = createConfig({
     chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
@@ -73,7 +73,8 @@ function createWagmiConfig() {
   return cachedConfig;
 }
 
-export const config = createWagmiConfig();
+// Only create the config on the client side
+export const config = typeof window !== "undefined" ? createWagmiConfig() : null;
 
 declare module "wagmi" {
   interface Register {

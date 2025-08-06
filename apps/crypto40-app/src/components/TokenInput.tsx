@@ -80,21 +80,26 @@ export const TokenInput = ({
 
           {/* Token Selector */}
           <div className="relative">
-            <button
-              type="button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="h-full w-[180px] border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <div className="flex flex-col items-end gap-2 py-3 px-6">
-                <div className="flex items-center gap-2">
-                  <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-6 h-6" />
-                  <span className="font-medium">{tokenMetadata.symbol}</span>
+            <div className="h-full w-[180px] border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+              <div className="flex flex-col gap-2 p-3">
+                {/* Token Selector Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="flex items-center justify-between w-full p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <div className="flex items-center gap-2">
+                    <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-6 h-6" />
+                    <span className="font-medium">{tokenMetadata.symbol}</span>
+                  </div>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
-                </div>
+                </button>
+
+                {/* Balance and MAX Button */}
                 {tokenBalance && (
-                  <div className="flex items-center gap-2 text-right">
+                  <div className="flex items-center justify-end gap-2">
                     {isIssuing && tokenBalance.balance > BigInt(0) && (
                       <Button
                         size="sm"
@@ -114,7 +119,7 @@ export const TokenInput = ({
                   </div>
                 )}
               </div>
-            </button>
+            </div>
 
             {/* Dropdown */}
             {isDropdownOpen && (
