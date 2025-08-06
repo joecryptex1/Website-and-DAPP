@@ -27,54 +27,35 @@ const anvil = {
   },
 } as const;
 
-let cachedConfig: ReturnType<typeof createConfig> | null = null;
-
-function createWagmiConfig() {
-  if (cachedConfig) {
-    return cachedConfig;
-  }
-
-  // Ensure we're in a browser environment
-  const isClient = typeof window !== "undefined" && typeof window.indexedDB !== "undefined";
-
-  const connectors = isClient
-    ? [
-        metaMask(),
-        coinbaseWallet({
-          appName: "Crypto40",
-        }),
-        walletConnect({
-          projectId: projectId || "",
-          metadata: {
-            name: "Crypto40",
-            description: "Crypto40 DeFi Application",
-            url: "https://cryptex.finance",
-            icons: ["https://cryptex.finance/favicon.ico"],
-          },
-        }),
-        injected(),
-      ]
-    : [];
-
-  cachedConfig = createConfig({
-    chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
-    connectors,
-    transports: {
-      [anvil.id]: http(),
-      [mainnet.id]: http(),
-      [sepolia.id]: http(),
-      [arbitrum.id]: http(),
-      [arbitrumSepolia.id]: http(),
-      [polygon.id]: http(),
-      [polygonAmoy.id]: http(),
-    },
-  });
-
-  return cachedConfig;
-}
-
-// Only create the config on the client side
-export const config = typeof window !== "undefined" ? createWagmiConfig() : null;
+export const config = createConfig({
+  chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
+  connectors:
+    typeof window !== "undefined"
+      ? [
+          metaMask(),
+          coinbaseWallet({ appName: "Crypto40" }),
+          walletConnect({
+            projectId: projectId || "",
+            metadata: {
+              name: "Crypto40",
+              description: "Crypto40 DeFi Application",
+              url: "https://cryptex.finance",
+              icons: ["https://cryptex.finance/favicon.ico"],
+            },
+          }),
+          injected(),
+        ]
+      : [],
+  transports: {
+    [anvil.id]: http(),
+    [mainnet.id]: http(),
+    [sepolia.id]: http(),
+    [arbitrum.id]: http(),
+    [arbitrumSepolia.id]: http(),
+    [polygon.id]: http(),
+    [polygonAmoy.id]: http(),
+  },
+});
 
 declare module "wagmi" {
   interface Register {
