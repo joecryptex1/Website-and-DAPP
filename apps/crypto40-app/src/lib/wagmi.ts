@@ -1,57 +1,61 @@
 import { http, createConfig } from "wagmi";
-import { mainnet, sepolia, arbitrum, polygon } from "wagmi/chains";
+import { mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy } from "wagmi/chains";
 import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 
-// You need to get a project ID from https://cloud.walletconnect.com
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 
 if (!projectId) {
   console.warn("WalletConnect Project ID is not set. Some wallets will be disabled.");
 }
 
-let cachedConfig: ReturnType<typeof createConfig> | null = null;
+// Local Anvil chain configuration
+const anvil = {
+  id: 31337,
+  name: "Anvil",
+  nativeCurrency: {
+    decimals: 18,
+    name: "Ether",
+    symbol: "ETH",
+  },
+  rpcUrls: {
+    default: {
+      http: ["http://localhost:8545"],
+    },
+    public: {
+      http: ["http://localhost:8545"],
+    },
+  },
+} as const;
 
-function createWagmiConfig() {
-  if (cachedConfig) {
-    return cachedConfig;
-  }
-
-  // Skip WalletConnect initialization during SSR
-  const connectors =
+export const config = createConfig({
+  chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
+  connectors:
     typeof window !== "undefined"
       ? [
           metaMask(),
-          coinbaseWallet({
-            appName: "Crypto40",
-          }),
+          coinbaseWallet({ appName: "Crypto40" }),
           walletConnect({
             projectId: projectId || "",
             metadata: {
               name: "Crypto40",
               description: "Crypto40 DeFi Application",
               url: "https://cryptex.finance",
-              icons: [""],
+              icons: ["https://cryptex.finance/favicon.ico"],
             },
           }),
           injected(),
         ]
-      : [];
-
-  cachedConfig = createConfig({
-    chains: [mainnet, sepolia, arbitrum, polygon],
-    connectors,
-    transports: {
-      [mainnet.id]: http(),
-      [sepolia.id]: http(),
-      [arbitrum.id]: http(),
-      [polygon.id]: http(),
-    },
-  });
-
-  return cachedConfig;
-}
-
-export const config = createWagmiConfig();
+      : [],
+  transports: {
+    [anvil.id]: http(),
+    [mainnet.id]: http(),
+    [sepolia.id]: http(),
+    [arbitrum.id]: http(),
+    [arbitrumSepolia.id]: http(),
+    [polygon.id]: http(),
+    [polygonAmoy.id]: http(),
+  },
+});
 
 declare module "wagmi" {
   interface Register {
