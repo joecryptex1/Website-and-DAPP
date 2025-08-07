@@ -27,6 +27,7 @@ interface ISettler {
   error OrderNotOpen();
   error OrderNotFilling();
   error OrderNotExpired();
+  error InsufficientBalance();
   function pause() external;
   function unpause() external;
   function addInstitution(address _institution, address _custody) external;

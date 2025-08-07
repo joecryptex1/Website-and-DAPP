@@ -443,8 +443,14 @@ contract SettlerTest is Test {
 
   // Test: Can't Sell if there is no Crypto40 created
   function test_CanNotSellIfThereIsNoCrypto40Created() public {
-    vm.expectRevert(ISettler.OrderNotFilled.selector);
-    createOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000, uint256(Settler.OrderType.SELL));
+    vm.startPrank(ADMIN);
+    settler.addInstitution(INSTITUTION, CUSTODY);
+    settler.setMarketMakerStatus(MARKET_MAKER, true);
+    vm.stopPrank();
+    vm.startPrank(INSTITUTION);
+    vm.expectRevert(ISettler.InsufficientBalance.selector);
+    settler.createOrder(address(CRYPTO40), 1 ether, uint256(Settler.OrderType.SELL));
+    vm.stopPrank();
   }
 
   // Test: Burning Crypto40 creates an Order

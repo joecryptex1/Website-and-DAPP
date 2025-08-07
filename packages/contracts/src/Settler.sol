@@ -171,6 +171,9 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   ) external onlyAllowedInstitutions whenNotPaused {
     uint256 calculatedCrypto40Amount = calculateCrypto40Amount(_inputToken, _amount);
     // we should add in this order the deviation
+    if (_orderType == uint256(OrderType.SELL)) {
+      if (TOKEN.balanceOf(msg.sender) < _amount) revert InsufficientBalance();
+    }
     uint256 nonce = _useNonce(msg.sender);
     currentOrderId++;
     IERC20Metadata(_inputToken).transferFrom(msg.sender, institutionToCustody[msg.sender], _amount);
