@@ -146,11 +146,11 @@ export const IssueForm = () => {
         }}
       >
         {/* Header with Tabs and Wallet */}
-        <div className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 mb-6">
+        <div className="flex justify-between items-center">
           <div className="flex-1" />
           <WalletButton size="sm" showStatus={true} className="absolute top-4 right-4" />
         </div>
-        <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 mb-6">
+        <div className="flex justify-between border-b border-gray-200 dark:border-gray-700">
           {Object.keys(TradeActions).map((key) => {
             const action = TradeActions[key as keyof typeof TradeActions];
             return (

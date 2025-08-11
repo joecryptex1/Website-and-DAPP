@@ -19,6 +19,7 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   const [error, setError] = useState<PriceOracleError | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [staleData, setStaleData] = useState<PriceOracleData>();
+  const [forceRefreshCount, setForceRefreshCount] = useState(0);
 
   // Use ref to avoid including current data in dependencies
   const currentDataRef = useRef<PriceOracleData>();
@@ -50,15 +51,29 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
 
   // Stable retry function
   const retry = useCallback(async () => {
-    setRetryCount((prev) => {
-      if (prev < 3) {
-        setError(null);
-        Promise.all([refetchPrice(), refetchDecimals()]).catch((err) => {
-          console.warn(`Oracle retry ${prev + 1} failed:`, err);
-        });
-        return prev + 1;
-      }
-      return prev;
+    return new Promise<void>((resolve, reject) => {
+      setRetryCount((prev) => {
+        if (prev < 3) {
+          setError(null);
+          // Trigger force refresh to ensure UI updates even with same price
+          setForceRefreshCount((count) => count + 1);
+          Promise.all([refetchPrice(), refetchDecimals()])
+            .then(() => {
+              // Reset retry count on successful refresh
+              setRetryCount(0);
+              setIsLoading(false);
+              resolve();
+            })
+            .catch((err) => {
+              console.warn(`Oracle retry ${prev + 1} failed:`, err);
+              reject(err);
+            });
+          return prev + 1;
+        } else {
+          reject(new Error("Max retry attempts reached"));
+          return prev;
+        }
+      });
     });
   }, [refetchPrice, refetchDecimals]);
 
@@ -75,9 +90,9 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
         formattedPrice,
       };
 
-      // Only update if the price has actually changed
+      // Update if price changed OR if this is a forced refresh
       const currentData = currentDataRef.current;
-      if (!currentData || currentData.formattedPrice !== formattedPrice) {
+      if (!currentData || currentData.formattedPrice !== formattedPrice || forceRefreshCount > 0) {
         // Store current data as stale data before updating
         if (currentData) {
           setStaleData(currentData);
@@ -87,9 +102,14 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
         setIsLoading(false);
         setError(null);
         setRetryCount(0);
+
+        // Reset force refresh counter after successful update
+        if (forceRefreshCount > 0) {
+          setForceRefreshCount(0);
+        }
       }
     }
-  }, [priceData, decimalsData, oracleAddress]);
+  }, [priceData, decimalsData, oracleAddress, forceRefreshCount]);
 
   // Handle errors and retries
   useEffect(() => {
