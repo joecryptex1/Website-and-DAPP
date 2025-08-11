@@ -6,6 +6,7 @@ import { useCrypto40Context } from "../contexts/crypto40Context";
 import { SetTokenMetadata } from "../constants/tokens";
 import { isNumbersOnly, formatCurrency } from "../utils/validation";
 import { useEffect, useState } from "react";
+import { usePriceOracle } from "../hooks/usePriceOracle";
 
 export interface IndexInputProps {
   controlId: string;
@@ -19,6 +20,7 @@ export interface IndexInputProps {
   isIssuing: boolean;
   inputClassName?: string;
   disabled?: boolean;
+  oracleAddress?: `0x${string}`;
 }
 
 export const IndexInput = ({
@@ -33,11 +35,18 @@ export const IndexInput = ({
   isIssuing,
   inputClassName = "",
   disabled = false,
+  oracleAddress,
 }: IndexInputProps) => {
   const [isClientReady, setIsClientReady] = useState(false);
 
   const { selectedSetToken, userCurrentSetToken } = useCrypto40Context();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
+
+  // Get real-time price from oracle
+  const { price: oraclePrice, isLoading: isOracleLoading } = usePriceOracle(oracleAddress);
+
+  // Use oracle price if available, otherwise fall back to prop
+  const currentPrice = oraclePrice > 0 ? oraclePrice : priceOneSetToken;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -61,7 +70,7 @@ export const IndexInput = ({
 
   const calculateUSDValue = () => {
     const numValue = parseFloat(value || "0");
-    return numValue * priceOneSetToken;
+    return numValue * currentPrice;
   };
 
   const BalanceDisplay = ({ balance, decimals }: { balance: bigint; decimals: number }) => {
@@ -84,6 +93,22 @@ export const IndexInput = ({
             {title}
           </label>
         </div>
+
+        {/* Oracle Price Display */}
+        {oracleAddress && (
+          <div className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-2 rounded-md">
+            {isOracleLoading ? (
+              <span>Loading price from oracle...</span>
+            ) : (
+              <span>
+                Oracle Price: <span className="font-semibold">${currentPrice.toFixed(2)}</span>
+                {oraclePrice > 0 && oraclePrice !== priceOneSetToken && (
+                  <span className="text-blue-600 dark:text-blue-400 ml-2">(Updated from oracle)</span>
+                )}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="relative">
           <div className="flex">
@@ -129,7 +154,7 @@ export const IndexInput = ({
         </div>
 
         {/* USD Value Display */}
-        {value && priceOneSetToken > 0 && (
+        {value && currentPrice > 0 && (
           <div className="text-sm text-gray-500 dark:text-gray-400">≈ {formatCurrency(calculateUSDValue())}</div>
         )}
       </div>
