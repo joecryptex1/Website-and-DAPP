@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, ReactNode } from "react";
 import { SupportedSetTokens } from "../constants/tokens";
+import { useCrypto40Balance } from "../hooks/useCrypto40Balance";
 
 interface UserSetToken {
   balance: bigint;
@@ -19,6 +20,7 @@ interface Crypto40ContextType {
   setSelectedSetToken: (token: SupportedSetTokens) => void;
   snapshots: Snapshot[] | null;
   userCurrentSetToken: UserSetToken | null;
+  isLoading: boolean;
 }
 
 const Crypto40Context = createContext<Crypto40ContextType | undefined>(undefined);
@@ -34,6 +36,9 @@ export const useCrypto40Context = () => {
 export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
   const [selectedSetToken, setSelectedSetToken] = useState<SupportedSetTokens>(SupportedSetTokens.crypto40);
 
+  // Get real balance and allowance from smart contracts
+  const { data: crypto40Balance, isLoading } = useCrypto40Balance();
+
   const snapshots: Snapshot[] = [
     {
       timestamp: Date.now(),
@@ -42,10 +47,13 @@ export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
     },
   ];
 
-  const userCurrentSetToken: UserSetToken = {
-    balance: BigInt(Math.floor(Math.random() * 1000)) * BigInt(10) ** BigInt(18),
-    allowance: BigInt(Math.floor(Math.random() * 1000)) * BigInt(10) ** BigInt(18),
-  };
+  // Use real data from smart contracts or null if loading/no wallet connected
+  const userCurrentSetToken: UserSetToken | null = crypto40Balance
+    ? {
+        balance: crypto40Balance.balance,
+        allowance: crypto40Balance.allowance,
+      }
+    : null;
 
   return (
     <Crypto40Context.Provider
@@ -54,6 +62,7 @@ export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
         setSelectedSetToken,
         snapshots,
         userCurrentSetToken,
+        isLoading,
       }}
     >
       {children}

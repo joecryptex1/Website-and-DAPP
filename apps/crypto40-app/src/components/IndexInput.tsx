@@ -6,7 +6,6 @@ import { useCrypto40Context } from "../contexts/crypto40Context";
 import { SetTokenMetadata } from "../constants/tokens";
 import { isNumbersOnly, formatCurrency } from "../utils/validation";
 import { useEffect, useState } from "react";
-import { usePriceOracle } from "../hooks/usePriceOracle";
 
 export interface IndexInputProps {
   controlId: string;
@@ -20,7 +19,6 @@ export interface IndexInputProps {
   isIssuing: boolean;
   inputClassName?: string;
   disabled?: boolean;
-  oracleAddress?: `0x${string}`;
 }
 
 export const IndexInput = ({
@@ -35,18 +33,14 @@ export const IndexInput = ({
   isIssuing,
   inputClassName = "",
   disabled = false,
-  oracleAddress,
 }: IndexInputProps) => {
   const [isClientReady, setIsClientReady] = useState(false);
 
   const { selectedSetToken, userCurrentSetToken } = useCrypto40Context();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
 
-  // Get real-time price from oracle
-  const { price: oraclePrice, isLoading: isOracleLoading } = usePriceOracle(oracleAddress);
-
-  // Use oracle price if available, otherwise fall back to prop
-  const currentPrice = oraclePrice > 0 ? oraclePrice : priceOneSetToken;
+  // Use the provided price
+  const currentPrice = priceOneSetToken;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -94,22 +88,6 @@ export const IndexInput = ({
           </label>
         </div>
 
-        {/* Oracle Price Display */}
-        {oracleAddress && (
-          <div className="text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-2 rounded-md">
-            {isOracleLoading ? (
-              <span>Loading price from oracle...</span>
-            ) : (
-              <span>
-                Oracle Price: <span className="font-semibold">${currentPrice.toFixed(2)}</span>
-                {oraclePrice > 0 && oraclePrice !== priceOneSetToken && (
-                  <span className="text-blue-600 dark:text-blue-400 ml-2">(Updated from oracle)</span>
-                )}
-              </span>
-            )}
-          </div>
-        )}
-
         <div className="relative">
           <div className="flex">
             <input
@@ -121,10 +99,10 @@ export const IndexInput = ({
               onBlur={onBlur}
               disabled={disabled}
               placeholder="0.00"
-              className={`flex-1 px-4 py-5 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`w-[60%] px-4 py-5 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             />
-            <div className="relative">
-              <div className="h-full w-[180px] border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+            <div className="relative w-[40%]">
+              <div className="h-full w-full border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
                 <div className="flex flex-col items-end gap-2 py-3 px-6">
                   <div className="flex items-center gap-2">
                     <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-10 h-10" />

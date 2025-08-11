@@ -9,6 +9,7 @@ import { Button, Card } from "@cryptex/ui";
 import WalletButton from "./WalletButton";
 import { IndexInput } from "./IndexInput";
 import { TokenInput } from "./TokenInput";
+import { TokenPriceIndex } from "./TokenPriceIndex";
 import { capitalize, isNumbersOnly, isPositiveNumber } from "../utils/validation";
 import { Big18Math } from "../utils/bigint";
 import { useCrypto40Context } from "../contexts/crypto40Context";
@@ -173,6 +174,12 @@ export const IssueForm = () => {
           <div className={`space-y-6 ${!isMobile ? "p-2" : "p-1"}`}>
             {snapshots ? (
               <>
+                {/* Token Price Index Display */}
+                <TokenPriceIndex
+                  priceOneSetToken={setTokenPriceData?.priceOneSetToken || 0}
+                  oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
+                />
+
                 {/* Set Token Amount Input */}
                 <IndexInput
                   controlId="settoken-input"
@@ -189,7 +196,6 @@ export const IssueForm = () => {
                   isIssuing={currentAction === TradeActions.issue}
                   inputClassName={currentInputType === InputTypes.index && fetchingTransferData ? "animate-pulse" : ""}
                   disabled={currentInputType === InputTypes.other && fetchingTransferData}
-                  oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
                 />
 
                 {indexErrorMsg && (
