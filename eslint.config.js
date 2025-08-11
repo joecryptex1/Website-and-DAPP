@@ -7,7 +7,21 @@ import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended"
 export default defineConfig([
   { files: ["**/*.{js,mjs,cjs,ts,mts,cts}"], plugins: { js }, extends: ["js/recommended"] },
   { files: ["**/*.{js,mjs,cjs,ts,mts,cts}"], languageOptions: { globals: globals.browser } },
-  { ignores: ["coverage", "**/public", "**/dist", "pnpm-lock.yaml", "pnpm-workspace.yaml"] },
+  { files: ["**/*.config.{js,mjs,cjs}"], languageOptions: { globals: globals.node } },
+  {
+    ignores: [
+      "coverage",
+      "**/public",
+      "**/dist",
+      "**/lib/**",
+      "**/node_modules/**",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "**/.next",
+      "**/build/**",
+      "packages/contracts/lib/**",
+    ],
+  },
   tseslint.configs.recommended,
   eslintPluginPrettierRecommended,
 ]);

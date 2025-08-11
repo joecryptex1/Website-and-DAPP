@@ -2,18 +2,20 @@
 pragma solidity 0.8.29;
 
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
-import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
+import { IERC20Metadata } from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import { ITokenIndex } from "./interfaces/ITokenIndex.sol";
 import { AggregatorV3Interface } from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 import { Nonces } from "@openzeppelin/contracts/utils/Nonces.sol";
 import { ISettler } from "./interfaces/ISettler.sol";
 
-contract Settler is Ownable, Nonces, ISettler {
+contract Settler is Ownable, Pausable, Nonces, ISettler {
   enum OrderStatus {
     OPEN,
     FILLING,
     FILLED,
     CANCELLED,
+    COMPLETED,
     EXPIRED
   }
 
@@ -28,8 +30,8 @@ contract Settler is Ownable, Nonces, ISettler {
     uint32 fillDeadline;
   }
 
-  address public immutable GUARDIAN;
-  IERC20 public immutable TOKEN;
+  address public guardian;
+  ITokenIndex public immutable TOKEN;
   AggregatorV3Interface public immutable TOKEN_PRICE_ORACLE;
   AggregatorV3Interface public immutable PROOF_OF_RESERVES_ORACLE;
   uint256 public openDeadlineConfig;
@@ -40,22 +42,18 @@ contract Settler is Ownable, Nonces, ISettler {
   /// @notice Tracks the used nonces for each address.
   mapping(address => mapping(uint256 => bool)) public usedNonces;
   /// @notice Tracks filled orders and their associated data.
-  // mapping(bytes32 orderId => FilledOrder filledOrder) public filledOrders;
+  mapping(int256 orderId => Order filledOrder) public filledOrders;
   /// @notice Tracks the cancelled orders and their associated data.
   mapping(int256 orderId => Order cancelledOrder) public cancelledOrders;
   /// @notice Tracks the status of each order by its ID.
   mapping(int256 orderId => OrderStatus status) public orderStatus;
-  bool public paused;
+  /// @notice Tracks the custody address for each institution.
+  mapping(address institution => address custody) public institutionToCustody;
   int256 public currentOrderId;
   uint256 public deviation;
 
-  modifier onlyAdmin() {
-    if (msg.sender != owner()) revert OnlyAdmin();
-    _;
-  }
-
   modifier onlyGuardian() {
-    if (msg.sender != GUARDIAN) revert OnlyGuardian();
+    if (msg.sender != guardian) revert OnlyGuardian();
     _;
   }
 
@@ -80,15 +78,15 @@ contract Settler is Ownable, Nonces, ISettler {
 
   constructor(
     address _ADMIN,
-    address _GUARDIAN,
-    IERC20 _TOKEN,
+    address _guardian,
+    ITokenIndex _TOKEN,
     AggregatorV3Interface _TOKEN_PRICE_ORACLE,
     AggregatorV3Interface _PROOF_OF_RESERVES_ORACLE,
     uint256 _openDeadlineConfig,
     uint256 _fillDeadlineConfig,
     uint256 _deviation
   ) Ownable(_ADMIN) {
-    GUARDIAN = _GUARDIAN;
+    guardian = _guardian;
     TOKEN = _TOKEN;
     TOKEN_PRICE_ORACLE = _TOKEN_PRICE_ORACLE;
     PROOF_OF_RESERVES_ORACLE = _PROOF_OF_RESERVES_ORACLE;
@@ -97,27 +95,41 @@ contract Settler is Ownable, Nonces, ISettler {
     deviation = _deviation;
   }
 
-  function setPaused(bool _paused) external onlyGuardian {
-    paused = _paused;
+  function pause() external onlyGuardian {
+    _pause();
   }
 
-  function setInstitutionStatus(address _institution, bool _allowed) external onlyAdmin {
-    allowedInstitutions[_institution] = _allowed;
+  function unpause() external onlyGuardian {
+    _unpause();
   }
 
-  function setMarketMakerStatus(address _marketMaker, bool _allowed) external onlyAdmin {
+  function setGuardian(address _guardian) external onlyOwner {
+    guardian = _guardian;
+  }
+
+  function addInstitution(address _institution, address _custody) external onlyOwner {
+    allowedInstitutions[_institution] = true;
+    institutionToCustody[_institution] = _custody;
+  }
+
+  function removeInstitution(address _institution) external onlyOwner {
+    allowedInstitutions[_institution] = false;
+    delete institutionToCustody[_institution];
+  }
+
+  function setMarketMakerStatus(address _marketMaker, bool _allowed) external onlyOwner {
     allowedMarketMakers[_marketMaker] = _allowed;
   }
 
-  function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external onlyAdmin {
+  function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external onlyOwner {
     openDeadlineConfig = _openDeadlineConfig;
   }
 
-  function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external onlyAdmin {
+  function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external onlyOwner {
     fillDeadlineConfig = _fillDeadlineConfig;
   }
 
-  function setDeviation(uint256 _deviation) external onlyAdmin {
+  function setDeviation(uint256 _deviation) external onlyOwner {
     deviation = _deviation;
   }
 
@@ -128,9 +140,9 @@ contract Settler is Ownable, Nonces, ISettler {
 
     // Calculate CRYPTO40 amount from the input token amount
     // Step 1: Get all decimal configurations
-    uint8 crypto40Decimals = ERC20(address(TOKEN)).decimals();
+    uint8 crypto40Decimals = TOKEN.decimals();
     uint8 oracleDecimals = TOKEN_PRICE_ORACLE.decimals();
-    uint8 inputTokenDecimals = ERC20(_inputToken).decimals();
+    uint8 inputTokenDecimals = IERC20Metadata(_inputToken).decimals();
 
     // Step 2: Calculate the scaling factors
     uint256 inputTokenScaling = 10 ** inputTokenDecimals;
@@ -146,12 +158,12 @@ contract Settler is Ownable, Nonces, ISettler {
     return calculatedCrypto40Amount;
   }
 
-  function createOrder(address _inputToken, uint256 _amount) external onlyAllowedInstitutions {
+  function createOrder(address _inputToken, uint256 _amount) external onlyAllowedInstitutions whenNotPaused {
     uint256 calculatedCrypto40Amount = calculateCrypto40Amount(_inputToken, _amount);
     // we should add in this order the deviation
     uint256 nonce = _useNonce(msg.sender);
     currentOrderId++;
-    IERC20(_inputToken).transferFrom(msg.sender, address(this), _amount);
+    IERC20Metadata(_inputToken).transferFrom(msg.sender, institutionToCustody[msg.sender], _amount);
     orders[currentOrderId] = Order({
       orderId: currentOrderId,
       minReceived: calculatedCrypto40Amount,
@@ -178,25 +190,44 @@ contract Settler is Ownable, Nonces, ISettler {
 
   function cancelOrder(int256 _orderId) external onlyAllowedInstitutions notExpired(_orderId) {
     if (orders[_orderId].user != msg.sender) revert NotOrderOwner();
-    // TODO: if order is complete revert
-    // if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
-    if (orderStatus[_orderId] == OrderStatus.FILLING) revert OrderIsFilling();
+    if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     cancelledOrders[_orderId] = orders[_orderId];
     orderStatus[_orderId] = OrderStatus.CANCELLED;
-    IERC20(orders[_orderId].inputToken).transfer(msg.sender, orders[_orderId].deposit);
     emit OrderCancelled(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
-  function takeOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) {
+  function takeOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
+    if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     orderStatus[_orderId] = OrderStatus.FILLING;
+    orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
-  function fillOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) {}
+  function fillOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
+    if (orderStatus[_orderId] != OrderStatus.FILLED) revert OrderNotFilled();
+    orderStatus[_orderId] = OrderStatus.COMPLETED;
+    filledOrders[_orderId] = orders[_orderId];
+    TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
+    emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
+  }
 
-  function updateOrderStatus(int256 _orderId) external {
-    if (block.timestamp > orders[_orderId].openDeadline || block.timestamp > orders[_orderId].fillDeadline) {
-      orderStatus[_orderId] = OrderStatus.EXPIRED;
+  function updateOrderStatus(int256 _orderId) external whenNotPaused {
+    if (orderStatus[_orderId] != OrderStatus.OPEN && orderStatus[_orderId] != OrderStatus.FILLING) {
+      revert OrderNotOpen();
     }
+
+    if (orderStatus[_orderId] == OrderStatus.OPEN && block.timestamp < orders[_orderId].openDeadline) {
+      revert OrderNotExpired();
+    }
+
+    if (orderStatus[_orderId] == OrderStatus.FILLING && block.timestamp < orders[_orderId].fillDeadline) {
+      revert OrderNotExpired();
+    }
+    orderStatus[_orderId] = OrderStatus.EXPIRED;
+  }
+
+  function markOrderAsFilled(int256 _orderId) external onlyOwner {
+    if (orderStatus[_orderId] != OrderStatus.FILLING) revert OrderNotFilling();
+    orderStatus[_orderId] = OrderStatus.FILLED;
   }
 }
