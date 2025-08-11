@@ -189,6 +189,7 @@ export const IssueForm = () => {
                   isIssuing={currentAction === TradeActions.issue}
                   inputClassName={currentInputType === InputTypes.index && fetchingTransferData ? "animate-pulse" : ""}
                   disabled={currentInputType === InputTypes.other && fetchingTransferData}
+                  oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
                 />
 
                 {indexErrorMsg && (

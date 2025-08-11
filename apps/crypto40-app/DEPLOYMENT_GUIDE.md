@@ -1,0 +1,137 @@
+# Mock Contracts Deployment Guide
+
+## Overview
+
+This guide will help you deploy the MockPriceOracle and MockReservesOracle contracts to your local development environment or testnet.
+
+## Prerequisites
+
+- Foundry installed and configured
+- Access to a local Anvil instance or testnet
+- Environment variables configured
+
+## Step 1: Deploy Mock Contracts
+
+### Using Foundry Script (Recommended)
+
+```bash
+# Navigate to the contracts package
+cd packages/contracts
+
+# Deploy all mock contracts using the script
+forge script script/02_DeployMock.s.sol --rpc-url http://localhost:8545 --broadcast
+
+# Or if you want to see what will happen without broadcasting
+forge script script/02_DeployMock.s.sol --rpc-url http://localhost:8545
+```
+
+### Using Foundry Create (Alternative)
+
+```bash
+# Navigate to the contracts package
+cd packages/contracts
+
+# Deploy MockPriceOracle
+forge create MockPriceOracle \
+  --rpc-url http://localhost:8545 \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
+  --broadcast
+
+# Deploy MockReservesOracle
+forge create MockReservesOracle \
+  --rpc-url http://localhost:8545 \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
+  --broadcast
+```
+
+### Using Hardhat (Alternative)
+
+```bash
+# Navigate to the contracts package
+cd packages/contracts
+
+# Install dependencies if needed
+npm install
+
+# Deploy using hardhat
+npx hardhat run scripts/deploy-mock.js --network localhost
+```
+
+## Step 2: Update Environment Variables
+
+After deployment, add the contract addresses to your `.env.local` file:
+
+```bash
+# Price Oracle for Crypto40
+NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS=0x... # Replace with actual address
+
+# Reserves Oracle for Crypto40
+NEXT_PUBLIC_CRYPTO40_RESERVES_ORACLE_ADDRESS=0x... # Replace with actual address
+
+# Chain Configuration
+NEXT_PUBLIC_CHAIN_NAME=anvil # or arbitrum-sepolia for staging
+NEXT_PUBLIC_CHAIN_ID=31337 # or 421614 for arbitrum-sepolia
+```
+
+## Step 3: Verify Deployment
+
+### Check Contract Functions
+
+```bash
+# Read the current price
+cast call <ORACLE_ADDRESS> "getLatestRoundData()" --rpc-url http://localhost:8545
+
+# Read decimals
+cast call <ORACLE_ADDRESS> "decimals()" --rpc-url http://localhost:8545
+
+# Set a new price (for testing)
+cast send <ORACLE_ADDRESS> "setPrice(int256)" 25000000000 --rpc-url http://localhost:8545 --private-key <PRIVATE_KEY>
+```
+
+## Step 4: Test the Integration
+
+1. Start your Next.js application
+2. Connect your wallet to the local network
+3. Navigate to the IssueForm component
+4. Verify that the oracle price is displayed above the input field
+5. Check that the price updates when you modify the oracle contract
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Contract not found**: Ensure the contract address is correct and the contract is deployed
+2. **Price not loading**: Check that the oracle address is set in environment variables
+3. **Network mismatch**: Ensure your wallet is connected to the correct network
+4. **ABI errors**: Verify that the contract ABI matches the deployed contract
+
+### Debug Commands
+
+```bash
+# Check contract code at address
+cast code <ORACLE_ADDRESS> --rpc-url http://localhost:8545
+
+# Read contract storage
+cast storage <ORACLE_ADDRESS> 0 --rpc-url http://localhost:8545
+
+# Check transaction status
+cast tx <TX_HASH> --rpc-url http://localhost:8545
+```
+
+## Next Steps
+
+After successful deployment and testing:
+
+1. **Production**: Deploy to Arbitrum mainnet with real oracle addresses
+2. **Staging**: Deploy to Arbitrum Sepolia testnet
+3. **Integration**: Connect to real Chainlink price feeds
+4. **Monitoring**: Add price monitoring and alerts
+
+## Support
+
+If you encounter issues:
+
+1. Check the contract deployment logs
+2. Verify environment variable configuration
+3. Ensure network connectivity
+4. Review the contract ABI compatibility
