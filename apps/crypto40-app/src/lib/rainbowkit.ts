@@ -1,5 +1,5 @@
 import { getDefaultConfig, Theme } from "@rainbow-me/rainbowkit";
-import { mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy } from "wagmi/chains";
+import { arbitrum, arbitrumSepolia } from "wagmi/chains";
 
 // Local Anvil chain configuration
 const anvil = {
@@ -23,7 +23,7 @@ const anvil = {
 export const rainbowKitConfig = getDefaultConfig({
   appName: "Crypto40",
   projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "",
-  chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
+  chains: [anvil, arbitrum, arbitrumSepolia],
   ssr: true,
 });
 

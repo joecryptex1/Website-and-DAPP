@@ -138,9 +138,3 @@ const createEnvironmentConfig = () => {
 };
 
 export const config = createEnvironmentConfig();
-
-declare module "wagmi" {
-  interface Register {
-    config: typeof config;
-  }
-}

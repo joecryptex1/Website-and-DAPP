@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import { useAccount, useConnect, useDisconnect, useEnsName } from "wagmi";
 
