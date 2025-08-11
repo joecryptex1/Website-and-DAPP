@@ -164,22 +164,53 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     return calculatedCrypto40Amount;
   }
 
+  // in this case as we want USD is a output token
+  function calculateUSDAmount(address _outputToken, uint256 _crypto40Amount) public view returns (uint256) {
+    // Get oracle price (in USD with oracle decimals)
+    (, int256 oraclePrice, , , ) = TOKEN_PRICE_ORACLE.latestRoundData();
+    require(oraclePrice > 0, "Invalid oracle price");
+
+    // Calculate USD amount (in input token) from the Crypto40 amount
+    // Step 1: Get all decimal configurations
+    uint8 crypto40Decimals = TOKEN.decimals();
+    uint8 oracleDecimals = TOKEN_PRICE_ORACLE.decimals();
+    uint8 outputTokenDecimals = IERC20Metadata(_outputToken).decimals();
+
+    // Step 2: Calculate the scaling factors
+    uint256 outputTokenScaling = 10 ** outputTokenDecimals;
+    uint256 crypto40Scaling = 10 ** crypto40Decimals;
+    uint256 oracleScaling = 10 ** oracleDecimals;
+
+    // Step 3: Calculate USD amount from Crypto40 amount
+    // Formula: (_crypto40Amount * inputTokenScaling * oraclePrice) / (crypto40Scaling * oracleScaling)
+    uint256 numerator = _crypto40Amount * outputTokenScaling * uint256(oraclePrice);
+    uint256 denominator = crypto40Scaling * oracleScaling;
+    uint256 calculatedUSDAmount = numerator / denominator;
+
+    return calculatedUSDAmount;
+  }
+
+  // it might make more sense to have two functions for this instead of trying to do all in create order
+
   function createOrder(
     address _inputToken,
     uint256 _amount,
     uint256 _orderType
   ) external onlyAllowedInstitutions whenNotPaused {
-    uint256 calculatedCrypto40Amount = calculateCrypto40Amount(_inputToken, _amount);
+    uint256 minReceived;
     // we should add in this order the deviation
-    if (_orderType == uint256(OrderType.SELL)) {
+    if (_orderType == uint256(OrderType.BUY)) {
+      minReceived = calculateCrypto40Amount(_inputToken, _amount);
+    } else {
       if (TOKEN.balanceOf(msg.sender) < _amount) revert InsufficientBalance();
+      minReceived = calculateUSDAmount(_inputToken, _amount);
+      TOKEN.burn(msg.sender, _amount);
     }
     uint256 nonce = _useNonce(msg.sender);
     currentOrderId++;
-    IERC20Metadata(_inputToken).transferFrom(msg.sender, institutionToCustody[msg.sender], _amount);
     orders[currentOrderId] = Order({
       orderId: currentOrderId,
-      minReceived: calculatedCrypto40Amount,
+      minReceived: minReceived,
       nonce: nonce,
       user: msg.sender,
       inputToken: _inputToken,
@@ -190,11 +221,15 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     });
     usedNonces[msg.sender][nonce] = true;
     orderStatus[currentOrderId] = OrderStatus.OPEN;
+    //This can be improved
+    if (_orderType == uint256(OrderType.BUY)) {
+      IERC20Metadata(_inputToken).transferFrom(msg.sender, address(this), _amount);
+    }
     emit OrderCreated(
       currentOrderId,
       msg.sender,
       nonce,
-      calculatedCrypto40Amount,
+      minReceived,
       _inputToken,
       _amount,
       uint32(block.timestamp + openDeadlineConfig),
@@ -208,6 +243,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     cancelledOrders[_orderId] = orders[_orderId];
     orderStatus[_orderId] = OrderStatus.CANCELLED;
+    IERC20Metadata(orders[_orderId].inputToken).transfer(orders[_orderId].user, orders[_orderId].deposit);
     emit OrderCancelled(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
@@ -215,6 +251,10 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     orderStatus[_orderId] = OrderStatus.FILLING;
     orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
+    IERC20Metadata(orders[_orderId].inputToken).transfer(
+      institutionToCustody[orders[_orderId].user],
+      orders[_orderId].deposit
+    );
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 

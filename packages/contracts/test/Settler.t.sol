@@ -211,8 +211,8 @@ contract SettlerTest is Test {
     );
     settler.createOrder(address(USDC), 250_000_000, uint256(Settler.OrderType.BUY));
     vm.stopPrank();
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
-    assertEq(USDC.balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
+    assertEq(USDC.balanceOf(INSTITUTION), 0);
+    assertEq(USDC.balanceOf(address(settler)), 250_000_000);
     //check the order is created
     assertEq(settler.currentOrderId(), 1);
     (
@@ -276,8 +276,8 @@ contract SettlerTest is Test {
     assertEq(deposit, 250_000_000);
     assertEq(openDeadline, uint32(block.timestamp + openDeadlineConfig));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
-    assertEq(MockERC20(address(USDC)).balanceOf(INSTITUTION), 0);
-    assertEq(MockERC20(address(USDC)).balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
+    assertEq(MockERC20(address(USDC)).balanceOf(address(settler)), 0);
+    assertEq(MockERC20(address(USDC)).balanceOf(user), 250_000_000);
     assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
   }
 
@@ -346,6 +346,7 @@ contract SettlerTest is Test {
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.FILLING));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
+    assertEq(USDC.balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
   }
 
   // Test: Market Makers can grab an order
@@ -456,7 +457,52 @@ contract SettlerTest is Test {
   // Test: Burning Crypto40 creates an Order
   function test_BurningTCAPCreatesOrder() public {
     fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(MARKET_MAKER);
+    settler.completeOrder(1);
+    vm.prank(INSTITUTION);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.OrderCreated(
+      2,
+      INSTITUTION,
+      1,
+      250_000_000,
+      address(USDC),
+      1 ether,
+      uint32(block.timestamp + openDeadlineConfig),
+      uint32(block.timestamp + fillDeadlineConfig),
+      uint256(Settler.OrderType.SELL)
+    );
+    settler.createOrder(address(USDC), 1 ether, uint256(Settler.OrderType.SELL));
+    (
+      int256 orderId,
+      uint256 minReceived,
+      uint256 nonce,
+      address user,
+      address inputToken,
+      uint256 deposit,
+      uint32 openDeadline,
+      uint32 fillDeadline,
+      Settler.OrderType orderType
+    ) = settler.orders(2);
+    assertEq(orderId, 2);
+    assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
+    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.OPEN));
+    assertEq(uint256(orderType), uint256(Settler.OrderType.SELL));
+    assertEq(uint256(minReceived), 250_000_000);
+    assertEq(uint256(nonce), 1);
+    assertEq(user, INSTITUTION);
+    assertEq(inputToken, address(USDC));
+    assertEq(deposit, 1 ether);
+    assertEq(openDeadline, uint32(block.timestamp + openDeadlineConfig));
+    assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
+    assertEq(uint256(orderType), uint256(Settler.OrderType.SELL));
   }
+
+  function test_BurningTCAPCanCancelOrder() public {
+    // Should return TCAP to institution
+  }
+
+  // Test: Complete order on SELL should deposit USDC to the institution
 
   // Test: Market Makers can fulfill burn orders
   function test_MarketMakersCanFulfillBurnOrders() public {
