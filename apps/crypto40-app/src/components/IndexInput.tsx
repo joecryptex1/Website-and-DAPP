@@ -39,6 +39,9 @@ export const IndexInput = ({
   const { selectedSetToken, userCurrentSetToken } = useCrypto40Context();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
 
+  // Use the provided price
+  const currentPrice = priceOneSetToken;
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     if (isNumbersOnly(newValue) || newValue === "") {
@@ -52,16 +55,14 @@ export const IndexInput = ({
     }
   };
 
-  const formatBalance = (balance: bigint) => {
-    const formatted = formatUnits(balance, setTokenMetadata.decimals);
-    return parseFloat(formatted).toFixed(4);
-  };
-
-  console.log(formatBalance);
+  // const formatBalance = (balance: bigint) => {
+  //   const formatted = formatUnits(balance, setTokenMetadata.decimals);
+  //   return parseFloat(formatted).toFixed(4);
+  // };
 
   const calculateUSDValue = () => {
     const numValue = parseFloat(value || "0");
-    return numValue * priceOneSetToken;
+    return numValue * currentPrice;
   };
 
   const BalanceDisplay = ({ balance, decimals }: { balance: bigint; decimals: number }) => {
@@ -96,10 +97,10 @@ export const IndexInput = ({
               onBlur={onBlur}
               disabled={disabled}
               placeholder="0.00"
-              className={`flex-1 px-4 py-5 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+              className={`w-[60%] px-4 py-5 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${inputClassName} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
             />
-            <div className="relative">
-              <div className="h-full w-[180px] border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+            <div className="relative w-[40%]">
+              <div className="h-full w-full border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
                 <div className="flex flex-col items-end gap-2 py-3 px-6">
                   <div className="flex items-center gap-2">
                     <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-10 h-10" />
@@ -129,7 +130,7 @@ export const IndexInput = ({
         </div>
 
         {/* USD Value Display */}
-        {value && priceOneSetToken > 0 && (
+        {value && currentPrice > 0 && (
           <div className="text-sm text-gray-500 dark:text-gray-400">≈ {formatCurrency(calculateUSDValue())}</div>
         )}
       </div>

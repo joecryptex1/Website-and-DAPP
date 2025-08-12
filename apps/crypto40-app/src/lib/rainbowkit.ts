@@ -1,7 +1,12 @@
 import { getDefaultConfig, Theme } from "@rainbow-me/rainbowkit";
-import { mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy } from "wagmi/chains";
+import { arbitrum, arbitrumSepolia } from "wagmi/chains";
 
-// Local Anvil chain configuration
+const rawChainName = process.env.NEXT_PUBLIC_CHAIN_NAME;
+// Remove any quotes and trim whitespace
+const chainName = rawChainName?.replace(/['"]/g, "").trim();
+const arbitrumRpcUrl = process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL;
+
+// Chain Configurations
 const anvil = {
   id: 31337,
   name: "Anvil",
@@ -20,10 +25,41 @@ const anvil = {
   },
 } as const;
 
+const customArbitrumSepolia = {
+  ...arbitrumSepolia,
+  id: 421614,
+  name: "Arbitrum Sepolia",
+  rpcUrls: {
+    default: {
+      http: [arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"],
+    },
+    public: {
+      http: [arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"],
+    },
+  },
+} as const;
+
+// All supported chains
+const chains = {
+  arbitrum: arbitrum,
+  "arbitrum-sepolia": customArbitrumSepolia,
+  anvil: anvil,
+} as const;
+
+// Get the active chain based on environment
+const getActiveChain = () => {
+  const chain = chains[chainName as keyof typeof chains];
+  if (!chain) {
+    console.warn(`Unknown chain name: "${chainName}". Defaulting to arbitrum-sepolia.`);
+    return chains["arbitrum-sepolia"];
+  }
+  return chain;
+};
+
 export const rainbowKitConfig = getDefaultConfig({
   appName: "Crypto40",
   projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || "",
-  chains: [anvil, mainnet, sepolia, arbitrum, arbitrumSepolia, polygon, polygonAmoy],
+  chains: [getActiveChain()],
   ssr: true,
 });
 

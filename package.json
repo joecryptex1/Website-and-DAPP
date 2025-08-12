@@ -52,7 +52,7 @@
     "**/*": "prettier --write --ignore-unknown"
   },
   "dependencies": {},
-  "resolutions": {
-    "viem": "^2.23.2"
+  "pnpm": {
+    "overrides": {}
   }
 }

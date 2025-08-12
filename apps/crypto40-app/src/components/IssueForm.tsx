@@ -2,13 +2,13 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { useMediaQuery } from "react-responsive";
-import { useAccount } from "wagmi";
 import { formatUnits, parseUnits } from "viem";
 
 import { Button, Card } from "@cryptex/ui";
 import WalletButton from "./WalletButton";
 import { IndexInput } from "./IndexInput";
 import { TokenInput } from "./TokenInput";
+import { TokenPriceIndex } from "./TokenPriceIndex";
 import { capitalize, isNumbersOnly, isPositiveNumber } from "../utils/validation";
 import { Big18Math } from "../utils/bigint";
 import { useCrypto40Context } from "../contexts/crypto40Context";
@@ -28,7 +28,6 @@ enum InputTypes {
 }
 
 export const IssueForm = () => {
-  const { address: userAddress } = useAccount();
   const [mounted, setMounted] = useState(false);
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const [inputValue, setInputValue] = useState("");
@@ -110,8 +109,6 @@ export const IssueForm = () => {
     );
   }
 
-  console.log("User address:", userAddress);
-
   const resetValues = () => {
     setInputValue("");
     setIndexAmountBI(BigInt(0));
@@ -145,11 +142,11 @@ export const IssueForm = () => {
         }}
       >
         {/* Header with Tabs and Wallet */}
-        <div className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 mb-6">
+        <div className="flex justify-between items-center">
           <div className="flex-1" />
           <WalletButton size="sm" showStatus={true} className="absolute top-4 right-4" />
         </div>
-        <div className="flex justify-between border-b border-gray-200 dark:border-gray-700 mb-6">
+        <div className="flex justify-between border-b border-gray-200 dark:border-gray-700">
           {Object.keys(TradeActions).map((key) => {
             const action = TradeActions[key as keyof typeof TradeActions];
             return (
@@ -173,6 +170,12 @@ export const IssueForm = () => {
           <div className={`space-y-6 ${!isMobile ? "p-2" : "p-1"}`}>
             {snapshots ? (
               <>
+                {/* Token Price Index Display */}
+                <TokenPriceIndex
+                  priceOneSetToken={setTokenPriceData?.priceOneSetToken || 0}
+                  oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
+                />
+
                 {/* Set Token Amount Input */}
                 <IndexInput
                   controlId="settoken-input"
