@@ -17,7 +17,6 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   const [data, setData] = useState<PriceOracleData>();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<PriceOracleError | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
   const [staleData, setStaleData] = useState<PriceOracleData>();
   const [forceRefreshCount, setForceRefreshCount] = useState(0);
 
@@ -52,28 +51,18 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   // Stable retry function
   const retry = useCallback(async () => {
     return new Promise<void>((resolve, reject) => {
-      setRetryCount((prev) => {
-        if (prev < 3) {
-          setError(null);
-          // Trigger force refresh to ensure UI updates even with same price
-          setForceRefreshCount((count) => count + 1);
-          Promise.all([refetchPrice(), refetchDecimals()])
-            .then(() => {
-              // Reset retry count on successful refresh
-              setRetryCount(0);
-              setIsLoading(false);
-              resolve();
-            })
-            .catch((err) => {
-              console.warn(`Oracle retry ${prev + 1} failed:`, err);
-              reject(err);
-            });
-          return prev + 1;
-        } else {
-          reject(new Error("Max retry attempts reached"));
-          return prev;
-        }
-      });
+      setError(null);
+      // Trigger force refresh to ensure UI updates even with same price
+      setForceRefreshCount((count) => count + 1);
+      Promise.all([refetchPrice(), refetchDecimals()])
+        .then(() => {
+          setIsLoading(false);
+          resolve();
+        })
+        .catch((err) => {
+          console.warn("Oracle retry failed:", err);
+          reject(err);
+        });
     });
   }, [refetchPrice, refetchDecimals]);
 
@@ -101,7 +90,6 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
         setData(newData);
         setIsLoading(false);
         setError(null);
-        setRetryCount(0);
 
         // Reset force refresh counter after successful update
         if (forceRefreshCount > 0) {
@@ -119,16 +107,8 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
         message: errorMessage,
         timestamp: Date.now(),
       });
-
-      // Auto-retry after 2 seconds if we haven't exceeded retry limit
-      if (retryCount < 3) {
-        const timeoutId = setTimeout(() => {
-          retry();
-        }, 2000);
-        return () => clearTimeout(timeoutId);
-      }
     }
-  }, [priceError, decimalsError, retryCount, retry]);
+  }, [priceError, decimalsError]);
 
   const isLoadingOverall = isPriceLoading || isDecimalsLoading || isLoading;
 

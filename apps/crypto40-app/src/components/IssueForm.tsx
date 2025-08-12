@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { useMediaQuery } from "react-responsive";
-import { useAccount } from "wagmi";
 import { formatUnits, parseUnits } from "viem";
 
 import { Button, Card } from "@cryptex/ui";
@@ -29,7 +28,6 @@ enum InputTypes {
 }
 
 export const IssueForm = () => {
-  const { address: userAddress } = useAccount();
   const [mounted, setMounted] = useState(false);
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const [inputValue, setInputValue] = useState("");
@@ -110,8 +108,6 @@ export const IssueForm = () => {
       </div>
     );
   }
-
-  console.log("User address:", userAddress);
 
   const resetValues = () => {
     setInputValue("");

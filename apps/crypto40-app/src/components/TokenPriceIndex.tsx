@@ -52,8 +52,8 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          // Trigger auto-refresh
-          if (!isRefreshing) {
+          // Only trigger auto-refresh if there's no error
+          if (!isRefreshing && !oracleError) {
             handleManualRefresh();
           }
           return refreshInterval / 1000;
@@ -63,7 +63,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [oracleAddress, refreshInterval, handleManualRefresh, isRefreshing]);
+  }, [oracleAddress, refreshInterval, handleManualRefresh, isRefreshing, oracleError]);
 
   // Use oracle price if available, otherwise fall back to prop
   const currentPrice = oraclePrice > 0 ? oraclePrice : priceOneSetToken;

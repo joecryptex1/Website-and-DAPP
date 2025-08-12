@@ -55,12 +55,10 @@ export const IndexInput = ({
     }
   };
 
-  const formatBalance = (balance: bigint) => {
-    const formatted = formatUnits(balance, setTokenMetadata.decimals);
-    return parseFloat(formatted).toFixed(4);
-  };
-
-  console.log(formatBalance);
+  // const formatBalance = (balance: bigint) => {
+  //   const formatted = formatUnits(balance, setTokenMetadata.decimals);
+  //   return parseFloat(formatted).toFixed(4);
+  // };
 
   const calculateUSDValue = () => {
     const numValue = parseFloat(value || "0");
