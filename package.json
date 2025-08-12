@@ -53,10 +53,6 @@
   },
   "dependencies": {},
   "pnpm": {
-    "overrides": {
-      "viem": "2.7.3",
-      "wagmi": "2.5.0",
-      "@rainbow-me/rainbowkit": "2.0.0"
-    }
+    "overrides": {}
   }
 }
