@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   //swcMinify: false,
-  transpilePackages: ["@walletconnect/ethereum-provider"],
+  transpilePackages: ["@walletconnect/ethereum-provider", "@cryptex/ui"],
   webpack: (config, { isServer }) => {
     // Fix for Node.js modules in browser
     config.resolve.fallback = {
