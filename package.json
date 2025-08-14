@@ -51,7 +51,9 @@
     ],
     "**/*": "prettier --write --ignore-unknown"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@cryptex/ui": "workspace:*"
+  },
   "pnpm": {
     "overrides": {}
   }
