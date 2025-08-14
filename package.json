@@ -19,7 +19,8 @@
     "lint:sol": "solhint './packages/contracts/src/**/*.sol'",
     "lint:sol:fix": "pnpm run lint:sol --fix --noPrompt",
     "format": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "postinstall": "pnpm install"
   },
   "keywords": [],
   "author": "Cryptex Finance",
