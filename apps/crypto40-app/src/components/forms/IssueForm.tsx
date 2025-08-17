@@ -16,10 +16,19 @@ import { Big18Math } from "../../utils/bigint";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
 import { useTokensBalances } from "../../hooks/useTokenBalance";
-import { SupportedTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
+import { SupportedTokens, TokenMetadata, SetTokenMetadata, SupportedSetTokens } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 import { isTokenApproved } from "../../utils/storage";
 import { useAccount } from "wagmi";
+
+// Utility function for number formatting
+const formatNumber = (value: number, maxDecimals = 6): string => {
+  // First convert to fixed number of decimals
+  const fixed = value.toFixed(maxDecimals);
+  // Remove trailing zeros after decimal point
+  const trimmed = fixed.replace(/\.?0+$/, "");
+  return trimmed;
+};
 
 enum TradeActions {
   issue = "issue",
@@ -32,19 +41,43 @@ enum InputTypes {
   other = "other",
 }
 
-export const IssueForm = () => {
+interface IssueFormProps {
+  onNavigateToConfirm: (details: {
+    indexAmount: bigint;
+    quotedTokenAmount: bigint;
+    selectedSetToken: SupportedSetTokens;
+    quotedToken: SupportedTokens;
+  }) => void;
+  initialValues?: {
+    indexAmount: bigint;
+    quotedTokenAmount: bigint;
+    quotedToken: SupportedTokens;
+  };
+}
+
+export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
   const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
-  const [inputValue, setInputValue] = useState("");
-  const [indexAmountBI, setIndexAmountBI] = useState(BigInt(0));
+  const [inputValue, setInputValue] = useState(() =>
+    initialValues?.indexAmount ? formatNumber(parseFloat(formatUnits(initialValues.indexAmount, 18))) : "",
+  );
+  const [indexAmountBI, setIndexAmountBI] = useState(() => initialValues?.indexAmount || BigInt(0));
   const [fetchingTransferData] = useState(false);
   const [currentAction, setCurrentAction] = useState(TradeActions.issue);
   const [currentInputType, setCurrentInputType] = useState(InputTypes.index);
-  const [quotedToken, setQuotedToken] = useState<SupportedTokens>(SupportedTokens.usdc);
-  const [quotedTokenAmount, setQuotedTokenAmount] = useState("");
-  const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(BigInt(0));
+  const [quotedToken, setQuotedToken] = useState<SupportedTokens>(
+    () => initialValues?.quotedToken || SupportedTokens.usdc,
+  );
+  const [quotedTokenAmount, setQuotedTokenAmount] = useState(() =>
+    initialValues?.quotedTokenAmount
+      ? formatNumber(
+          parseFloat(formatUnits(initialValues.quotedTokenAmount, TokenMetadata[initialValues.quotedToken].decimals)),
+        )
+      : "",
+  );
+  const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(() => initialValues?.quotedTokenAmount || BigInt(0));
   const [isCalculating, setIsCalculating] = useState(false);
   const calculationTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
@@ -105,15 +138,6 @@ export const IssueForm = () => {
     quotedToken,
     setTokenPriceData,
   ]);
-
-  // Utility function for number formatting
-  const formatNumber = (value: number, maxDecimals = 6): string => {
-    // First convert to fixed number of decimals
-    const fixed = value.toFixed(maxDecimals);
-    // Remove trailing zeros after decimal point
-    const trimmed = fixed.replace(/\.?0+$/, "");
-    return trimmed;
-  };
 
   // Debounced calculation function
   const debouncedCalculate = useCallback(
@@ -199,7 +223,6 @@ export const IssueForm = () => {
   };
 
   const handleIndexAmountChange = (event: string) => {
-    // Always update the display value for better UX during typing
     setInputValue(event);
 
     // Handle empty input
@@ -218,7 +241,6 @@ export const IssueForm = () => {
 
     // Only perform calculations if we have a valid positive number
     if (isNumbersOnly(event)) {
-      // Format the input value if it contains a decimal point
       const formattedValue = event.includes(".") ? formatNumber(parseFloat(event)) : event;
 
       try {
@@ -393,8 +415,25 @@ export const IssueForm = () => {
                       ? isTokenApproved(address || "", TokenMetadata[quotedToken].address)
                       : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token)
                   }
-                  disabled={!!indexErrorMsg || !!tokenErrorMsg || fetchingTransferData}
-                  onSuccess={() => resetValues()}
+                  disabled={
+                    !!indexErrorMsg ||
+                    !!tokenErrorMsg ||
+                    fetchingTransferData ||
+                    indexAmountBI === BigInt(0) ||
+                    quotedTokenAmountBI === BigInt(0)
+                  }
+                  onSuccess={() => {
+                    if (currentAction === TradeActions.issue) {
+                      onNavigateToConfirm({
+                        indexAmount: indexAmountBI,
+                        quotedTokenAmount: quotedTokenAmountBI,
+                        selectedSetToken,
+                        quotedToken,
+                      });
+                    } else {
+                      resetValues();
+                    }
+                  }}
                   onApprovalSuccess={() => setApprovalKey((prev) => prev + 1)} // TODO: remove this after demo
                 />
               </>
