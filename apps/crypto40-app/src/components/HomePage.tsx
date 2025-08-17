@@ -1,7 +1,7 @@
 "use client";
 
-import { IssueForm } from "./IssueForm";
-import { ConnectButton } from "./web3/ConnectButton";
+import { IssueForm } from "./forms/IssueForm";
+import { ConnectButton } from "./web3/wallet/ConnectButton";
 
 export default function HomePage() {
   return (

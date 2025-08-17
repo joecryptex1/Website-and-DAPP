@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { formatUnits } from "viem";
 import { Button } from "@cryptex/ui";
-import { SupportedTokens, TokenMetadata } from "../constants/tokens";
-import { useTokenBalance } from "../hooks/useTokenBalance";
-import { isNumbersOnly } from "../utils/validation";
+import { SupportedTokens, TokenMetadata } from "../../constants/tokens";
+import { useTokenBalance } from "../../hooks/useTokenBalance";
+import { isNumbersOnly } from "../../utils/validation";
 
 export interface TokenInputProps {
   controlId: string;
@@ -39,6 +39,7 @@ export const TokenInput = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const { data: tokenBalance } = useTokenBalance(inputToken);
   const tokenMetadata = TokenMetadata[inputToken];
+  //const { address: userAddress } = useAccount();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -98,26 +99,26 @@ export const TokenInput = ({
                 </button>
 
                 {/* Balance and MAX Button */}
-                {tokenBalance && (
-                  <div className="flex items-center justify-end gap-2">
-                    {isIssuing && tokenBalance.balance > BigInt(0) && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMaxClick();
-                        }}
-                        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
-                      >
-                        MAX
-                      </Button>
-                    )}
+                <div className="flex items-center justify-end gap-2">
+                  {isIssuing && tokenBalance?.balance > BigInt(0) && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleMaxClick();
+                      }}
+                      className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
+                    >
+                      MAX
+                    </Button>
+                  )}
+                  {tokenBalance && (
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {formatBalance(tokenBalance.balance)}
                     </span>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
 

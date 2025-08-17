@@ -4,18 +4,22 @@ import React, { useMemo, useState, useEffect, useRef, useCallback } from "react"
 import { useMediaQuery } from "react-responsive";
 import { formatUnits, parseUnits } from "viem";
 
-import { Button, Card } from "@cryptex/ui";
-import WalletButton from "./WalletButton";
+import { Card } from "@cryptex/ui";
+import { WalletButton } from "../web3/wallet/WalletButton";
 import { IndexInput } from "./IndexInput";
 import { TokenInput } from "./TokenInput";
-import { TokenPriceIndex } from "./TokenPriceIndex";
-import { capitalize, isNumbersOnly, isPositiveNumber } from "../utils/validation";
-import { Big18Math } from "../utils/bigint";
-import { useCrypto40Context } from "../contexts/crypto40Context";
-import { useSetTokenPrice } from "../hooks/useSetTokenPrice";
-import { useTokensBalances } from "../hooks/useTokenBalance";
-import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } from "../constants/tokens";
-import { TYPOGRAPHY_STYLES } from "../constants/styles";
+import { TokenPriceIndex } from "../TokenPriceIndex";
+import { TxButton } from "./TxButton";
+import { SetTokenInfo } from "./SetTokenInfo";
+import { capitalize, isNumbersOnly, isPositiveNumber } from "../../utils/validation";
+import { Big18Math } from "../../utils/bigint";
+import { useCrypto40Context } from "../../contexts/crypto40Context";
+import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
+import { useTokensBalances } from "../../hooks/useTokenBalance";
+import { SupportedTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
+import { TYPOGRAPHY_STYLES } from "../../constants/styles";
+import { isTokenApproved } from "../../utils/storage";
+import { useAccount } from "wagmi";
 
 enum TradeActions {
   issue = "issue",
@@ -29,7 +33,9 @@ enum InputTypes {
 }
 
 export const IssueForm = () => {
+  const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
+  const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const [inputValue, setInputValue] = useState("");
   const [indexAmountBI, setIndexAmountBI] = useState(BigInt(0));
@@ -54,6 +60,8 @@ export const IssueForm = () => {
       tokenBalance: tokensBalances[quotedToken].balance,
     };
   }, [quotedToken, tokensBalances]);
+
+  console.log("Token info: ", tokenAllowance, approvalKey);
 
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
@@ -378,17 +386,16 @@ export const IssueForm = () => {
                 {/* Action Button */}
                 <TxButton
                   selectedSetToken={selectedSetToken}
-                  indexAmountBI={indexAmountBI}
                   quotedToken={quotedToken}
-                  quotedTokenAmountBI={quotedTokenAmountBI}
                   isIssuing={currentAction === TradeActions.issue}
                   hasAllowance={
                     currentAction === TradeActions.issue
-                      ? tokenAllowance >= quotedTokenAmountBI
-                      : (userCurrentSetToken?.allowance || BigInt(0)) >= indexAmountBI
+                      ? isTokenApproved(address || "", TokenMetadata[quotedToken].address)
+                      : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token)
                   }
                   disabled={!!indexErrorMsg || !!tokenErrorMsg || fetchingTransferData}
                   onSuccess={() => resetValues()}
+                  onApprovalSuccess={() => setApprovalKey((prev) => prev + 1)} // TODO: remove this after demo
                 />
               </>
             ) : (
@@ -402,123 +409,6 @@ export const IssueForm = () => {
           <SetTokenInfo />
         )}
       </Card>
-    </div>
-  );
-};
-
-const TxButton = ({
-  selectedSetToken,
-  // _indexAmountBI,
-  quotedToken,
-  // _quotedTokenAmountBI,
-  hasAllowance,
-  isIssuing,
-  disabled,
-  onSuccess,
-}: {
-  selectedSetToken: SupportedSetTokens;
-  indexAmountBI: bigint;
-  quotedToken: SupportedTokens;
-  quotedTokenAmountBI: bigint;
-  hasAllowance: boolean;
-  isIssuing: boolean;
-  disabled: boolean;
-  onSuccess: () => void;
-}) => {
-  const [writingTx, setWritingTx] = useState(false);
-
-  const handleTransaction = async () => {
-    setWritingTx(true);
-    try {
-      // Simulate transaction
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      onSuccess();
-    } catch (error) {
-      console.error("Transaction failed:", error);
-    } finally {
-      setWritingTx(false);
-    }
-  };
-
-  const handleApprove = async () => {
-    setWritingTx(true);
-    try {
-      // Simulate approval
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-    } catch (error) {
-      console.error("Approval failed:", error);
-    } finally {
-      setWritingTx(false);
-    }
-  };
-
-  if (!hasAllowance) {
-    return (
-      <Button
-        onClick={handleApprove}
-        disabled={disabled || writingTx}
-        isLoading={writingTx}
-        className="w-full"
-        size="lg"
-      >
-        {writingTx
-          ? `Approving ${isIssuing ? quotedToken.toUpperCase() : selectedSetToken.toUpperCase()}`
-          : `Approve ${isIssuing ? quotedToken.toUpperCase() : selectedSetToken.toUpperCase()}`}
-      </Button>
-    );
-  }
-
-  return (
-    <Button
-      onClick={handleTransaction}
-      disabled={disabled || writingTx}
-      isLoading={writingTx}
-      className="w-full"
-      size="lg"
-    >
-      {isIssuing ? "Issue" : "Redeem"}
-    </Button>
-  );
-};
-
-const SetTokenInfo = () => {
-  const { selectedSetToken } = useCrypto40Context();
-  const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
-  const setTokenMetadata = SetTokenMetadata[selectedSetToken];
-
-  // Utility function for number formatting (copied from parent component)
-  const formatNumber = (value: number, maxDecimals = 6): string => {
-    const fixed = value.toFixed(maxDecimals);
-    const trimmed = fixed.replace(/\.?0+$/, "");
-    return trimmed;
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-16 h-16 mx-auto mb-4" />
-        <h2 className={TYPOGRAPHY_STYLES.h2}>{setTokenMetadata.name}</h2>
-        <p className={TYPOGRAPHY_STYLES.status}>{setTokenMetadata.symbol}</p>
-      </div>
-
-      {setTokenPriceData && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <div className={TYPOGRAPHY_STYLES.status}>Price</div>
-            <div className={TYPOGRAPHY_STYLES.value}>${formatNumber(setTokenPriceData.priceOneSetToken)}</div>
-          </div>
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <div className={TYPOGRAPHY_STYLES.status}>Market Cap</div>
-            <div className={TYPOGRAPHY_STYLES.value}>${formatNumber(setTokenPriceData.marketCap / 1000000, 1)}M</div>
-          </div>
-          <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <div className={TYPOGRAPHY_STYLES.status}>TVL</div>
-            <div className={TYPOGRAPHY_STYLES.value}>
-              ${formatNumber(setTokenPriceData.totalValueLocked / 1000000, 1)}M
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
