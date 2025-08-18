@@ -4,6 +4,9 @@ import { Card } from "@cryptex/ui";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 import { formatUnits } from "viem";
+import { useState } from "react";
+import { Order, OrderStatus, OrderType as DbOrderType, Prisma } from "@prisma/client";
+import OrderStatusModal from "./OrderStatusModal";
 
 interface OrderDetails {
   indexAmount: bigint;
@@ -18,6 +21,9 @@ interface ConfirmOrderProps {
 }
 
 export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
+
   const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken } = orderDetails;
 
   const formatNumber = (value: number, maxDecimals = 6): string => {
@@ -36,6 +42,48 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   // Calculate approximate USD values (assuming USDC is 1:1 with USD)
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount; // Since we're using USDC as input, the value is the same
+
+  const handleConfirmOrder = async () => {
+    try {
+      // TODO: Implement actual transaction
+      console.log("Executing transaction...");
+
+      // For now, create a mock order to demonstrate the modal
+      const mockOrder: Order = {
+        id: crypto.randomUUID(),
+        status: "SUBMITTED" as OrderStatus,
+        price: new Prisma.Decimal(quotedTokenAmount.toString()),
+        amount: new Prisma.Decimal(indexAmount.toString()),
+        date: new Date(),
+        orderTo: "0x...",
+        transactionId: "0x" + Math.random().toString(16).slice(2),
+        type: "ISSUE" as DbOrderType,
+        marketMaker: "0x...",
+        fee: new Prisma.Decimal(0),
+        amountReceived: new Prisma.Decimal(indexAmount.toString()),
+        tokenSent: quotedToken,
+        tokenSentAddress: "0x...",
+        tokenSentAmount: new Prisma.Decimal(quotedTokenAmount.toString()),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      setCurrentOrder(mockOrder);
+      setIsStatusModalOpen(true);
+
+      // Simulate order status updates
+      setTimeout(() => {
+        setCurrentOrder((prev) => (prev ? { ...prev, status: "IN_PROCESS" as OrderStatus } : null));
+      }, 2000);
+
+      setTimeout(() => {
+        setCurrentOrder((prev) => (prev ? { ...prev, status: "COMPLETED" as OrderStatus } : null));
+      }, 4000);
+    } catch (error) {
+      console.error("Error executing transaction:", error);
+      // Handle error appropriately
+    }
+  };
 
   return (
     <div className="flex justify-center">
@@ -129,15 +177,17 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           <Button
             size="lg"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium"
-            onClick={() => {
-              // TODO: Implement actual transaction
-              console.log("Executing transaction...");
-            }}
+            onClick={handleConfirmOrder}
           >
-            Confirm Issue
+            Confirm Issue Token
           </Button>
         </div>
       </Card>
+
+      {/* Order Status Modal */}
+      {currentOrder && (
+        <OrderStatusModal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} order={currentOrder} />
+      )}
     </div>
   );
 };
