@@ -48,7 +48,7 @@ const walletOptions: WalletOption[] = [
   },
 ];
 
-export default function WalletModal({ isOpen, onClose }: WalletModalProps) {
+export const WalletModal = ({ isOpen, onClose }: WalletModalProps) => {
   const { connect } = useConnect();
   const connectors = useConnectors();
   const [isConnecting, setIsConnecting] = useState<string | null>(null);
@@ -154,4 +154,4 @@ export default function WalletModal({ isOpen, onClose }: WalletModalProps) {
       </div>
     </div>
   );
-}
+};

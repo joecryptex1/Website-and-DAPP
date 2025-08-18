@@ -10,6 +10,16 @@ This guide will help you deploy the MockPriceOracle and MockReservesOracle contr
 - Access to a local Anvil instance or testnet
 - Environment variables configured
 
+## Step 0: Configure env var
+
+```bash
+# Navigate to the contracts package
+cd packages/contracts
+
+#Create a new file, called .env and add the following (can be left blank, value only required for prod deploy):
+ETHERSCAN_API_KEY=
+```
+
 ## Step 1: Deploy Mock Contracts
 
 ### Using Foundry Script (Recommended)
@@ -19,10 +29,7 @@ This guide will help you deploy the MockPriceOracle and MockReservesOracle contr
 cd packages/contracts
 
 # Deploy all mock contracts using the script
-forge script script/02_DeployMock.s.sol --rpc-url http://localhost:8545 --broadcast
-
-# Or if you want to see what will happen without broadcasting
-forge script script/02_DeployMock.s.sol --rpc-url http://localhost:8545
+forge script script/01_DeployMock.s.sol --private-key <PRIVATE-KEY> --rpc-url http://localhost:8545 --broadcast
 ```
 
 ### Using Foundry Create (Alternative)

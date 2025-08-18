@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import "@rainbow-me/rainbowkit/styles.css";
 
 // Dynamically import wallet-related components with ssr disabled
-const WalletProviders = dynamic(() => import("@/components/WalletProviders").then((mod) => mod.WalletProviders), {
+const WalletProviders = dynamic(() => import("./WalletProviders").then((mod) => mod.WalletProviders), {
   ssr: false,
   loading: () => (
     <div className="flex justify-center items-center min-h-screen">

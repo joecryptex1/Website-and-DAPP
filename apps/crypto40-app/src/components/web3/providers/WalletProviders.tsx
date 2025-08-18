@@ -2,8 +2,8 @@
 
 import { WagmiProvider } from "wagmi";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
-import { config } from "../lib/wagmi";
-import { rainbowKitTheme } from "../lib/rainbowkit";
+import { config } from "../../../lib/wagmi";
+import { rainbowKitTheme } from "../../../lib/rainbowkit";
 
 export interface WalletProvidersProps {
   children: React.ReactNode;

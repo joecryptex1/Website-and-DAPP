@@ -24,3 +24,44 @@ export const COMMON_STYLES = {
   flexCenter: "flex items-center justify-center",
   flexBetween: "flex items-center justify-between",
 } as const;
+
+export const TYPOGRAPHY_STYLES = {
+  // Headings
+  h1: "text-5xl font-bold text-gray-900 dark:text-white",
+  h2: "text-2xl font-bold text-gray-900 dark:text-white",
+  h3: "text-lg font-semibold text-gray-900 dark:text-white",
+
+  // Body text
+  bodyLarge: "text-lg font-semibold text-gray-900 dark:text-white",
+  bodyMedium: "text-base font-medium text-gray-700 dark:text-gray-300",
+  bodySmall: "text-sm font-medium text-gray-600 dark:text-gray-400",
+
+  // Labels and form elements
+  label: "text-sm font-medium text-gray-700 dark:text-gray-300",
+  inputLabel: "text-sm font-medium text-gray-700 dark:text-gray-300",
+
+  // Status and information text
+  status: "text-sm text-gray-600 dark:text-gray-400",
+  statusSuccess: "text-green-600 dark:text-green-400 font-semibold",
+  statusError: "text-red-600 dark:text-red-400 text-sm font-medium",
+  statusInfo: "text-blue-600 dark:text-blue-400",
+
+  // Navigation and tabs
+  tab: "text-center font-medium transition-colors",
+  tabActive: "text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400",
+  tabInactive: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300",
+
+  // Button text
+  buttonText: "font-medium text-white",
+  buttonTextSecondary: "font-medium text-gray-800",
+
+  // Monospace text (for addresses, etc.)
+  mono: "font-mono text-sm text-gray-900 dark:text-white",
+
+  // Price and value displays
+  price: "text-2xl font-bold text-green-600 dark:text-green-400",
+  value: "text-lg font-semibold text-gray-900 dark:text-white",
+
+  // Loading and placeholder text
+  loading: "text-gray-600 dark:text-gray-400",
+} as const;

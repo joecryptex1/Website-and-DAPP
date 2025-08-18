@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { usePriceOracle } from "../hooks/usePriceOracle";
 import { useCrypto40Context } from "../contexts/crypto40Context";
 import { SetTokenMetadata } from "../constants/tokens";
+import { TYPOGRAPHY_STYLES } from "../constants/styles";
 
 export interface TokenPriceIndexProps {
   priceOneSetToken: number;
@@ -105,7 +106,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
           <div className="flex items-center gap-4">
             <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-12 h-12" />
             <div className="flex flex-col">
-              <h3 className="font-semibold text-gray-900 dark:text-white text-lg">{setTokenMetadata.symbol}</h3>
+              <h3 className={TYPOGRAPHY_STYLES.h3}>{setTokenMetadata.symbol}</h3>
               <p className="text-xs text-gray-600 dark:text-gray-400">Cryptex {setTokenMetadata.name}</p>
             </div>
           </div>
@@ -130,9 +131,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
               </div>
             ) : (
               <div className="flex flex-col items-end">
-                <span className="text-2xl font-bold text-green-600 dark:text-green-400">
-                  ${currentPrice.toFixed(2)}
-                </span>
+                <span className={TYPOGRAPHY_STYLES.price}>${currentPrice.toFixed(2)}</span>
                 {oracleAddress && oraclePrice > 0 && oraclePrice !== priceOneSetToken && (
                   <span className="text-xs text-blue-600 dark:text-blue-400">
                     {isOracleStale ? "Stale data" : "Live oracle"}

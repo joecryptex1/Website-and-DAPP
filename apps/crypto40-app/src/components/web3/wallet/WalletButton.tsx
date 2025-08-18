@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAccount, useDisconnect } from "wagmi";
 import { Button, Card } from "@cryptex/ui";
-import WalletModal from "./WalletModal";
+import { WalletModal } from "./WalletModal";
 
 interface WalletButtonProps {
   className?: string;
@@ -102,5 +102,3 @@ export const WalletButton = ({
     </div>
   );
 };
-
-export default WalletButton;

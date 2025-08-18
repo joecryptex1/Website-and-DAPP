@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  SUBMITTED
+  IN_PROCESS
+  COMPLETED
+}
+
+enum OrderType {
+  ISSUE
+  REDEEM
+}
+
+model Bank {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userAddress  String   @unique @map("user_address")
+  holdings     Decimal  @db.Decimal(36, 18) // Using decimal for precise crypto amounts
+  tokenAddress String   @map("token_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([tokenAddress])
+  @@map("bank")
+}
+
+model IndexTokenData {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  decimals      Int
+  oraclePrice   Decimal  @map("oracle_price") @db.Decimal(36, 18)
+  oracleAddress String   @map("oracle_address")
+  date          DateTime @db.Timestamp()
+  tokenAddress  String   @map("token_address")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([tokenAddress])
+  @@index([date])
+  @@map("index_token_data")
+}
+
+model Order {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  status          OrderStatus
+  price           Decimal     @db.Decimal(36, 18)
+  amount          Decimal     @db.Decimal(36, 18)
+  date            DateTime    @db.Timestamp()
+  orderTo         String      @map("order_to")
+  transactionId   String      @unique @map("transaction_id")
+  type            OrderType
+  marketMaker     String      @map("market_maker")
+  fee             Decimal     @db.Decimal(36, 18)
+  amountReceived  Decimal     @map("amount_received") @db.Decimal(36, 18)
+  tokenSent       String      @map("token_sent")
+  tokenSentAddress String     @map("token_sent_address")
+  tokenSentAmount Decimal     @map("token_sent_amount") @db.Decimal(36, 18)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  @@index([orderTo])
+  @@index([date])
+  @@index([transactionId])
+  @@map("order")
+}

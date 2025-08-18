@@ -2,9 +2,9 @@
 
 import { formatUnits } from "viem";
 import { Button } from "@cryptex/ui";
-import { useCrypto40Context } from "../contexts/crypto40Context";
-import { SetTokenMetadata } from "../constants/tokens";
-import { isNumbersOnly, formatCurrency } from "../utils/validation";
+import { useCrypto40Context } from "../../contexts/crypto40Context";
+import { SetTokenMetadata } from "../../constants/tokens";
+import { isNumbersOnly, formatCurrency } from "../../utils/validation";
 import { useEffect, useState } from "react";
 
 export interface IndexInputProps {
