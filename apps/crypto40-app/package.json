@@ -5,9 +5,11 @@
   "description": "Crypto40 Next.js Application",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && prisma migrate deploy && next build",
     "start": "next start",
     "extract-abi": "tsx scripts/extract-abi.ts",
+    "postinstall": "prisma generate",
+    "migrate:deploy": "prisma migrate deploy",
     "postbuild:contracts": "pnpm extract-abi"
   },
   "dependencies": {
