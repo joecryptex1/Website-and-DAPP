@@ -16,9 +16,12 @@ export type Bank = Prisma.BankGetPayload<{}>;
 export type IndexTokenData = Prisma.IndexTokenDataGetPayload<{}>;
 
 export enum OrderStatus {
-  SUBMITTED = "SUBMITTED",
-  IN_PROCESS = "IN_PROCESS",
+  OPEN = "OPEN",
+  FILLING = "FILLING",
+  FILLED = "FILLED",
+  CANCELLED = "CANCELLED",
   COMPLETED = "COMPLETED",
+  EXPIRED = "EXPIRED",
 }
 
 export enum OrderType {

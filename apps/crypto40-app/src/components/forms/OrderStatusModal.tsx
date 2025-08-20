@@ -22,7 +22,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
       {
         title: "Order Submitted",
         description: "Your order has been submitted to the network",
-        status: "completed",
+        status: "upcoming",
       },
       {
         title: "Processing",
@@ -37,18 +37,25 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     ];
 
     // Update step statuses based on current order status
+    // Valid statuses from migration: SUBMITTED, IN_PROCESS, COMPLETED
     switch (order.status) {
       case "SUBMITTED":
-        allSteps[0].status = "current";
+        allSteps[0].status = "completed";
+        allSteps[1].status = "current";
         break;
       case "IN_PROCESS":
         allSteps[0].status = "completed";
-        allSteps[1].status = "current";
+        allSteps[1].status = "completed";
+        allSteps[2].status = "current";
         break;
       case "COMPLETED":
         allSteps[0].status = "completed";
         allSteps[1].status = "completed";
         allSteps[2].status = "completed";
+        break;
+      default:
+        // Handle any unexpected status gracefully
+        allSteps[0].status = "current";
         break;
     }
 

@@ -11,12 +11,9 @@ datasource db {
 }
 
 enum OrderStatus {
-    OPEN
-    FILLING
-    FILLED
-    CANCELLED
+    SUBMITTED
+    IN_PROCESS
     COMPLETED
-    EXPIRED
   }
 
 enum OrderType {
