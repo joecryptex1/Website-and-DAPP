@@ -243,7 +243,11 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     cancelledOrders[_orderId] = orders[_orderId];
     orderStatus[_orderId] = OrderStatus.CANCELLED;
-    IERC20Metadata(orders[_orderId].inputToken).transfer(orders[_orderId].user, orders[_orderId].deposit);
+    if (orders[_orderId].orderType == OrderType.BUY) {
+      IERC20Metadata(orders[_orderId].inputToken).transfer(orders[_orderId].user, orders[_orderId].deposit);
+    } else {
+      TOKEN.mint(orders[_orderId].user, orders[_orderId].deposit);
+    }
     emit OrderCancelled(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
@@ -251,10 +255,12 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     orderStatus[_orderId] = OrderStatus.FILLING;
     orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
-    IERC20Metadata(orders[_orderId].inputToken).transfer(
-      institutionToCustody[orders[_orderId].user],
-      orders[_orderId].deposit
-    );
+    if (orders[_orderId].orderType == OrderType.BUY) {
+      IERC20Metadata(orders[_orderId].inputToken).transfer(
+        institutionToCustody[orders[_orderId].user],
+        orders[_orderId].deposit
+      );
+    }
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
@@ -262,7 +268,14 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orderStatus[_orderId] != OrderStatus.FILLED) revert OrderNotFilled();
     orderStatus[_orderId] = OrderStatus.COMPLETED;
     completedOrders[_orderId] = orders[_orderId];
-    TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
+    if (orders[_orderId].orderType == OrderType.BUY) {
+      TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
+    } else {
+      IERC20Metadata(orders[_orderId].inputToken).transfer(
+        orders[_orderId].user, // Should this be the custody or the user?
+        orders[_orderId].minReceived
+      );
+    }
     emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
   }
 

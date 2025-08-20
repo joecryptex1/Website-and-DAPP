@@ -499,14 +499,59 @@ contract SettlerTest is Test {
   }
 
   function test_BurningTCAPCanCancelOrder() public {
-    // Should return TCAP to institution
+    fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(MARKET_MAKER);
+    settler.completeOrder(1);
+    vm.startPrank(INSTITUTION);
+    settler.createOrder(address(USDC), 1 ether, uint256(Settler.OrderType.SELL));
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.OrderCancelled(2, INSTITUTION, 1);
+    settler.cancelOrder(2);
+    vm.stopPrank();
+    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.CANCELLED));
+    assertEq(CRYPTO40.balanceOf(INSTITUTION), 1 ether);
   }
 
   // Test: Complete order on SELL should deposit USDC to the institution
 
+  // Test: Market Makers can take burn orders
+  function test_MarketMakersCanTakeBurnOrders() public {
+    fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(MARKET_MAKER);
+    settler.completeOrder(1);
+    vm.prank(INSTITUTION);
+    settler.createOrder(address(USDC), 1 ether, uint256(Settler.OrderType.SELL));
+    vm.warp(block.timestamp + 1 hours); // 1 hour after order is created
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.OrderTaken(2, MARKET_MAKER, 1);
+    vm.prank(MARKET_MAKER);
+    settler.takeOrder(2);
+    (, , , , , , uint32 openDeadline, uint32 fillDeadline, ) = settler.orders(2);
+    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.FILLING));
+    assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
+    assertGt(fillDeadline, openDeadline);
+  }
+
   // Test: Market Makers can fulfill burn orders
   function test_MarketMakersCanFulfillBurnOrders() public {
-    //  revert("Not implemented");
+    fillOrder(INSTITUTION, MARKET_MAKER, address(USDC), 250_000_000);
+    vm.prank(MARKET_MAKER);
+    settler.completeOrder(1);
+    vm.prank(INSTITUTION);
+    settler.createOrder(address(USDC), 1 ether, uint256(Settler.OrderType.SELL));
+    vm.warp(block.timestamp + 1 hours); // 1 hour after order is created
+    vm.startPrank(MARKET_MAKER);
+    settler.takeOrder(2);
+    MockERC20(address(USDC)).mint(MARKET_MAKER, 250_000_000); // 250 USDC
+    MockERC20(address(USDC)).transfer(address(settler), 250_000_000);
+    vm.stopPrank();
+    vm.prank(ADMIN);
+    settler.markOrderAsFilled(2);
+    vm.prank(MARKET_MAKER);
+    settler.completeOrder(2);
+    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.COMPLETED));
+    assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
+    assertEq(USDC.balanceOf(INSTITUTION), 250_000_000);
   }
 
   // Test: TCAP is burned and USD is released
