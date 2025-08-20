@@ -11,11 +11,11 @@ datasource db {
 }
 
 enum OrderStatus {
-    OPEN,
-    FILLING,
-    FILLED,
-    CANCELLED,
-    COMPLETED,
+    OPEN
+    FILLING
+    FILLED
+    CANCELLED
+    COMPLETED
     EXPIRED
   }
 
