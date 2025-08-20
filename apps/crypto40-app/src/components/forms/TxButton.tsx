@@ -31,9 +31,14 @@ export const TxButton = ({
   const handleTransaction = async () => {
     setWritingTx(true);
     try {
-      // Simulate transaction
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      onSuccess();
+      if (isIssuing) {
+        // For issue, we just trigger the navigation
+        onSuccess();
+      } else {
+        // For redeem, we simulate the transaction as before
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        onSuccess();
+      }
     } catch (error) {
       console.error("Transaction failed:", error);
     } finally {
