@@ -107,7 +107,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
             <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-12 h-12" />
             <div className="flex flex-col">
               <h3 className={TYPOGRAPHY_STYLES.h3}>{setTokenMetadata.symbol}</h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400">Cryptex {setTokenMetadata.name}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">{setTokenMetadata.name}</p>
             </div>
           </div>
 
