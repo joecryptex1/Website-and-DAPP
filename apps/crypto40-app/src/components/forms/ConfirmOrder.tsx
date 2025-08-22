@@ -5,7 +5,8 @@ import { Button } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 import { formatUnits } from "viem";
 import { useState } from "react";
-import { Order, OrderStatus, OrderType as DbOrderType, Prisma } from "@prisma/client";
+import { useAccount } from "wagmi";
+import { Order } from "@prisma/client";
 import OrderStatusModal from "./OrderStatusModal";
 
 interface OrderDetails {
@@ -23,6 +24,7 @@ interface ConfirmOrderProps {
 export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
+  const { address, isConnected } = useAccount();
 
   const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken } = orderDetails;
 
@@ -32,6 +34,12 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return trimmed;
   };
 
+  const generateRandomAddress = (): string => {
+    const randomBytes = new Uint8Array(20);
+    crypto.getRandomValues(randomBytes);
+    return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+
   const formattedIndexAmount = formatNumber(
     parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)),
   );
@@ -39,49 +47,50 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)),
   );
 
-  // Calculate approximate USD values (assuming USDC is 1:1 with USD)
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
-  const indexUsdValue = formattedQuotedAmount; // Since we're using USDC as input, the value is the same
+  const indexUsdValue = formattedQuotedAmount;
 
   const handleConfirmOrder = async () => {
     try {
-      // TODO: Implement actual transaction
-      console.log("Executing transaction...");
+      console.log("Creating order");
 
-      // For now, create a mock order to demonstrate the modal
-      const mockOrder: Order = {
-        id: crypto.randomUUID(),
-        status: "SUBMITTED" as OrderStatus,
-        price: new Prisma.Decimal(quotedTokenAmount.toString()),
-        amount: new Prisma.Decimal(indexAmount.toString()),
-        date: new Date(),
-        orderTo: "0x...",
-        transactionId: "0x" + Math.random().toString(16).slice(2),
-        type: "ISSUE" as DbOrderType,
-        marketMaker: "0x...",
-        fee: new Prisma.Decimal(0),
-        amountReceived: new Prisma.Decimal(indexAmount.toString()),
-        tokenSent: quotedToken,
-        tokenSentAddress: "0x...",
-        tokenSentAmount: new Prisma.Decimal(quotedTokenAmount.toString()),
-        createdAt: new Date(),
-        updatedAt: new Date(),
+      if (!isConnected || !address) {
+        throw new Error("Wallet not connected");
+      }
+
+      const orderData = {
+        price: formattedQuotedAmount.toString(),
+        amount: formattedIndexAmount.toString(),
+        orderTo: address,
+        type: "ISSUE",
+        marketMaker: generateRandomAddress(),
+        fee: "0",
+        amountReceived: formattedIndexAmount.toString(),
+        tokenSent: SupportedTokens.usdc,
+        tokenSentAddress: TokenMetadata[SupportedTokens.usdc].address,
+        tokenSentAmount: formattedQuotedAmount.toString(),
       };
 
-      setCurrentOrder(mockOrder);
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create order");
+      }
+
+      const createdOrder = await response.json();
+      console.log("Order created:", createdOrder);
+
+      setCurrentOrder(createdOrder);
       setIsStatusModalOpen(true);
-
-      // Simulate order status updates
-      setTimeout(() => {
-        setCurrentOrder((prev) => (prev ? { ...prev, status: "IN_PROCESS" as OrderStatus } : null));
-      }, 2000);
-
-      setTimeout(() => {
-        setCurrentOrder((prev) => (prev ? { ...prev, status: "COMPLETED" as OrderStatus } : null));
-      }, 4000);
     } catch (error) {
-      console.error("Error executing transaction:", error);
-      // Handle error appropriately
+      console.error("Error creating order:", error);
+      // TODO: Handle error
     }
   };
 
@@ -92,9 +101,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           <Button onClick={onBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
             ← Back
           </Button>
-          {/* <div className="flex items-center mb-6">
-            <div className="flex-grow text-center text-xl font-semibold">Confirm Order</div>
-          </div> */}
 
           {/* Token Exchange Display */}
           <div className="flex items-center justify-between mb-8 px-0 mt-6">
@@ -174,10 +180,11 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
           <Button
             size="lg"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
             onClick={handleConfirmOrder}
+            disabled={!isConnected || !address}
           >
-            Confirm Order
+            {!isConnected || !address ? "Connect Wallet to Continue" : "Confirm Order"}
           </Button>
         </div>
       </Card>
