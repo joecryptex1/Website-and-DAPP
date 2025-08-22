@@ -1,5 +1,5 @@
 import { Modal } from "@cryptex/ui";
-import { Order, OrderType, Prisma } from "@prisma/client";
+import { Order, OrderStatus, OrderType, Prisma } from "@prisma/client";
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatUnits } from "viem";
@@ -51,38 +51,67 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   const steps = useMemo((): StepInfo[] => {
     const allSteps: StepInfo[] = [
       {
-        title: "Order Submitted",
-        description: "Your order has been submitted to the network",
+        title: "Order Created",
+        description: "Your order has been created and is open for filling",
         status: "upcoming",
       },
       {
-        title: "Processing",
-        description: "Order is being processed by market makers",
+        title: "Order Filling",
+        description: "Market makers are processing your order",
+        status: "upcoming",
+      },
+      {
+        title: "Order Filled",
+        description: "Market makers have filled your order",
+        status: "upcoming",
+      },
+      {
+        title: "Order Settlement",
+        description: "Order is being settled on-chain",
         status: "upcoming",
       },
       {
         title: "Completed",
-        description: "Order has been successfully executed",
+        description: "Order has been successfully executed and settled",
         status: "upcoming",
       },
     ];
 
     // Update step statuses based on current order status
-    // Valid statuses from migration: SUBMITTED, IN_PROCESS, COMPLETED
     switch (order.status) {
-      case "SUBMITTED":
+      case OrderStatus.OPEN:
         allSteps[0].status = "completed";
         allSteps[1].status = "current";
         break;
-      case "IN_PROCESS":
+      case OrderStatus.FILLING:
         allSteps[0].status = "completed";
         allSteps[1].status = "completed";
         allSteps[2].status = "current";
         break;
-      case "COMPLETED":
+      case OrderStatus.FILLED:
         allSteps[0].status = "completed";
         allSteps[1].status = "completed";
         allSteps[2].status = "completed";
+        allSteps[3].status = "current";
+        break;
+      case OrderStatus.COMPLETED:
+        allSteps.forEach((step) => (step.status = "completed"));
+        break;
+      case OrderStatus.CANCELLED:
+        // Show all steps as completed up to the point of cancellation
+        for (let i = 0; i < allSteps.length; i++) {
+          if (i < steps.findIndex((s) => s.status === "current")) {
+            allSteps[i].status = "completed";
+          }
+        }
+        break;
+      case OrderStatus.EXPIRED:
+        // Similar to cancelled, show progress up to expiration
+        for (let i = 0; i < allSteps.length; i++) {
+          if (i < steps.findIndex((s) => s.status === "current")) {
+            allSteps[i].status = "completed";
+          }
+        }
         break;
       default:
         // Handle any unexpected status gracefully
