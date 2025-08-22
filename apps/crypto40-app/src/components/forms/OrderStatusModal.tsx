@@ -1,7 +1,9 @@
 import { Modal } from "@cryptex/ui";
-import { Order, OrderType } from "@prisma/client";
+import { Order, OrderType, Prisma } from "@prisma/client";
 import { useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { formatUnits } from "viem";
+import { TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 
 interface OrderStatusModalProps {
   isOpen: boolean;
@@ -16,6 +18,35 @@ interface StepInfo {
 }
 
 const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => {
+  // Format token amounts with proper decimals
+  const formatTokenAmount = (amount: Prisma.Decimal | bigint, tokenSymbol: string) => {
+    try {
+      let decimals: number;
+
+      // Determine decimals based on token symbol
+      if (tokenSymbol.toLowerCase() === "usdc") {
+        decimals = TokenMetadata.usdc.decimals;
+      } else if (tokenSymbol.toLowerCase() === "crypto40") {
+        decimals = SetTokenMetadata.crypto40.decimals;
+      } else {
+        // Default to 18 decimals for unknown tokens
+        decimals = 18;
+      }
+
+      // Convert Decimal to bigint if needed
+      const amountBigInt = typeof amount === "bigint" ? amount : BigInt(amount.toString());
+
+      const formatted = formatUnits(amountBigInt, decimals);
+      // Format to remove trailing zeros but keep up to 6 decimal places
+      return parseFloat(formatted)
+        .toFixed(6)
+        .replace(/\.?0+$/, "");
+    } catch (error) {
+      console.warn("Error formatting token amount:", error);
+      return amount.toString();
+    }
+  };
+
   // Generate steps based on order status
   const steps = useMemo((): StepInfo[] => {
     const allSteps: StepInfo[] = [
@@ -86,11 +117,15 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                   </span>
                   <span className="font-medium">
-                    {order.tokenSentAmount.toString()} {order.tokenSent}
+                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent}
                   </span>
                   <span className="text-gray-600 dark:text-gray-400">for</span>
                   <span className="font-medium">
-                    {order.amountReceived.toString()} {order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}
+                    {formatTokenAmount(
+                      order.amountReceived,
+                      order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent,
+                    )}{" "}
+                    {order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}
                   </span>
                 </div>
                 <motion.div

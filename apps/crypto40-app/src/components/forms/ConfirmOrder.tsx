@@ -88,24 +88,23 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   return (
     <div className="flex justify-center">
       <Card variant="elevated" className="w-full max-w-md">
-        <div className="p-6">
-          <div className="flex items-center mb-6">
-            <Button onClick={onBack} variant="ghost" size="sm" className="text-gray-600">
-              ← Back
-            </Button>
+        <div className="p-2">
+          <Button onClick={onBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
+            ← Back
+          </Button>
+          {/* <div className="flex items-center mb-6">
             <div className="flex-grow text-center text-xl font-semibold">Confirm Order</div>
-          </div>
+          </div> */}
 
           {/* Token Exchange Display */}
-          <div className="flex items-center justify-between mb-8 px-4">
+          <div className="flex items-center justify-between mb-8 px-0 mt-6">
             {/* Input Token */}
             <div className="flex-1 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-              <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Sell amount</div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center gap-3">
                 <img src={TokenMetadata[quotedToken].icon} alt={quotedToken} className="w-10 h-10 rounded-full" />
-                <div>
-                  <div className="text-xl font-semibold">{formattedQuotedAmount}</div>
-                  <div className="text-sm text-gray-500">${quotedUsdValue}</div>
+                <div className="text-center">
+                  <div className="text-lg font-semibold">{formattedQuotedAmount} USDC</div>
+                  <div className="text-sm text-gray-500">~${quotedUsdValue}</div>
                 </div>
               </div>
             </div>
@@ -132,16 +131,15 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
             {/* Output Token */}
             <div className="flex-1 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-              <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Receive (before fees)</div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center gap-2">
                 <img
                   src={SetTokenMetadata[selectedSetToken].icon}
                   alt={selectedSetToken}
                   className="w-10 h-10 rounded-full"
                 />
-                <div>
-                  <div className="text-xl font-semibold">{formattedIndexAmount}</div>
-                  <div className="text-sm text-gray-500">${indexUsdValue}</div>
+                <div className="text-center">
+                  <div className="text-lg font-semibold">{formattedIndexAmount} CRYPTO40</div>
+                  <div className="text-sm text-gray-500">~${indexUsdValue}</div>
                 </div>
               </div>
             </div>
@@ -153,7 +151,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
               <span className="text-gray-600 dark:text-gray-400">Price</span>
               <div className="text-right">
                 <div>
-                  1 {quotedToken.toUpperCase()} = {formattedIndexAmount} {selectedSetToken.toUpperCase()}
+                  250 {quotedToken.toUpperCase()} = {formattedIndexAmount} {selectedSetToken.toUpperCase()}
                 </div>
               </div>
             </div>
@@ -179,7 +177,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium"
             onClick={handleConfirmOrder}
           >
-            Confirm Issue Token
+            Confirm Order
           </Button>
         </div>
       </Card>
