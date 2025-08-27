@@ -4,10 +4,8 @@ import { Card } from "@cryptex/ui";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 import { formatUnits } from "viem";
-import { useState } from "react";
 import { useAccount } from "wagmi";
-import { Order } from "@prisma/client";
-import OrderStatusModal from "./OrderStatusModal";
+import { useOrderStatus } from "../../contexts/orderStatusContext";
 
 interface OrderDetails {
   indexAmount: bigint;
@@ -17,13 +15,12 @@ interface OrderDetails {
 }
 
 interface ConfirmOrderProps {
-  onBack: () => void;
+  onBack: (shouldClearForm?: boolean) => void;
   orderDetails: OrderDetails;
 }
 
 export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
-  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
+  const { showOrderStatus } = useOrderStatus();
   const { address, isConnected } = useAccount();
 
   const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken } = orderDetails;
@@ -52,8 +49,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
   const handleConfirmOrder = async () => {
     try {
-      console.log("Creating order");
-
       if (!isConnected || !address) {
         throw new Error("Wallet not connected");
       }
@@ -86,8 +81,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
       const createdOrder = await response.json();
       console.log("Order created:", createdOrder);
 
-      setCurrentOrder(createdOrder);
-      setIsStatusModalOpen(true);
+      showOrderStatus(createdOrder);
+      onBack(true);
     } catch (error) {
       console.error("Error creating order:", error);
       // TODO: Handle error
@@ -98,7 +93,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     <div className="flex justify-center">
       <Card variant="elevated" className="w-full max-w-md">
         <div className="p-2">
-          <Button onClick={onBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
+          <Button onClick={() => onBack(false)} variant="ghost" size="sm" className="text-gray-600 font-bold">
             ← Back
           </Button>
 
@@ -188,11 +183,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           </Button>
         </div>
       </Card>
-
-      {/* Order Status Modal */}
-      {currentOrder && (
-        <OrderStatusModal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} order={currentOrder} />
-      )}
     </div>
   );
 };

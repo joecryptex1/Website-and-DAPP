@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { IssueForm } from "./forms/IssueForm";
 import { ConfirmOrder } from "./forms/ConfirmOrder";
-import { ConnectButton } from "./web3/wallet/ConnectButton";
+import { WalletButton } from "./web3/wallet/WalletButton";
 import { SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 type NavigationState = "issue" | "confirm";
@@ -18,14 +18,19 @@ interface OrderDetails {
 export default function HomePage() {
   const [navigationState, setNavigationState] = useState<NavigationState>("issue");
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+  const [shouldClearForm, setShouldClearForm] = useState(false);
 
   const handleNavigateToConfirm = (details: OrderDetails) => {
     setOrderDetails(details);
     setNavigationState("confirm");
   };
 
-  const handleNavigateBack = () => {
+  const handleNavigateBack = (shouldClear: boolean = false) => {
     setNavigationState("issue");
+    setShouldClearForm(shouldClear);
+    if (shouldClear) {
+      setOrderDetails(null);
+    }
   };
 
   return (
@@ -33,7 +38,7 @@ export default function HomePage() {
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto">
           <div className="flex justify-end mb-8">
-            <ConnectButton />
+            <WalletButton compact={true} showChainSwitcher={true} variant="primary" size="md" />
           </div>
           {navigationState === "issue" ? (
             <IssueForm
@@ -47,6 +52,7 @@ export default function HomePage() {
                     }
                   : undefined
               }
+              shouldClearForm={shouldClearForm}
             />
           ) : orderDetails ? (
             <ConfirmOrder onBack={handleNavigateBack} orderDetails={orderDetails} />

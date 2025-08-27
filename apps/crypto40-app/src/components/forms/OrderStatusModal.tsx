@@ -192,15 +192,18 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                   </span>
                   <span className="font-medium">
-                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent}
+                    {process.env.NEXT_PUBLIC_DEMO_MODE === "true"
+                      ? `${order.amountReceived.toString()} ${order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}`
+                      : `${formatTokenAmount(
+                          order.amountReceived,
+                          order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent,
+                        )} ${order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}`}
                   </span>
                   <span className="text-gray-600 dark:text-gray-400">for</span>
                   <span className="font-medium">
-                    {formatTokenAmount(
-                      order.amountReceived,
-                      order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent,
-                    )}{" "}
-                    {order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}
+                    {process.env.NEXT_PUBLIC_DEMO_MODE === "true"
+                      ? `${order.tokenSentAmount.toString()} ${order.tokenSent}`
+                      : `${formatTokenAmount(order.tokenSentAmount, order.tokenSent)} ${order.tokenSent}`}
                   </span>
                 </div>
                 <motion.div

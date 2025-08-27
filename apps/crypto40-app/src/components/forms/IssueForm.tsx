@@ -5,7 +5,6 @@ import { useMediaQuery } from "react-responsive";
 import { formatUnits, parseUnits } from "viem";
 
 import { Card } from "@cryptex/ui";
-import { WalletButton } from "../web3/wallet/WalletButton";
 import { IndexInput } from "./IndexInput";
 import { TokenInput } from "./TokenInput";
 import { TokenPriceIndex } from "../TokenPriceIndex";
@@ -53,9 +52,10 @@ interface IssueFormProps {
     quotedTokenAmount: bigint;
     quotedToken: SupportedTokens;
   };
+  shouldClearForm?: boolean;
 }
 
-export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps) => {
+export const IssueForm = ({ onNavigateToConfirm, initialValues, shouldClearForm }: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
   const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
@@ -80,6 +80,20 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
   const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(() => initialValues?.quotedTokenAmount || BigInt(0));
   const [isCalculating, setIsCalculating] = useState(false);
   const calculationTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const resetValues = () => {
+    setInputValue("");
+    setIndexAmountBI(BigInt(0));
+    setQuotedTokenAmount("");
+    setQuotedTokenAmountBI(BigInt(0));
+  };
+
+  // Effect to handle form clearing
+  useEffect(() => {
+    if (shouldClearForm) {
+      resetValues();
+    }
+  }, [shouldClearForm]);
 
   const { data: tokensBalances } = useTokensBalances();
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
@@ -215,13 +229,6 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
     );
   }
 
-  const resetValues = () => {
-    setInputValue("");
-    setIndexAmountBI(BigInt(0));
-    setQuotedTokenAmount("");
-    setQuotedTokenAmountBI(BigInt(0));
-  };
-
   const handleIndexAmountChange = (event: string) => {
     setInputValue(event);
 
@@ -325,11 +332,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
           height: currentAction !== TradeActions.info ? "auto" : "30rem",
         }}
       >
-        {/* Header with Tabs and Wallet */}
-        <div className="flex justify-between items-center">
-          <div className="flex-1" />
-          <WalletButton size="sm" showStatus={true} className="absolute top-4 right-4" />
-        </div>
+        {/* Header with Tabs */}
         <div className="flex justify-between border-b border-gray-200 dark:border-gray-700">
           {Object.keys(TradeActions).map((key) => {
             const action = TradeActions[key as keyof typeof TradeActions];
