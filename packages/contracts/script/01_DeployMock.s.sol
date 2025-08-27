@@ -68,5 +68,6 @@ contract DeployMockScript is Script {
     console.log("NEXT_PUBLIC_CRYPTO40_ADDRESS=", address(crypto40));
     console.log("NEXT_PUBLIC_SETTLER_ADDRESS=", address(settler));
     console.log("NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS=", address(mockPriceOracle));
+    console.log("NEXT_PUBLIC_USDC_ADDRESS=", address(mockUSDC));
   }
 }

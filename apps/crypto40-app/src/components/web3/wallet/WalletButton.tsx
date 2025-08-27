@@ -5,6 +5,7 @@ import { useAccount, useDisconnect, useChainId, useSwitchChain } from "wagmi";
 import { Button, Card } from "@cryptex/ui";
 import { WalletModal } from "./WalletModal";
 import { ChainSwitcher } from "./ChainSwitcher";
+import { useWalletTracking } from "../../../hooks/useWalletTracking";
 
 interface WalletButtonProps {
   className?: string;
@@ -32,6 +33,8 @@ export const WalletButton = ({
   const { disconnect } = useDisconnect();
   const chainId = useChainId();
   const { chains } = useSwitchChain();
+
+  useWalletTracking();
 
   useEffect(() => {
     setIsHydrated(true);
