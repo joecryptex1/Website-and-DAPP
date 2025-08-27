@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { formatUnits } from "viem";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata } from "../../constants/tokens";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
 import { isNumbersOnly } from "../../utils/validation";
+import { SmartFormatter } from "../../utils/bigint";
 
 export interface TokenInputProps {
   controlId: string;
@@ -39,6 +39,7 @@ export const TokenInput = ({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const { data: tokensBalances } = useTokenBalance();
   const tokenMetadata = TokenMetadata[inputToken];
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -54,8 +55,7 @@ export const TokenInput = ({
   };
 
   const formatBalance = (balance: bigint) => {
-    const formatted = formatUnits(balance, tokenMetadata.decimals);
-    return parseFloat(formatted).toFixed(2);
+    return SmartFormatter.formatForDisplay(balance, tokenMetadata.decimals, isDemoMode);
   };
 
   return (

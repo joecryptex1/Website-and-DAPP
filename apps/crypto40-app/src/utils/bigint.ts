@@ -33,3 +33,58 @@ export class Big18Math {
     return a - b;
   }
 }
+
+/**
+ * Demo mode formatting utilities for database values
+ * These handle values up to 12 digits without decimal conversion
+ */
+export class DemoMath {
+  static fromFloatString(value: string): bigint {
+    if (!value || value === "") return 0n;
+    try {
+      const num = parseFloat(value);
+      return BigInt(Math.floor(num));
+    } catch {
+      return 0n;
+    }
+  }
+
+  static toFloatString(value: bigint): string {
+    return value.toString();
+  }
+
+  static formatBalance(balance: bigint): string {
+    return balance.toString();
+  }
+}
+
+/**
+ * Smart formatting utility that chooses the right method based on mode
+ */
+export class SmartFormatter {
+  static formatBalance(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
+    if (isDemoMode) {
+      return DemoMath.formatBalance(balance);
+    }
+    return formatUnits(balance, decimals);
+  }
+
+  static parseAmount(value: string, decimals: number, isDemoMode: boolean = false): bigint {
+    if (isDemoMode) {
+      return DemoMath.fromFloatString(value);
+    }
+    return parseUnits(value, decimals);
+  }
+
+  static formatForDisplay(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
+    const formatted = this.formatBalance(balance, decimals, isDemoMode);
+
+    if (isDemoMode) {
+      return formatted;
+    }
+
+    // This is for smart contract mode (real integration)
+    const num = parseFloat(formatted);
+    return num.toFixed(2);
+  }
+}

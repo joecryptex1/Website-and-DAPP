@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { IssueForm } from "./forms/IssueForm";
 import { ConfirmOrder } from "./forms/ConfirmOrder";
 import { WalletButton } from "./web3/wallet/WalletButton";
@@ -13,12 +13,14 @@ interface OrderDetails {
   quotedTokenAmount: bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
+  priceOneSetToken: number;
 }
 
 export default function HomePage() {
   const [navigationState, setNavigationState] = useState<NavigationState>("issue");
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [shouldClearForm, setShouldClearForm] = useState(false);
+  const [shouldRefreshBalances, setShouldRefreshBalances] = useState(false);
 
   const handleNavigateToConfirm = (details: OrderDetails) => {
     setOrderDetails(details);
@@ -28,10 +30,25 @@ export default function HomePage() {
   const handleNavigateBack = (shouldClear: boolean = false) => {
     setNavigationState("issue");
     setShouldClearForm(shouldClear);
+    setShouldRefreshBalances(shouldClear);
     if (shouldClear) {
       setOrderDetails(null);
     }
   };
+
+  useEffect(() => {
+    if (shouldClearForm) {
+      const timer = setTimeout(() => setShouldClearForm(false), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldClearForm]);
+
+  useEffect(() => {
+    if (shouldRefreshBalances) {
+      const timer = setTimeout(() => setShouldRefreshBalances(false), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldRefreshBalances]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
@@ -53,6 +70,7 @@ export default function HomePage() {
                   : undefined
               }
               shouldClearForm={shouldClearForm}
+              shouldRefreshBalances={shouldRefreshBalances}
             />
           ) : orderDetails ? (
             <ConfirmOrder onBack={handleNavigateBack} orderDetails={orderDetails} />

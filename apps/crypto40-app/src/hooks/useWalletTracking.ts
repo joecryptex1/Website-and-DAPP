@@ -24,8 +24,6 @@ export const useWalletTracking = () => {
 
   const trackWalletConnection = async (userAddress: string) => {
     try {
-      console.log("Tracking wallet connection for:", userAddress);
-
       const response = await fetch("/api/bank", {
         method: "POST",
         headers: {
@@ -42,7 +40,6 @@ export const useWalletTracking = () => {
       }
 
       const bankRecord = await response.json();
-      console.log("Bank record created/updated:", bankRecord);
 
       return bankRecord;
     } catch (error) {

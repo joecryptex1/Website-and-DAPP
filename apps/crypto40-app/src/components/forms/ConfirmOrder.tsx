@@ -6,12 +6,14 @@ import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } 
 import { formatUnits } from "viem";
 import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
+import { SmartFormatter } from "../../utils/bigint";
 
 interface OrderDetails {
   indexAmount: bigint;
   quotedTokenAmount: bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
+  priceOneSetToken: number;
 }
 
 interface ConfirmOrderProps {
@@ -22,8 +24,9 @@ interface ConfirmOrderProps {
 export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const { showOrderStatus } = useOrderStatus();
   const { address, isConnected } = useAccount();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken } = orderDetails;
+  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken } = orderDetails;
 
   const formatNumber = (value: number, maxDecimals = 6): string => {
     const fixed = value.toFixed(maxDecimals);
@@ -37,15 +40,19 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   };
 
-  const formattedIndexAmount = formatNumber(
-    parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)),
-  );
-  const formattedQuotedAmount = formatNumber(
-    parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)),
-  );
+  const formattedIndexAmount = isDemoMode
+    ? SmartFormatter.formatForDisplay(indexAmount, SetTokenMetadata[selectedSetToken].decimals, true)
+    : formatNumber(parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)));
+
+  const formattedQuotedAmount = isDemoMode
+    ? SmartFormatter.formatForDisplay(quotedTokenAmount, TokenMetadata[quotedToken].decimals, true)
+    : formatNumber(parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)));
 
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount;
+
+  // Calculate the correct price ratio using oracle data
+  const priceRatio = formatNumber(priceOneSetToken, 2);
 
   const handleConfirmOrder = async () => {
     try {
@@ -152,7 +159,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
               <span className="text-gray-600 dark:text-gray-400">Price</span>
               <div className="text-right">
                 <div>
-                  250 {quotedToken.toUpperCase()} = {formattedIndexAmount} {selectedSetToken.toUpperCase()}
+                  {priceRatio} {quotedToken.toUpperCase()} = 1 {selectedSetToken.toUpperCase()}
                 </div>
               </div>
             </div>

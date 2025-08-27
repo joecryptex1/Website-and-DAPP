@@ -5,6 +5,7 @@ import { Button } from "@cryptex/ui";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { SetTokenMetadata } from "../../constants/tokens";
 import { isNumbersOnly, formatCurrency } from "../../utils/validation";
+import { SmartFormatter } from "../../utils/bigint";
 import { useEffect, useState } from "react";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
 
@@ -65,9 +66,13 @@ export const IndexInput = ({
   };
 
   const BalanceDisplay = ({ balance, decimals }: { balance: bigint; decimals: number }) => {
+    const formattedBalance = isDemoMode
+      ? SmartFormatter.formatForDisplay(balance, decimals, true)
+      : formatUnits(balance, decimals).split(".")[0];
+
     return (
       <span suppressHydrationWarning className="text-xs text-gray-500 dark:text-gray-400">
-        Balance: {formatUnits(balance, decimals).split(".")[0]}
+        Balance: {formattedBalance}
       </span>
     );
   };
@@ -81,7 +86,6 @@ export const IndexInput = ({
     ? tokensBalances?.[selectedSetToken]?.balance || BigInt(0)
     : userCurrentSetToken?.balance || BigInt(0);
 
-  console.log("currentBalance", selectedSetToken, currentBalance);
   return (
     isClientReady && (
       <div className="space-y-2">
