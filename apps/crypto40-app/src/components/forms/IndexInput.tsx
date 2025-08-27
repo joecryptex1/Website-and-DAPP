@@ -6,6 +6,7 @@ import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { SetTokenMetadata } from "../../constants/tokens";
 import { isNumbersOnly, formatCurrency } from "../../utils/validation";
 import { useEffect, useState } from "react";
+import { useTokenBalance } from "../../hooks/useTokenBalance";
 
 export interface IndexInputProps {
   controlId: string;
@@ -35,11 +36,12 @@ export const IndexInput = ({
   disabled = false,
 }: IndexInputProps) => {
   const [isClientReady, setIsClientReady] = useState(false);
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const { selectedSetToken, userCurrentSetToken } = useCrypto40Context();
+  const { data: tokensBalances } = useTokenBalance();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
 
-  // Use the provided price
   const currentPrice = priceOneSetToken;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -50,15 +52,12 @@ export const IndexInput = ({
   };
 
   const handleMaxClick = () => {
-    if (userCurrentSetToken) {
+    if (isDemoMode && tokensBalances) {
+      onSetMaxAmount(BigInt(tokensBalances[selectedSetToken]?.balance || 0));
+    } else if (!isDemoMode && userCurrentSetToken) {
       onSetMaxAmount(userCurrentSetToken.balance);
     }
   };
-
-  // const formatBalance = (balance: bigint) => {
-  //   const formatted = formatUnits(balance, setTokenMetadata.decimals);
-  //   return parseFloat(formatted).toFixed(4);
-  // };
 
   const calculateUSDValue = () => {
     const numValue = parseFloat(value || "0");
@@ -77,6 +76,12 @@ export const IndexInput = ({
     setIsClientReady(true);
   }, []);
 
+  // Get the current balance based on mode
+  const currentBalance = isDemoMode
+    ? tokensBalances?.[selectedSetToken]?.balance || BigInt(0)
+    : userCurrentSetToken?.balance || BigInt(0);
+
+  console.log("currentBalance", selectedSetToken, currentBalance);
   return (
     isClientReady && (
       <div className="space-y-2">
@@ -105,24 +110,22 @@ export const IndexInput = ({
                   <div className="flex items-center gap-2">
                     <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-10 h-10" />
                   </div>
-                  {userCurrentSetToken && (
-                    <div className="flex items-center gap-2 text-right">
-                      {!isIssuing && userCurrentSetToken.balance > BigInt(0) && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMaxClick();
-                          }}
-                          className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
-                        >
-                          MAX
-                        </Button>
-                      )}
-                      <BalanceDisplay balance={userCurrentSetToken.balance} decimals={setTokenMetadata.decimals} />
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 text-right">
+                    {!isIssuing && currentBalance > BigInt(0) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMaxClick();
+                        }}
+                        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
+                      >
+                        MAX
+                      </Button>
+                    )}
+                    <BalanceDisplay balance={currentBalance} decimals={setTokenMetadata.decimals} />
+                  </div>
                 </div>
               </div>
             </div>

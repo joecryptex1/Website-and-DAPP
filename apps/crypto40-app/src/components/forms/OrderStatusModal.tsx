@@ -123,6 +123,25 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
 
       if (!response.ok) {
         console.error("Failed to update order status");
+        return;
+      }
+
+      // Updating user's balance (For demo only)
+      if (newStatus === "COMPLETED" && order.type === OrderType.ISSUE) {
+        const bankResponse = await fetch("/api/bank", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userAddress: order.orderTo,
+            amountToAdd: order.amountReceived.toString(),
+          }),
+        });
+
+        if (!bankResponse.ok) {
+          console.error("Failed to update bank holdings");
+        }
       }
     } catch (error) {
       console.error("Error updating order status:", error);

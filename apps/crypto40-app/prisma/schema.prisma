@@ -26,12 +26,13 @@ enum OrderType {
 
 model Bank {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userAddress  String   @unique @map("user_address")
+  userAddress  String   @map("user_address")
   holdings     Decimal  @db.Decimal(36, 18) // Using decimal for precise crypto amounts
   tokenAddress String   @map("token_address")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  @@unique([userAddress, tokenAddress])
   @@index([tokenAddress])
   @@map("bank")
 }

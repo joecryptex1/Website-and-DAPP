@@ -37,9 +37,8 @@ export const TokenInput = ({
   disabled = false,
 }: TokenInputProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const { data: tokenBalance } = useTokenBalance(inputToken);
+  const { data: tokensBalances } = useTokenBalance();
   const tokenMetadata = TokenMetadata[inputToken];
-  //const { address: userAddress } = useAccount();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -49,8 +48,8 @@ export const TokenInput = ({
   };
 
   const handleMaxClick = () => {
-    if (tokenBalance) {
-      onSetMaxAmount(tokenBalance.balance);
+    if (tokensBalances) {
+      onSetMaxAmount(tokensBalances[inputToken].balance);
     }
   };
 
@@ -100,7 +99,7 @@ export const TokenInput = ({
 
                 {/* Balance and MAX Button */}
                 <div className="flex items-center justify-end gap-2">
-                  {isIssuing && tokenBalance?.balance > BigInt(0) && (
+                  {isIssuing && tokensBalances && tokensBalances[inputToken]?.balance > BigInt(0) && (
                     <Button
                       size="sm"
                       variant="ghost"
@@ -113,9 +112,9 @@ export const TokenInput = ({
                       MAX
                     </Button>
                   )}
-                  {tokenBalance && (
+                  {tokensBalances && tokensBalances[inputToken] && (
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {formatBalance(tokenBalance.balance)}
+                      {formatBalance(tokensBalances[inputToken].balance)}
                     </span>
                   )}
                 </div>

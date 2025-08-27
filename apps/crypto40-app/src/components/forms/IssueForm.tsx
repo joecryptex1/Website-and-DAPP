@@ -14,7 +14,7 @@ import { capitalize, isNumbersOnly, isPositiveNumber } from "../../utils/validat
 import { Big18Math } from "../../utils/bigint";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
-import { useTokensBalances } from "../../hooks/useTokenBalance";
+import { useTokenBalance } from "../../hooks/useTokenBalance";
 import { SupportedTokens, TokenMetadata, SetTokenMetadata, SupportedSetTokens } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 import { isTokenApproved } from "../../utils/storage";
@@ -95,7 +95,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues, shouldClearForm 
     }
   }, [shouldClearForm]);
 
-  const { data: tokensBalances } = useTokensBalances();
+  const { data: tokensBalances, isLoading: isBalancesLoading } = useTokenBalance();
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
 
@@ -108,7 +108,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues, shouldClearForm 
     };
   }, [quotedToken, tokensBalances]);
 
-  console.log("Token info: ", tokenAllowance, approvalKey);
+  console.log("Token info: ", tokenAllowance, approvalKey, isBalancesLoading);
 
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
