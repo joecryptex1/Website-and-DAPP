@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { formatUnits } from "viem";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata } from "../../constants/tokens";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
 import { isNumbersOnly } from "../../utils/validation";
+import { SmartFormatter } from "../../utils/bigint";
 
 export interface TokenInputProps {
   controlId: string;
@@ -37,9 +37,9 @@ export const TokenInput = ({
   disabled = false,
 }: TokenInputProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const { data: tokenBalance } = useTokenBalance(inputToken);
+  const { data: tokensBalances } = useTokenBalance();
   const tokenMetadata = TokenMetadata[inputToken];
-  //const { address: userAddress } = useAccount();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -49,14 +49,13 @@ export const TokenInput = ({
   };
 
   const handleMaxClick = () => {
-    if (tokenBalance) {
-      onSetMaxAmount(tokenBalance.balance);
+    if (tokensBalances) {
+      onSetMaxAmount(tokensBalances[inputToken].balance);
     }
   };
 
   const formatBalance = (balance: bigint) => {
-    const formatted = formatUnits(balance, tokenMetadata.decimals);
-    return parseFloat(formatted).toFixed(2);
+    return SmartFormatter.formatForDisplay(balance, tokenMetadata.decimals, isDemoMode);
   };
 
   return (
@@ -100,7 +99,7 @@ export const TokenInput = ({
 
                 {/* Balance and MAX Button */}
                 <div className="flex items-center justify-end gap-2">
-                  {isIssuing && tokenBalance?.balance > BigInt(0) && (
+                  {isIssuing && tokensBalances && tokensBalances[inputToken]?.balance > BigInt(0) && (
                     <Button
                       size="sm"
                       variant="ghost"
@@ -113,9 +112,9 @@ export const TokenInput = ({
                       MAX
                     </Button>
                   )}
-                  {tokenBalance && (
+                  {tokensBalances && tokensBalances[inputToken] && (
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {formatBalance(tokenBalance.balance)}
+                      {formatBalance(tokensBalances[inputToken].balance)}
                     </span>
                   )}
                 </div>

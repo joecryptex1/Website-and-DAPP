@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAccount, useDisconnect } from "wagmi";
+import { useAccount, useDisconnect, useChainId, useSwitchChain } from "wagmi";
 import { Button, Card } from "@cryptex/ui";
 import { WalletModal } from "./WalletModal";
+import { ChainSwitcher } from "./ChainSwitcher";
+import { useWalletTracking } from "../../../hooks/useWalletTracking";
 
 interface WalletButtonProps {
   className?: string;
@@ -12,6 +14,7 @@ interface WalletButtonProps {
   showStatus?: boolean;
   showWalletInfo?: boolean;
   compact?: boolean;
+  showChainSwitcher?: boolean;
 }
 
 export const WalletButton = ({
@@ -21,11 +24,17 @@ export const WalletButton = ({
   showStatus = false,
   showWalletInfo = false,
   compact = false,
+  showChainSwitcher = true,
 }: WalletButtonProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isChainSwitcherOpen, setIsChainSwitcherOpen] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chain } = useAccount();
   const { disconnect } = useDisconnect();
+  const chainId = useChainId();
+  const { chains } = useSwitchChain();
+
+  useWalletTracking();
 
   useEffect(() => {
     setIsHydrated(true);
@@ -39,6 +48,10 @@ export const WalletButton = ({
     }
   };
 
+  const handleChainSwitch = () => {
+    setIsChainSwitcherOpen(true);
+  };
+
   const formatAddress = (addr: string) => {
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
   };
@@ -48,6 +61,8 @@ export const WalletButton = ({
     if (isConnected && address) return formatAddress(address);
     return "Connect Wallet";
   };
+
+  const isUnsupportedChain = chain && chains && !chains.some((c) => c.id === chain.id);
 
   if (!isHydrated) {
     return (
@@ -64,17 +79,37 @@ export const WalletButton = ({
       <div
         className={`flex ${compact ? "items-center gap-2" : "flex-col sm:flex-row gap-4 justify-center items-center"}`}
       >
-        <Button
-          onClick={handleConnect}
-          variant={isConnected ? "secondary" : variant}
-          size={size}
-          disabled={!isHydrated}
-          className="transform hover:scale-105 transition-transform"
-        >
-          {getButtonText()}
-        </Button>
+        {isConnected && isUnsupportedChain && (
+          <Button
+            onClick={handleChainSwitch}
+            variant="outline"
+            size={size}
+            className="border-red-500 text-red-600 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-900/20"
+          >
+            Wrong Network
+          </Button>
+        )}
 
-        {showStatus && isConnected && (
+        {isConnected && showChainSwitcher && !isUnsupportedChain && chain && (
+          <Button onClick={handleChainSwitch} variant="outline" size={size} className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            <span className="hidden sm:inline">{chain.name}</span>
+          </Button>
+        )}
+
+        {!isUnsupportedChain && (
+          <Button
+            onClick={handleConnect}
+            variant={isConnected ? "secondary" : variant}
+            size={size}
+            disabled={!isHydrated}
+            className="transform hover:scale-105 transition-transform"
+          >
+            {getButtonText()}
+          </Button>
+        )}
+
+        {showStatus && isConnected && !isUnsupportedChain && (
           <div className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
             <span className="hidden sm:inline">Connected</span>
@@ -91,14 +126,27 @@ export const WalletButton = ({
               <span className="font-mono text-sm text-gray-900 dark:text-white">{formatAddress(address)}</span>
             </div>
             <div className="flex justify-between">
+              <span className="text-gray-600 dark:text-gray-400">Network:</span>
+              <span className="text-gray-900 dark:text-white">{chain?.name || "Unknown"}</span>
+            </div>
+            <div className="flex justify-between">
               <span className="text-gray-600 dark:text-gray-400">Status:</span>
-              <span className="text-green-600 dark:text-green-400 font-semibold">Connected ✓</span>
+              <span
+                className={`font-semibold ${isUnsupportedChain ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}
+              >
+                {isUnsupportedChain ? "Unsupported Network" : "Connected ✓"}
+              </span>
             </div>
           </div>
         </Card>
       )}
 
       <WalletModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <ChainSwitcher
+        isOpen={isChainSwitcherOpen}
+        onClose={() => setIsChainSwitcherOpen(false)}
+        currentChainId={chainId}
+      />
     </div>
   );
 };

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Providers } from "../components/web3/providers/Providers";
-import { Crypto40Provider } from "../contexts/crypto40Context";
+import { RootProvider } from "../components/web3/providers/RootProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -15,9 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Providers>
-          <Crypto40Provider>{children}</Crypto40Provider>
-        </Providers>
+        <RootProvider>{children}</RootProvider>
       </body>
     </html>
   );

@@ -2,20 +2,20 @@
 
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useMediaQuery } from "react-responsive";
-import { formatUnits, parseUnits } from "viem";
+import { formatUnits } from "viem";
 
 import { Card } from "@cryptex/ui";
-import { WalletButton } from "../web3/wallet/WalletButton";
 import { IndexInput } from "./IndexInput";
 import { TokenInput } from "./TokenInput";
 import { TokenPriceIndex } from "../TokenPriceIndex";
 import { TxButton } from "./TxButton";
 import { SetTokenInfo } from "./SetTokenInfo";
 import { capitalize, isNumbersOnly, isPositiveNumber } from "../../utils/validation";
-import { Big18Math } from "../../utils/bigint";
+import { Big18Math, SmartFormatter } from "../../utils/bigint";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
-import { useTokensBalances } from "../../hooks/useTokenBalance";
+import { useTokenBalance } from "../../hooks/useTokenBalance";
+import { useBankData } from "../../hooks/useBankData";
 import { SupportedTokens, TokenMetadata, SetTokenMetadata, SupportedSetTokens } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 import { isTokenApproved } from "../../utils/storage";
@@ -47,22 +47,35 @@ interface IssueFormProps {
     quotedTokenAmount: bigint;
     selectedSetToken: SupportedSetTokens;
     quotedToken: SupportedTokens;
+    priceOneSetToken: number;
   }) => void;
   initialValues?: {
     indexAmount: bigint;
     quotedTokenAmount: bigint;
     quotedToken: SupportedTokens;
   };
+  shouldClearForm?: boolean;
+  shouldRefreshBalances?: boolean;
 }
 
-export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps) => {
+export const IssueForm = ({
+  onNavigateToConfirm,
+  initialValues,
+  shouldClearForm,
+  shouldRefreshBalances,
+}: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
   const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
-  const [inputValue, setInputValue] = useState(() =>
-    initialValues?.indexAmount ? formatNumber(parseFloat(formatUnits(initialValues.indexAmount, 18))) : "",
-  );
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  const [inputValue, setInputValue] = useState(() => {
+    if (!initialValues?.indexAmount) return "";
+    return isDemoMode
+      ? initialValues.indexAmount.toString()
+      : formatNumber(parseFloat(formatUnits(initialValues.indexAmount, 18)));
+  });
   const [indexAmountBI, setIndexAmountBI] = useState(() => initialValues?.indexAmount || BigInt(0));
   const [fetchingTransferData] = useState(false);
   const [currentAction, setCurrentAction] = useState(TradeActions.issue);
@@ -70,18 +83,40 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
   const [quotedToken, setQuotedToken] = useState<SupportedTokens>(
     () => initialValues?.quotedToken || SupportedTokens.usdc,
   );
-  const [quotedTokenAmount, setQuotedTokenAmount] = useState(() =>
-    initialValues?.quotedTokenAmount
-      ? formatNumber(
+  const [quotedTokenAmount, setQuotedTokenAmount] = useState(() => {
+    if (!initialValues?.quotedTokenAmount || !initialValues?.quotedToken) return "";
+    return isDemoMode
+      ? initialValues.quotedTokenAmount.toString()
+      : formatNumber(
           parseFloat(formatUnits(initialValues.quotedTokenAmount, TokenMetadata[initialValues.quotedToken].decimals)),
-        )
-      : "",
-  );
+        );
+  });
   const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(() => initialValues?.quotedTokenAmount || BigInt(0));
   const [isCalculating, setIsCalculating] = useState(false);
   const calculationTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const { data: tokensBalances } = useTokensBalances();
+  const resetValues = () => {
+    setInputValue("");
+    setIndexAmountBI(BigInt(0));
+    setQuotedTokenAmount("");
+    setQuotedTokenAmountBI(BigInt(0));
+  };
+
+  useEffect(() => {
+    if (shouldClearForm) {
+      resetValues();
+    }
+  }, [shouldClearForm]);
+
+  const { data: tokensBalances, isLoading: isBalancesLoading } = useTokenBalance();
+  const { refetch: refetchBankData } = useBankData();
+
+  useEffect(() => {
+    if (shouldRefreshBalances && isDemoMode && refetchBankData) {
+      console.log("Refreshing bank balances...");
+      refetchBankData();
+    }
+  }, [shouldRefreshBalances, isDemoMode, refetchBankData]);
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
 
@@ -94,8 +129,6 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
     };
   }, [quotedToken, tokensBalances]);
 
-  console.log("Token info: ", tokenAllowance, approvalKey);
-
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
 
@@ -107,13 +140,25 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
       return { indexErrorMsg: undefined, tokenErrorMsg: "Please enter a valid value." };
     }
 
+    console.log("Issue Form dbg:", approvalKey, tokenAllowance, tokenBalance, isBalancesLoading);
+
     if (currentAction === TradeActions.issue) {
+      console.log("Balance validation debug:");
+      console.log("  - isDemoMode:", isDemoMode);
+      console.log("  - tokenBalance:", tokenBalance, "(" + tokenBalance.toString() + ")");
+      console.log("  - quotedTokenAmountBI:", quotedTokenAmountBI, "(" + quotedTokenAmountBI.toString() + ")");
+      console.log("  - quotedToken:", quotedToken);
+      console.log("  - comparison result:", tokenBalance < quotedTokenAmountBI);
+
       if (tokenBalance < quotedTokenAmountBI) {
         tokenErrorMsg = `Not enough ${quotedToken.toUpperCase()} to issue ${selectedSetToken.toUpperCase()}.`;
       } else if (setTokenPriceData && indexAmountBI > BigInt(0)) {
-        const totalUSD =
-          parseFloat(formatUnits(indexAmountBI, SetTokenMetadata[selectedSetToken].decimals)) *
-          setTokenPriceData.priceOneSetToken;
+        // Calculate total USD value differently based on mode
+        const totalUSD = isDemoMode
+          ? parseFloat(indexAmountBI.toString()) * setTokenPriceData.priceOneSetToken // In demo mode, use raw number
+          : parseFloat(formatUnits(indexAmountBI, SetTokenMetadata[selectedSetToken].decimals)) *
+            setTokenPriceData.priceOneSetToken;
+
         if (totalUSD < 10) {
           indexErrorMsg = `Minimum issue amount is $${formatNumber(10)}.`;
         }
@@ -137,6 +182,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
     quotedTokenAmountBI,
     quotedToken,
     setTokenPriceData,
+    isDemoMode,
   ]);
 
   // Debounced calculation function
@@ -163,21 +209,23 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
         setIsCalculating(true);
         try {
           if (isIndex) {
-            // Calculate token amount from index amount
             const indexAmount = parseFloat(value);
             const totalUSD = indexAmount * setTokenPriceData.priceOneSetToken;
             const newTokenAmount = formatNumber(totalUSD);
 
             setQuotedTokenAmount(newTokenAmount);
-            setQuotedTokenAmountBI(parseUnits(newTokenAmount, TokenMetadata[quotedToken].decimals));
+            setQuotedTokenAmountBI(
+              SmartFormatter.parseAmount(newTokenAmount, TokenMetadata[quotedToken].decimals, isDemoMode),
+            );
           } else {
-            // Calculate index amount from token amount
             const tokenAmount = parseFloat(value);
             const indexAmount = tokenAmount / setTokenPriceData.priceOneSetToken;
             const indexAmountString = formatNumber(indexAmount);
 
             setInputValue(indexAmountString);
-            setIndexAmountBI(Big18Math.fromFloatString(indexAmountString));
+            setIndexAmountBI(
+              SmartFormatter.parseAmount(indexAmountString, SetTokenMetadata[selectedSetToken].decimals, isDemoMode),
+            );
           }
         } finally {
           setIsCalculating(false);
@@ -201,10 +249,10 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
   // Update the useEffect to use the debounced calculation
   useEffect(() => {
     if (setTokenPriceData && indexAmountBI > BigInt(0)) {
-      const indexAmountString = Big18Math.toFloatString(indexAmountBI);
+      const indexAmountString = isDemoMode ? indexAmountBI.toString() : Big18Math.toFloatString(indexAmountBI);
       debouncedCalculate(indexAmountString, true, true);
     }
-  }, [quotedToken, setTokenPriceData, indexAmountBI, selectedSetToken, debouncedCalculate]);
+  }, [quotedToken, setTokenPriceData, indexAmountBI, selectedSetToken, debouncedCalculate, isDemoMode]);
 
   if (!mounted) {
     return (
@@ -215,17 +263,9 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
     );
   }
 
-  const resetValues = () => {
-    setInputValue("");
-    setIndexAmountBI(BigInt(0));
-    setQuotedTokenAmount("");
-    setQuotedTokenAmountBI(BigInt(0));
-  };
-
   const handleIndexAmountChange = (event: string) => {
     setInputValue(event);
 
-    // Handle empty input
     if (event === "") {
       setIndexAmountBI(BigInt(0));
       setQuotedTokenAmount("");
@@ -233,18 +273,20 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
       return;
     }
 
-    // Allow partial numbers during typing (e.g., "1.", ".5", "-" at start)
     const isPartialNumber = /^-?\d*\.?\d*$/.test(event);
     if (!isPartialNumber) {
       return;
     }
 
-    // Only perform calculations if we have a valid positive number
     if (isNumbersOnly(event)) {
       const formattedValue = event.includes(".") ? formatNumber(parseFloat(event)) : event;
 
       try {
-        const newIndexAmountBI = Big18Math.fromFloatString(formattedValue);
+        const newIndexAmountBI = SmartFormatter.parseAmount(
+          formattedValue,
+          SetTokenMetadata[selectedSetToken].decimals,
+          isDemoMode,
+        );
         setIndexAmountBI(newIndexAmountBI);
         debouncedCalculate(formattedValue, true);
       } catch (error) {
@@ -267,19 +309,20 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
       return;
     }
 
-    // Allow partial numbers during typing (e.g., "1.", ".5", "-" at start)
     const isPartialNumber = /^-?\d*\.?\d*$/.test(event);
     if (!isPartialNumber) {
       return;
     }
 
-    // Only perform calculations if we have a valid positive number
     if (isPositiveNumber(event)) {
-      // Format the input value if it contains a decimal point
       const formattedValue = event.includes(".") ? formatNumber(parseFloat(event)) : event;
 
       try {
-        const newQuotedTokenAmountBI = parseUnits(formattedValue, TokenMetadata[quotedToken].decimals);
+        const newQuotedTokenAmountBI = SmartFormatter.parseAmount(
+          formattedValue,
+          TokenMetadata[quotedToken].decimals,
+          isDemoMode,
+        );
         setQuotedTokenAmountBI(newQuotedTokenAmountBI);
         debouncedCalculate(formattedValue, false);
       } catch (error) {
@@ -290,15 +333,15 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
     }
   };
 
-  // Update the max amount handlers to use the formatted numbers
   const handleIndexMaxAmount = (amount: bigint) => {
     setIndexAmountBI(amount);
-    const indexAmountString = formatNumber(
-      parseFloat(formatUnits(amount, SetTokenMetadata[selectedSetToken].decimals)),
-    );
+
+    const indexAmountString = isDemoMode
+      ? amount.toString()
+      : formatNumber(parseFloat(formatUnits(amount, SetTokenMetadata[selectedSetToken].decimals)));
+
     setInputValue(indexAmountString);
 
-    // Use immediate calculation for max amount
     if (setTokenPriceData && amount > BigInt(0)) {
       debouncedCalculate(indexAmountString, true, true);
     }
@@ -307,10 +350,13 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
   const handleTokenMaxAmount = (amount: bigint) => {
     setCurrentInputType(InputTypes.other);
     setQuotedTokenAmountBI(amount);
-    const tokenAmountString = formatNumber(parseFloat(formatUnits(amount, TokenMetadata[quotedToken].decimals)));
+
+    const tokenAmountString = isDemoMode
+      ? amount.toString()
+      : formatNumber(parseFloat(formatUnits(amount, TokenMetadata[quotedToken].decimals)));
+
     setQuotedTokenAmount(tokenAmountString);
 
-    // Use immediate calculation for max amount
     if (setTokenPriceData && amount > BigInt(0)) {
       debouncedCalculate(tokenAmountString, false, true);
     }
@@ -325,11 +371,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
           height: currentAction !== TradeActions.info ? "auto" : "30rem",
         }}
       >
-        {/* Header with Tabs and Wallet */}
-        <div className="flex justify-between items-center">
-          <div className="flex-1" />
-          <WalletButton size="sm" showStatus={true} className="absolute top-4 right-4" />
-        </div>
+        {/* Header with Tabs */}
         <div className="flex justify-between border-b border-gray-200 dark:border-gray-700">
           {Object.keys(TradeActions).map((key) => {
             const action = TradeActions[key as keyof typeof TradeActions];
@@ -429,6 +471,7 @@ export const IssueForm = ({ onNavigateToConfirm, initialValues }: IssueFormProps
                         quotedTokenAmount: quotedTokenAmountBI,
                         selectedSetToken,
                         quotedToken,
+                        priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
                       });
                     } else {
                       resetValues();

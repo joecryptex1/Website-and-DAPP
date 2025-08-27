@@ -4,29 +4,29 @@ import { Card } from "@cryptex/ui";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 import { formatUnits } from "viem";
-import { useState } from "react";
 import { useAccount } from "wagmi";
-import { Order } from "@prisma/client";
-import OrderStatusModal from "./OrderStatusModal";
+import { useOrderStatus } from "../../contexts/orderStatusContext";
+import { SmartFormatter } from "../../utils/bigint";
 
 interface OrderDetails {
   indexAmount: bigint;
   quotedTokenAmount: bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
+  priceOneSetToken: number;
 }
 
 interface ConfirmOrderProps {
-  onBack: () => void;
+  onBack: (shouldClearForm?: boolean) => void;
   orderDetails: OrderDetails;
 }
 
 export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
-  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
-  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
+  const { showOrderStatus } = useOrderStatus();
   const { address, isConnected } = useAccount();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken } = orderDetails;
+  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken } = orderDetails;
 
   const formatNumber = (value: number, maxDecimals = 6): string => {
     const fixed = value.toFixed(maxDecimals);
@@ -40,20 +40,22 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   };
 
-  const formattedIndexAmount = formatNumber(
-    parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)),
-  );
-  const formattedQuotedAmount = formatNumber(
-    parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)),
-  );
+  const formattedIndexAmount = isDemoMode
+    ? SmartFormatter.formatForDisplay(indexAmount, SetTokenMetadata[selectedSetToken].decimals, true)
+    : formatNumber(parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)));
+
+  const formattedQuotedAmount = isDemoMode
+    ? SmartFormatter.formatForDisplay(quotedTokenAmount, TokenMetadata[quotedToken].decimals, true)
+    : formatNumber(parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)));
 
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount;
 
+  // Calculate the correct price ratio using oracle data
+  const priceRatio = formatNumber(priceOneSetToken, 2);
+
   const handleConfirmOrder = async () => {
     try {
-      console.log("Creating order");
-
       if (!isConnected || !address) {
         throw new Error("Wallet not connected");
       }
@@ -86,8 +88,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
       const createdOrder = await response.json();
       console.log("Order created:", createdOrder);
 
-      setCurrentOrder(createdOrder);
-      setIsStatusModalOpen(true);
+      showOrderStatus(createdOrder);
+      onBack(true);
     } catch (error) {
       console.error("Error creating order:", error);
       // TODO: Handle error
@@ -98,7 +100,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     <div className="flex justify-center">
       <Card variant="elevated" className="w-full max-w-md">
         <div className="p-2">
-          <Button onClick={onBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
+          <Button onClick={() => onBack(false)} variant="ghost" size="sm" className="text-gray-600 font-bold">
             ← Back
           </Button>
 
@@ -157,7 +159,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
               <span className="text-gray-600 dark:text-gray-400">Price</span>
               <div className="text-right">
                 <div>
-                  250 {quotedToken.toUpperCase()} = {formattedIndexAmount} {selectedSetToken.toUpperCase()}
+                  {priceRatio} {quotedToken.toUpperCase()} = 1 {selectedSetToken.toUpperCase()}
                 </div>
               </div>
             </div>
@@ -188,11 +190,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           </Button>
         </div>
       </Card>
-
-      {/* Order Status Modal */}
-      {currentOrder && (
-        <OrderStatusModal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} order={currentOrder} />
-      )}
     </div>
   );
 };

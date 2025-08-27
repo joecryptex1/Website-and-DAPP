@@ -4,6 +4,7 @@ import { useMemo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatUnits } from "viem";
 import { TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
+import { SmartFormatter } from "../../utils/bigint";
 import CircularProgress from "../CircularProgress";
 
 interface OrderStatusModalProps {
@@ -23,6 +24,7 @@ interface StepInfo {
 const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [currentStepProgress, setCurrentStepProgress] = useState(0);
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const stepData: StepInfo[] = [
     {
@@ -123,6 +125,27 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
 
       if (!response.ok) {
         console.error("Failed to update order status");
+        return;
+      }
+
+      // Updating user's balance (For demo only)
+      if (newStatus === "COMPLETED" && order.type === OrderType.ISSUE) {
+        const bankResponse = await fetch("/api/bank", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userAddress: order.orderTo,
+            amountToAdd: order.amountReceived.toString(),
+            tokenSentAmount: order.tokenSentAmount.toString(),
+            tokenSent: order.tokenSent,
+          }),
+        });
+
+        if (!bankResponse.ok) {
+          console.error("Failed to update bank holdings");
+        }
       }
     } catch (error) {
       console.error("Error updating order status:", error);
@@ -144,10 +167,14 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
 
       const amountBigInt = typeof amount === "bigint" ? amount : BigInt(amount.toString());
 
-      const formatted = formatUnits(amountBigInt, decimals);
-      return parseFloat(formatted)
-        .toFixed(6)
-        .replace(/\.?0+$/, "");
+      if (isDemoMode) {
+        return SmartFormatter.formatForDisplay(amountBigInt, decimals, true);
+      } else {
+        const formatted = formatUnits(amountBigInt, decimals);
+        return parseFloat(formatted)
+          .toFixed(6)
+          .replace(/\.?0+$/, "");
+      }
     } catch (error) {
       console.log("Error formatting token amount:", error);
       return amount.toString();
@@ -192,15 +219,15 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                   </span>
                   <span className="font-medium">
-                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent}
-                  </span>
-                  <span className="text-gray-600 dark:text-gray-400">for</span>
-                  <span className="font-medium">
                     {formatTokenAmount(
                       order.amountReceived,
                       order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent,
                     )}{" "}
                     {order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}
+                  </span>
+                  <span className="text-gray-600 dark:text-gray-400">for</span>
+                  <span className="font-medium">
+                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent}
                   </span>
                 </div>
                 <motion.div
