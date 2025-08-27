@@ -30,7 +30,6 @@ export async function POST(request: Request) {
         const lowerUserAddress = userAddress.toLowerCase();
         const lowerTokenAddress = tokenInfo.address.toLowerCase();
 
-        // First try to find an existing record
         const existingRecord = await prisma.bank.findFirst({
           where: {
             userAddress: lowerUserAddress,

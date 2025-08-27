@@ -1,9 +1,3 @@
-/*
-  Warnings:
-
-  - A unique constraint covering the columns `[user_address,token_address]` on the table `bank` will be added. If there are existing duplicate values, this will fail.
-
-*/
 -- DropIndex
 DROP INDEX "public"."bank_user_address_key";
 
