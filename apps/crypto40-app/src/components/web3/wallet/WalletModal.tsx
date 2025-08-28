@@ -18,8 +18,8 @@ interface WalletOption {
 const walletOptions: WalletOption[] = [
   {
     id: "metaMask",
-    name: "MetaMask",
-    icon: "🦊",
+    name: "Browser Extension",
+    icon: "🌐",
     description: "Connect using browser extension",
   },
   {

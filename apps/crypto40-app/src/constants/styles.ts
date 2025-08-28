@@ -1,5 +1,5 @@
 export const HOMEPAGE_STYLES = {
-  container: "min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800",
+  container: "min-h-screen bg-gradient-to-br from-purple-deep to-purple-vibrant dark:from-gray-900 dark:to-gray-800",
   innerContainer: "container mx-auto px-4 py-16",
   contentWrapper: "text-center",
 
@@ -8,7 +8,7 @@ export const HOMEPAGE_STYLES = {
 
   buttonBase: "px-8 py-3 rounded-lg font-semibold text-white shadow-lg",
   buttonConnected: "bg-green-600 hover:bg-green-700",
-  buttonDisconnected: "bg-blue-600 hover:bg-blue-700",
+  buttonDisconnected: "bg-purple-deep hover:bg-purple-vibrant",
   buttonDisabled: "bg-gray-400 cursor-not-allowed",
   buttonAnimation: "transition-all duration-200 hover:shadow-xl transform hover:scale-105",
 
@@ -48,7 +48,7 @@ export const TYPOGRAPHY_STYLES = {
 
   // Navigation and tabs
   tab: "text-center font-medium transition-colors",
-  tabActive: "text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400",
+  tabActive: "text-purple-deep dark:text-purple-vibrant border-b-2 border-purple-deep dark:border-purple-vibrant",
   tabInactive: "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300",
 
   // Button text

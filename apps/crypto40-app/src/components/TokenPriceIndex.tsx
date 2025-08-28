@@ -125,7 +125,10 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
             ) : oracleError ? (
               <div className="flex flex-col items-end">
                 <span className="text-red-600 dark:text-red-400 text-sm">Oracle Error</span>
-                <button onClick={retryOracle} className="text-blue-600 dark:text-blue-400 hover:underline text-xs">
+                <button
+                  onClick={retryOracle}
+                  className="text-purple-deep dark:text-purple-vibrant hover:underline text-xs"
+                >
                   Retry
                 </button>
               </div>
@@ -133,7 +136,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
               <div className="flex flex-col items-end">
                 <span className={TYPOGRAPHY_STYLES.price}>${currentPrice.toFixed(2)}</span>
                 {oracleAddress && oraclePrice > 0 && oraclePrice !== priceOneSetToken && (
-                  <span className="text-xs text-blue-600 dark:text-blue-400">
+                  <span className="text-xs text-purple-deep dark:text-purple-vibrant">
                     {isOracleStale ? "Stale data" : "Live oracle"}
                   </span>
                 )}

@@ -67,7 +67,7 @@ export const WalletButton = ({
   if (!isHydrated) {
     return (
       <div className={`flex items-center gap-2 ${className}`}>
-        <Button disabled variant="secondary" size={size} className="opacity-50 cursor-not-allowed">
+        <Button disabled variant="secondary" size={size} className="opacity-50 cursor-not-allowed bg-purple-deep">
           Loading...
         </Button>
       </div>
@@ -84,14 +84,14 @@ export const WalletButton = ({
             onClick={handleChainSwitch}
             variant="outline"
             size={size}
-            className="border-red-500 text-red-600 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-900/20"
+            className="border-red-500 text-red-600 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-900/20 "
           >
             Wrong Network
           </Button>
         )}
 
         {isConnected && showChainSwitcher && !isUnsupportedChain && chain && (
-          <Button onClick={handleChainSwitch} variant="outline" size={size} className="flex items-center gap-2">
+          <Button onClick={handleChainSwitch} variant="outline" size={size} className="flex items-center gap-2 ">
             <div className="w-3 h-3 rounded-full bg-green-500"></div>
             <span className="hidden sm:inline">{chain.name}</span>
           </Button>
@@ -103,7 +103,7 @@ export const WalletButton = ({
             variant={isConnected ? "secondary" : variant}
             size={size}
             disabled={!isHydrated}
-            className="transform hover:scale-105 transition-transform"
+            className="transform hover:scale-105 transition-transform bg-purple-deep hover:bg-purple-vibrant"
           >
             {getButtonText()}
           </Button>
@@ -116,7 +116,6 @@ export const WalletButton = ({
           </div>
         )}
       </div>
-
       {isConnected && showWalletInfo && address && (
         <Card variant="elevated" className="w-full max-w-md">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Wallet Information</h3>
@@ -140,13 +139,24 @@ export const WalletButton = ({
           </div>
         </Card>
       )}
-
       <WalletModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <ChainSwitcher
         isOpen={isChainSwitcherOpen}
         onClose={() => setIsChainSwitcherOpen(false)}
         currentChainId={chainId}
       />
+      {isConnected && (
+        <div className=" flex justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-red-600 border-red-300 hover:bg-red-50 dark:hover:bg-red-900"
+            onClick={() => disconnect()}
+          >
+            Logout
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
