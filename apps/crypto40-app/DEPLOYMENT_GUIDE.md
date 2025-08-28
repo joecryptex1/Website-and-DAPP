@@ -95,7 +95,23 @@ cast call <ORACLE_ADDRESS> "decimals()" --rpc-url http://localhost:8545
 cast send <ORACLE_ADDRESS> "setPrice(int256)" 25000000000 --rpc-url http://localhost:8545 --private-key <PRIVATE_KEY>
 ```
 
-## Step 4: Test the Integration
+## Step 4: Configure Demo Environment
+
+### Add USDC Holdings
+
+For testing purposes, you can use the `add-usdc-holdings` script to add USDC holdings to user accounts in the demo environment. This will add 10,000 to the user holdings in the database for the given address:
+
+```bash
+# Navigate to the crypto40-app directory
+cd apps/crypto40-app
+
+# Run the script with a user address
+pnpm run add-usdc-holdings <USER_ADDRESS>
+```
+
+Note: This script only works in the demo environment and modifies the local database. The amount should be provided with the appropriate number of decimals (6 for USDC).
+
+## Step 5: Test the Integration
 
 1. Start your Next.js application
 2. Connect your wallet to the local network
