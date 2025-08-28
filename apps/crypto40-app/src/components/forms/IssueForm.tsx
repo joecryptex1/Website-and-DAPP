@@ -48,12 +48,14 @@ interface IssueFormProps {
     selectedSetToken: SupportedSetTokens;
     quotedToken: SupportedTokens;
     priceOneSetToken: number;
+    action: TradeActions;
   }) => void;
   initialValues?: {
     indexAmount: bigint;
     quotedTokenAmount: bigint;
     quotedToken: SupportedTokens;
   };
+  initialAction?: TradeActions;
   shouldClearForm?: boolean;
   shouldRefreshBalances?: boolean;
 }
@@ -61,6 +63,7 @@ interface IssueFormProps {
 export const IssueForm = ({
   onNavigateToConfirm,
   initialValues,
+  initialAction,
   shouldClearForm,
   shouldRefreshBalances,
 }: IssueFormProps) => {
@@ -78,7 +81,7 @@ export const IssueForm = ({
   });
   const [indexAmountBI, setIndexAmountBI] = useState(() => initialValues?.indexAmount || BigInt(0));
   const [fetchingTransferData] = useState(false);
-  const [currentAction, setCurrentAction] = useState(TradeActions.issue);
+  const [currentAction, setCurrentAction] = useState(() => initialAction || TradeActions.issue);
   const [currentInputType, setCurrentInputType] = useState(InputTypes.index);
   const [quotedToken, setQuotedToken] = useState<SupportedTokens>(
     () => initialValues?.quotedToken || SupportedTokens.usdc,
@@ -117,17 +120,19 @@ export const IssueForm = ({
       refetchBankData();
     }
   }, [shouldRefreshBalances, isDemoMode, refetchBankData]);
+
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
 
-  const { tokenAllowance, tokenBalance } = useMemo(() => {
-    if (!tokensBalances) return { tokenAllowance: BigInt(0), tokenBalance: BigInt(0) };
+  const { tokenAllowance, tokenBalance, setTokenBalance } = useMemo(() => {
+    if (!tokensBalances) return { tokenAllowance: BigInt(0), tokenBalance: BigInt(0), setTokenBalance: BigInt(0) };
 
     return {
       tokenAllowance: tokensBalances[quotedToken].allowance,
       tokenBalance: tokensBalances[quotedToken].balance,
+      setTokenBalance: tokensBalances[selectedSetToken]?.balance || BigInt(0),
     };
-  }, [quotedToken, tokensBalances]);
+  }, [quotedToken, selectedSetToken, tokensBalances]);
 
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
@@ -163,8 +168,18 @@ export const IssueForm = ({
           indexErrorMsg = `Minimum issue amount is $${formatNumber(10)}.`;
         }
       }
-    } else if (userCurrentSetToken) {
-      if (userCurrentSetToken.balance < indexAmountBI) {
+    } else {
+      // For redeem action
+      const userBalance = isDemoMode ? setTokenBalance : userCurrentSetToken?.balance || BigInt(0);
+
+      console.log("Redeem balance check:", {
+        userBalance: userBalance.toString(),
+        indexAmountBI: indexAmountBI.toString(),
+        isDemoMode,
+        decimals: SetTokenMetadata[selectedSetToken].decimals,
+      });
+
+      if (userBalance < indexAmountBI) {
         indexErrorMsg = `Not enough ${selectedSetToken.toUpperCase()} to redeem.`;
       }
     }
@@ -183,6 +198,7 @@ export const IssueForm = ({
     quotedToken,
     setTokenPriceData,
     isDemoMode,
+    setTokenBalance,
   ]);
 
   // Debounced calculation function
@@ -506,8 +522,8 @@ export const IssueForm = ({
                   isIssuing={currentAction === TradeActions.issue}
                   hasAllowance={
                     currentAction === TradeActions.issue
-                      ? isTokenApproved(address || "", TokenMetadata[quotedToken].address)
-                      : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token)
+                      ? isTokenApproved(address || "", TokenMetadata[quotedToken].address, isDemoMode)
+                      : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token, isDemoMode)
                   }
                   disabled={
                     !!indexErrorMsg ||
@@ -517,17 +533,14 @@ export const IssueForm = ({
                     quotedTokenAmountBI === BigInt(0)
                   }
                   onSuccess={() => {
-                    if (currentAction === TradeActions.issue) {
-                      onNavigateToConfirm({
-                        indexAmount: indexAmountBI,
-                        quotedTokenAmount: quotedTokenAmountBI,
-                        selectedSetToken,
-                        quotedToken,
-                        priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
-                      });
-                    } else {
-                      resetValues();
-                    }
+                    onNavigateToConfirm({
+                      indexAmount: indexAmountBI,
+                      quotedTokenAmount: quotedTokenAmountBI,
+                      selectedSetToken,
+                      quotedToken,
+                      priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
+                      action: currentAction,
+                    });
                   }}
                   onApprovalSuccess={() => setApprovalKey((prev) => prev + 1)} // TODO: remove this after demo
                 />

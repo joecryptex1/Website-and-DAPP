@@ -1,11 +1,18 @@
 import { Modal } from "@cryptex/ui";
-import { Order, OrderType, Prisma } from "@prisma/client";
+import { Order as PrismaOrder, OrderType, Prisma } from "@prisma/client";
 import { useMemo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { formatUnits } from "viem";
-import { TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
+import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constants/tokens";
 import { SmartFormatter } from "../../utils/bigint";
 import CircularProgress from "../CircularProgress";
+
+interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
+  tokenSent: string;
+  tokenReceived: string;
+  tokenReceivedAmount: Prisma.Decimal;
+  tokenReceivedAddress: string;
+}
 
 interface OrderStatusModalProps {
   isOpen: boolean;
@@ -137,7 +144,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
           },
           body: JSON.stringify({
             userAddress: order.orderTo,
-            amountToAdd: order.amountReceived.toString(),
+            amountToAdd: order.tokenReceivedAmount.toString(),
             tokenSentAmount: order.tokenSentAmount.toString(),
             tokenSent: order.tokenSent,
           }),
@@ -152,33 +159,16 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     }
   };
 
-  const formatTokenAmount = (amount: Prisma.Decimal | bigint, tokenSymbol: string) => {
-    try {
-      let decimals: number;
+  const formatTokenAmount = (amount: Prisma.Decimal, tokenSymbol: string) => {
+    const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40";
+    const decimals =
+      lowerSymbol === "crypto40"
+        ? SetTokenMetadata.crypto40.decimals
+        : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
-      if (tokenSymbol.toLowerCase() === "usdc") {
-        decimals = TokenMetadata.usdc.decimals;
-      } else if (tokenSymbol.toLowerCase() === "crypto40") {
-        decimals = SetTokenMetadata.crypto40.decimals;
-      } else {
-        // Default is 18 decimals
-        decimals = 18;
-      }
-
-      const amountBigInt = typeof amount === "bigint" ? amount : BigInt(amount.toString());
-
-      if (isDemoMode) {
-        return SmartFormatter.formatForDisplay(amountBigInt, decimals, true);
-      } else {
-        const formatted = formatUnits(amountBigInt, decimals);
-        return parseFloat(formatted)
-          .toFixed(6)
-          .replace(/\.?0+$/, "");
-      }
-    } catch (error) {
-      console.log("Error formatting token amount:", error);
-      return amount.toString();
-    }
+    return isDemoMode
+      ? SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, true)
+      : formatUnits(BigInt(amount.toString()), decimals);
   };
 
   const steps = useMemo((): StepInfo[] => {
@@ -219,15 +209,12 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                   </span>
                   <span className="font-medium">
-                    {formatTokenAmount(
-                      order.amountReceived,
-                      order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent,
-                    )}{" "}
-                    {order.type === OrderType.ISSUE ? "Crypto40" : order.tokenSent}
+                    {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
+                    {order.tokenReceived.toUpperCase()}
                   </span>
                   <span className="text-gray-600 dark:text-gray-400">for</span>
                   <span className="font-medium">
-                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent}
+                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent.toUpperCase()}
                   </span>
                 </div>
                 <motion.div

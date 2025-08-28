@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -10,24 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum OrderStatus {
-  OPEN
-  FILLING
-  FILLED
-  CANCELLED
-  COMPLETED
-  EXPIRED
-}
-
-enum OrderType {
-  ISSUE
-  REDEEM
-}
-
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model Bank {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userAddress  String   @map("user_address")
-  holdings     Decimal  @db.Decimal(36, 18) // Using decimal for precise crypto amounts
+  holdings     Decimal  @db.Decimal(36, 18)
   tokenAddress String   @map("token_address")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -42,7 +26,7 @@ model IndexTokenData {
   decimals      Int
   oraclePrice   Decimal  @map("oracle_price") @db.Decimal(36, 18)
   oracleAddress String   @map("oracle_address")
-  date          DateTime @db.Timestamp()
+  date          DateTime @db.Timestamp(6)
   tokenAddress  String   @map("token_address")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
@@ -53,25 +37,41 @@ model IndexTokenData {
 }
 
 model Order {
-  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  status          OrderStatus
-  price           Decimal     @db.Decimal(36, 18)
-  amount          Decimal     @db.Decimal(36, 18)
-  date            DateTime    @db.Timestamp()
-  orderTo         String      @map("order_to")
-  transactionId   String      @unique @map("transaction_id")
-  type            OrderType
-  marketMaker     String      @map("market_maker")
-  fee             Decimal     @db.Decimal(36, 18)
-  amountReceived  Decimal     @map("amount_received") @db.Decimal(36, 18)
-  tokenSent       String      @map("token_sent")
-  tokenSentAddress String     @map("token_sent_address")
-  tokenSentAmount Decimal     @map("token_sent_amount") @db.Decimal(36, 18)
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  id                   String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  status               OrderStatus
+  price                Decimal     @db.Decimal(36, 18)
+  amount               Decimal     @db.Decimal(36, 18)
+  date                 DateTime    @db.Timestamp(6)
+  orderTo              String      @map("order_to")
+  transactionId        String      @unique @map("transaction_id")
+  type                 OrderType
+  marketMaker          String      @map("market_maker")
+  fee                  Decimal     @db.Decimal(36, 18)
+  tokenSent            String      @map("token_sent")
+  tokenSentAddress     String      @map("token_sent_address")
+  tokenSentAmount      Decimal     @map("token_sent_amount") @db.Decimal(36, 18)
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+  tokenReceived        String      @map("token_received")
+  tokenReceivedAddress String      @map("token_received_address")
+  tokenReceivedAmount  Decimal     @map("token_received_amount") @db.Decimal(36, 18)
 
   @@index([orderTo])
   @@index([date])
   @@index([transactionId])
   @@map("order")
+}
+
+enum OrderStatus {
+  OPEN
+  FILLING
+  FILLED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum OrderType {
+  ISSUE
+  REDEEM
 }

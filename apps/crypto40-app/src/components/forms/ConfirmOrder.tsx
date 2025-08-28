@@ -7,6 +7,13 @@ import { formatUnits } from "viem";
 import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
 import { SmartFormatter } from "../../utils/bigint";
+import { useState } from "react";
+
+enum TradeActions {
+  issue = "issue",
+  redeem = "redeem",
+  info = "info",
+}
 
 interface OrderDetails {
   indexAmount: bigint;
@@ -14,10 +21,11 @@ interface OrderDetails {
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   priceOneSetToken: number;
+  action: TradeActions;
 }
 
 interface ConfirmOrderProps {
-  onBack: (shouldClearForm?: boolean) => void;
+  onBack: (shouldClearForm?: boolean, action?: TradeActions) => void;
   orderDetails: OrderDetails;
 }
 
@@ -25,8 +33,15 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const { showOrderStatus } = useOrderStatus();
   const { address, isConnected } = useAccount();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken } = orderDetails;
+  const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken, action } = orderDetails;
+  const isIssuing = action === TradeActions.issue;
+
+  const handleBack = () => {
+    onBack(false, action);
+  };
 
   const formatNumber = (value: number, maxDecimals = 6): string => {
     const fixed = value.toFixed(maxDecimals);
@@ -56,22 +71,35 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
   const handleConfirmOrder = async () => {
     try {
+      setError(null);
+      setIsSubmitting(true);
+
       if (!isConnected || !address) {
-        throw new Error("Wallet not connected");
+        throw new Error("Please connect your wallet to continue");
       }
 
       const orderData = {
         price: formattedQuotedAmount.toString(),
         amount: formattedIndexAmount.toString(),
         orderTo: address,
-        type: "ISSUE",
+        type: isIssuing ? "ISSUE" : "REDEEM",
         marketMaker: generateRandomAddress(),
         fee: "0",
-        amountReceived: formattedIndexAmount.toString(),
-        tokenSent: SupportedTokens.usdc,
-        tokenSentAddress: TokenMetadata[SupportedTokens.usdc].address,
-        tokenSentAmount: formattedQuotedAmount.toString(),
+        // Token being sent by the user
+        tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
+        tokenSentAddress: isIssuing
+          ? TokenMetadata[SupportedTokens.usdc].address
+          : SetTokenMetadata[selectedSetToken].token,
+        tokenSentAmount: isIssuing ? formattedQuotedAmount.toString() : formattedIndexAmount.toString(),
+        // Token being received by the user
+        tokenReceived: isIssuing ? selectedSetToken : SupportedTokens.usdc,
+        tokenReceivedAddress: isIssuing
+          ? SetTokenMetadata[selectedSetToken].token
+          : TokenMetadata[SupportedTokens.usdc].address,
+        tokenReceivedAmount: isIssuing ? formattedIndexAmount.toString() : formattedQuotedAmount.toString(),
       };
+
+      console.log("Submitting order:", orderData);
 
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -81,18 +109,22 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
         body: JSON.stringify(orderData),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error("Failed to create order");
+        console.error("API Error Response:", data);
+        throw new Error(
+          data.details ? `Validation errors: ${data.details.join(", ")}` : data.error || "Failed to create order",
+        );
       }
 
-      const createdOrder = await response.json();
-      console.log("Order created:", createdOrder);
-
-      showOrderStatus(createdOrder);
+      showOrderStatus(data);
       onBack(true);
     } catch (error) {
       console.error("Error creating order:", error);
-      // TODO: Handle error
+      setError(error instanceof Error ? error.message : "An unexpected error occurred");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -100,7 +132,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     <div className="flex justify-center">
       <Card variant="elevated" className="w-full max-w-md">
         <div className="p-2">
-          <Button onClick={() => onBack(false)} variant="ghost" size="sm" className="text-gray-600 font-bold">
+          <Button onClick={handleBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
             ← Back
           </Button>
 
@@ -109,10 +141,16 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
             {/* Input Token */}
             <div className="flex-1 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
               <div className="flex flex-col items-center gap-3">
-                <img src={TokenMetadata[quotedToken].icon} alt={quotedToken} className="w-10 h-10 rounded-full" />
+                <img
+                  src={isIssuing ? TokenMetadata[quotedToken].icon : SetTokenMetadata[selectedSetToken].icon}
+                  alt={isIssuing ? quotedToken : selectedSetToken}
+                  className="w-10 h-10 rounded-full"
+                />
                 <div className="text-center">
-                  <div className="text-lg font-semibold">{formattedQuotedAmount} USDC</div>
-                  <div className="text-sm text-gray-500">~${quotedUsdValue}</div>
+                  <div className="text-lg font-semibold">
+                    {isIssuing ? formattedQuotedAmount : formattedIndexAmount} {isIssuing ? "USDC" : "CRYPTO40"}
+                  </div>
+                  <div className="text-sm text-gray-500">~${isIssuing ? quotedUsdValue : indexUsdValue}</div>
                 </div>
               </div>
             </div>
@@ -141,13 +179,15 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
             <div className="flex-1 bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
               <div className="flex flex-col items-center gap-2">
                 <img
-                  src={SetTokenMetadata[selectedSetToken].icon}
-                  alt={selectedSetToken}
+                  src={isIssuing ? SetTokenMetadata[selectedSetToken].icon : TokenMetadata[quotedToken].icon}
+                  alt={isIssuing ? selectedSetToken : quotedToken}
                   className="w-10 h-10 rounded-full"
                 />
                 <div className="text-center">
-                  <div className="text-lg font-semibold">{formattedIndexAmount} CRYPTO40</div>
-                  <div className="text-sm text-gray-500">~${indexUsdValue}</div>
+                  <div className="text-lg font-semibold">
+                    {isIssuing ? formattedIndexAmount : formattedQuotedAmount} {isIssuing ? "CRYPTO40" : "USDC"}
+                  </div>
+                  <div className="text-sm text-gray-500">~${isIssuing ? indexUsdValue : quotedUsdValue}</div>
                 </div>
               </div>
             </div>
@@ -175,18 +215,29 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
             <div className="flex justify-between items-center">
               <span className="text-gray-600 dark:text-gray-400">Expected to receive</span>
               <div className="text-right font-medium">
-                {formattedIndexAmount} {selectedSetToken.toUpperCase()}
+                {isIssuing
+                  ? `${formattedIndexAmount} ${selectedSetToken.toUpperCase()}`
+                  : `${formattedQuotedAmount} ${quotedToken.toUpperCase()}`}
               </div>
             </div>
           </div>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md text-red-700 text-sm">{error}</div>
+          )}
 
           <Button
             size="lg"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
             onClick={handleConfirmOrder}
-            disabled={!isConnected || !address}
+            disabled={!isConnected || !address || isSubmitting}
+            isLoading={isSubmitting}
           >
-            {!isConnected || !address ? "Connect Wallet to Continue" : "Confirm Order"}
+            {!isConnected || !address
+              ? "Connect Wallet to Continue"
+              : isSubmitting
+                ? `Confirming ${isIssuing ? "Issue" : "Redeem"}...`
+                : `Confirm ${isIssuing ? "Issue" : "Redeem"}`}
           </Button>
         </div>
       </Card>

@@ -6,7 +6,13 @@ import { ConfirmOrder } from "./forms/ConfirmOrder";
 import { WalletButton } from "./web3/wallet/WalletButton";
 import { SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
-type NavigationState = "issue" | "confirm";
+type NavigationState = TradeActions | "confirm";
+
+enum TradeActions {
+  issue = "issue",
+  redeem = "redeem",
+  info = "info",
+}
 
 interface OrderDetails {
   indexAmount: bigint;
@@ -14,10 +20,11 @@ interface OrderDetails {
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   priceOneSetToken: number;
+  action: TradeActions;
 }
 
 export default function HomePage() {
-  const [navigationState, setNavigationState] = useState<NavigationState>("issue");
+  const [navigationState, setNavigationState] = useState<NavigationState>(TradeActions.issue);
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [shouldClearForm, setShouldClearForm] = useState(false);
   const [shouldRefreshBalances, setShouldRefreshBalances] = useState(false);
@@ -27,8 +34,8 @@ export default function HomePage() {
     setNavigationState("confirm");
   };
 
-  const handleNavigateBack = (shouldClear: boolean = false) => {
-    setNavigationState("issue");
+  const handleNavigateBack = (shouldClear: boolean = false, action?: TradeActions) => {
+    setNavigationState(action || orderDetails?.action || TradeActions.issue);
     setShouldClearForm(shouldClear);
     setShouldRefreshBalances(shouldClear);
     if (shouldClear) {
@@ -69,6 +76,7 @@ export default function HomePage() {
                     }
                   : undefined
               }
+              initialAction={orderDetails?.action}
               shouldClearForm={shouldClearForm}
               shouldRefreshBalances={shouldRefreshBalances}
             />

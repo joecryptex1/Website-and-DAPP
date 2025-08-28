@@ -19,7 +19,8 @@ export const getTokenApprovals = (): TokenApproval[] => {
   }
 };
 
-export const isTokenApproved = (userAddress: string, tokenAddress: string): boolean => {
+export const isTokenApproved = (userAddress: string, tokenAddress: string, isDemoMode: boolean): boolean => {
+  if (isDemoMode) return true;
   const approvals = getTokenApprovals();
 
   const isApproved = approvals.some(
@@ -36,7 +37,6 @@ export const saveTokenApproval = (userAddress: string, tokenAddress: string, app
 
   const approvals = getTokenApprovals();
 
-  // Remove any existing approval for this user/token combination
   const filteredApprovals = approvals.filter(
     (approval) =>
       !(
@@ -45,7 +45,6 @@ export const saveTokenApproval = (userAddress: string, tokenAddress: string, app
       ),
   );
 
-  // Add the new approval
   filteredApprovals.push({
     userAddress,
     tokenAddress,
