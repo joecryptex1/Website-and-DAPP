@@ -405,48 +405,99 @@ export const IssueForm = ({
                   oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
                 />
 
-                {/* Token Amount Input */}
-                <TokenInput
-                  controlId="token-input"
-                  value={quotedTokenAmount}
-                  title={currentAction === TradeActions.issue ? "Issue with" : "Receive in"}
-                  inputToken={quotedToken}
-                  onFocus={() => setCurrentInputType(InputTypes.other)}
-                  onBlur={() => setCurrentInputType(InputTypes.index)}
-                  setInputToken={(token: SupportedTokens) => setQuotedToken(token)}
-                  onChange={(event: string) => handleTokenAmountChange(event)}
-                  onSetMaxAmount={handleTokenMaxAmount}
-                  isIssuing={currentAction === TradeActions.issue}
-                  inputClassName={
-                    currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
-                      ? "animate-pulse"
-                      : ""
-                  }
-                  disabled={(currentInputType === InputTypes.index && fetchingTransferData) || isCalculating}
-                />
+                {currentAction === TradeActions.issue && (
+                  <>
+                    {/* Token Amount Input */}
+                    <TokenInput
+                      controlId="token-input"
+                      value={quotedTokenAmount}
+                      title={currentAction === TradeActions.issue ? "Issue with" : "Receive in"}
+                      inputToken={quotedToken}
+                      onFocus={() => setCurrentInputType(InputTypes.other)}
+                      onBlur={() => setCurrentInputType(InputTypes.index)}
+                      setInputToken={(token: SupportedTokens) => setQuotedToken(token)}
+                      onChange={(event: string) => handleTokenAmountChange(event)}
+                      onSetMaxAmount={handleTokenMaxAmount}
+                      isIssuing={currentAction === TradeActions.issue}
+                      inputClassName={
+                        currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
+                          ? "animate-pulse"
+                          : ""
+                      }
+                      disabled={(currentInputType === InputTypes.index && fetchingTransferData) || isCalculating}
+                    />
 
-                {tokenErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{tokenErrorMsg}</div>}
+                    {tokenErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{tokenErrorMsg}</div>}
 
-                {/* Set Token Amount Input */}
-                <IndexInput
-                  controlId="settoken-input"
-                  value={inputValue}
-                  title={`${SetTokenMetadata[selectedSetToken].symbol} Amount`}
-                  priceOneSetToken={setTokenPriceData?.priceOneSetToken || 0}
-                  onFocus={() => setCurrentInputType(InputTypes.index)}
-                  onBlur={() => setCurrentInputType(InputTypes.index)}
-                  onChange={handleIndexAmountChange}
-                  onSetMaxAmount={handleIndexMaxAmount}
-                  isIssuing={currentAction === TradeActions.issue}
-                  inputClassName={
-                    currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
-                      ? "animate-pulse"
-                      : ""
-                  }
-                  disabled={(currentInputType === InputTypes.other && fetchingTransferData) || isCalculating}
-                />
+                    {/* Set Token Amount Input */}
+                    <IndexInput
+                      controlId="settoken-input"
+                      value={inputValue}
+                      title={`Expected Amount`}
+                      priceOneSetToken={setTokenPriceData?.priceOneSetToken || 0}
+                      onFocus={() => setCurrentInputType(InputTypes.index)}
+                      onBlur={() => setCurrentInputType(InputTypes.index)}
+                      onChange={handleIndexAmountChange}
+                      onSetMaxAmount={handleIndexMaxAmount}
+                      isIssuing={currentAction === TradeActions.issue}
+                      inputClassName={
+                        currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
+                          ? "animate-pulse"
+                          : ""
+                      }
+                      disabled={(currentInputType === InputTypes.other && fetchingTransferData) || isCalculating}
+                    />
 
-                {indexErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{indexErrorMsg}</div>}
+                    {indexErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{indexErrorMsg}</div>}
+                  </>
+                )}
+
+                {currentAction === TradeActions.redeem && (
+                  <>
+                    {/* Set Token Amount Input */}
+                    <IndexInput
+                      controlId="settoken-input"
+                      value={inputValue}
+                      title={"Redeem with"}
+                      priceOneSetToken={setTokenPriceData?.priceOneSetToken || 0}
+                      onFocus={() => setCurrentInputType(InputTypes.index)}
+                      onBlur={() => setCurrentInputType(InputTypes.index)}
+                      onChange={handleIndexAmountChange}
+                      onSetMaxAmount={handleIndexMaxAmount}
+                      isIssuing={currentAction === TradeActions.redeem}
+                      inputClassName={
+                        currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
+                          ? "animate-pulse"
+                          : ""
+                      }
+                      disabled={(currentInputType === InputTypes.other && fetchingTransferData) || isCalculating}
+                    />
+
+                    {indexErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{indexErrorMsg}</div>}
+
+                    {/* Token Amount Input */}
+                    <TokenInput
+                      controlId="token-input"
+                      value={quotedTokenAmount}
+                      title={`Expected Amount`}
+                      inputToken={quotedToken}
+                      onFocus={() => setCurrentInputType(InputTypes.other)}
+                      onBlur={() => setCurrentInputType(InputTypes.index)}
+                      setInputToken={(token: SupportedTokens) => setQuotedToken(token)}
+                      onChange={(event: string) => handleTokenAmountChange(event)}
+                      onSetMaxAmount={handleTokenMaxAmount}
+                      isIssuing={currentAction === TradeActions.redeem}
+                      inputClassName={
+                        currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
+                          ? "animate-pulse"
+                          : ""
+                      }
+                      disabled={(currentInputType === InputTypes.index && fetchingTransferData) || isCalculating}
+                    />
+
+                    {tokenErrorMsg && <div className={TYPOGRAPHY_STYLES.statusError}>{tokenErrorMsg}</div>}
+                  </>
+                )}
 
                 {/* Action Button */}
                 <TxButton

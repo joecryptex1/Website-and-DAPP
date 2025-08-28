@@ -114,7 +114,7 @@ export const TokenInput = ({
                   )}
                   {tokensBalances && tokensBalances[inputToken] && (
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {formatBalance(tokensBalances[inputToken].balance)}
+                      {formatBalance(tokensBalances[inputToken].balance)} {tokenMetadata.symbol}
                     </span>
                   )}
                 </div>
