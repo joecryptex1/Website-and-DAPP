@@ -72,7 +72,7 @@ export const IndexInput = ({
 
     return (
       <span suppressHydrationWarning className="text-xs text-gray-500 dark:text-gray-400">
-        Balance: {formattedBalance}
+        {formattedBalance} CRYPTO40
       </span>
     );
   };
@@ -112,7 +112,7 @@ export const IndexInput = ({
               <div className="h-full w-full border border-l-0 border-gray-300 dark:border-gray-600 rounded-r-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
                 <div className="flex flex-col items-end gap-2 py-3 px-6">
                   <div className="flex items-center gap-2">
-                    <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-10 h-10" />
+                    <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-5 h-5" />
                   </div>
                   <div className="flex items-center gap-2 text-right">
                     {!isIssuing && currentBalance > BigInt(0) && (
