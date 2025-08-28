@@ -37,15 +37,9 @@ cd apps/crypto40-app && pnpm extract-abi
 
 ## Environment Setup
 
-Create `apps/crypto40-app/.env.local`:
+Create `apps/crypto40-app/.env`:
 
-```bash
-NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=your_project_id
-NEXT_PUBLIC_CRYPTO40_ADDRESS=0x...
-NEXT_PUBLIC_SETTLER_ADDRESS=0x...
-NEXT_PUBLIC_CHAIN_NAME=arbitrum-sepolia
-NEXT_PUBLIC_CHAIN_ID=421614
-```
+See DEPLOYMENT_GUIDE.md for env var creations
 
 ## Usage
 
