@@ -136,7 +136,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
       }
 
       // Updating user's balance (For demo only)
-      if (newStatus === "COMPLETED" && order.type === OrderType.ISSUE) {
+      if (newStatus === "COMPLETED") {
         const bankResponse = await fetch("/api/bank", {
           method: "PATCH",
           headers: {
@@ -145,6 +145,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
           body: JSON.stringify({
             userAddress: order.orderTo,
             amountToAdd: order.tokenReceivedAmount.toString(),
+            tokenReceived: order.tokenReceived,
             tokenSentAmount: order.tokenSentAmount.toString(),
             tokenSent: order.tokenSent,
           }),

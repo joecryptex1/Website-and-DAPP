@@ -35,12 +35,14 @@ export default function HomePage() {
   };
 
   const handleNavigateBack = (shouldClear: boolean = false, action?: TradeActions) => {
-    setNavigationState(action || orderDetails?.action || TradeActions.issue);
-    setShouldClearForm(shouldClear);
-    setShouldRefreshBalances(shouldClear);
     if (shouldClear) {
       setOrderDetails(null);
+      setNavigationState(action || TradeActions.issue);
+    } else {
+      setNavigationState(action || orderDetails?.action || TradeActions.issue);
     }
+    setShouldClearForm(shouldClear);
+    setShouldRefreshBalances(shouldClear);
   };
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function HomePage() {
           <div className="flex justify-end mb-8">
             <WalletButton compact={true} showChainSwitcher={true} variant="primary" size="md" />
           </div>
-          {navigationState === "issue" ? (
+          {navigationState === "issue" || navigationState === "redeem" ? (
             <IssueForm
               onNavigateToConfirm={handleNavigateToConfirm}
               initialValues={
@@ -76,11 +78,11 @@ export default function HomePage() {
                     }
                   : undefined
               }
-              initialAction={orderDetails?.action}
+              initialAction={orderDetails?.action || navigationState}
               shouldClearForm={shouldClearForm}
               shouldRefreshBalances={shouldRefreshBalances}
             />
-          ) : orderDetails ? (
+          ) : navigationState === "confirm" && orderDetails ? (
             <ConfirmOrder onBack={handleNavigateBack} orderDetails={orderDetails} />
           ) : null}
         </div>

@@ -119,7 +119,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
       }
 
       showOrderStatus(data);
-      onBack(true);
+      onBack(true, action);
     } catch (error) {
       console.error("Error creating order:", error);
       setError(error instanceof Error ? error.message : "An unexpected error occurred");
