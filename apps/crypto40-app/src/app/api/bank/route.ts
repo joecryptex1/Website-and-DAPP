@@ -116,7 +116,6 @@ export async function PATCH(request: Request) {
     }
 
     const lowerUserAddress = userAddress.toLowerCase();
-
     const crypto40TokenAddress = SetTokenMetadata.crypto40.token.toLowerCase();
 
     //Adding the tokens the user is receiving
@@ -153,49 +152,42 @@ export async function PATCH(request: Request) {
 
     // Subtract the sent tokens
     if (tokenSentAmount && tokenSent) {
-      let sentTokenAddress: string;
-
-      if (tokenSent.toLowerCase() === "usdc") {
-        sentTokenAddress = TokenMetadata.usdc.address.toLowerCase();
-      } else {
-        console.warn(`Unknown token type: ${tokenSent}`);
-        return NextResponse.json({ success: true, message: "Received tokens updated, but sent token not recognized" });
-      }
-
+      const lowerTokenSentAddress = tokenSent.toLowerCase();
       const existingSentTokenRecord = await prisma.bank.findFirst({
         where: {
           userAddress: lowerUserAddress,
-          tokenAddress: sentTokenAddress,
+          tokenAddress: lowerTokenSentAddress,
         },
       });
 
-      if (existingSentTokenRecord) {
-        const currentSentHoldings = BigInt(existingSentTokenRecord.holdings.toString());
-        const amountToSubtractBigInt = BigInt(tokenSentAmount);
-
-        if (currentSentHoldings >= amountToSubtractBigInt) {
-          const newSentHoldings = currentSentHoldings - amountToSubtractBigInt;
-
-          await prisma.bank.update({
-            where: {
-              id: existingSentTokenRecord.id,
-            },
-            data: {
-              holdings: newSentHoldings.toString(),
-              updatedAt: new Date(),
-            },
-          });
-        } else {
-          console.warn(`Insufficient ${tokenSent} balance for user ${userAddress}`);
-        }
+      if (!existingSentTokenRecord) {
+        await prisma.bank.create({
+          data: {
+            userAddress: lowerUserAddress,
+            tokenAddress: lowerTokenSentAddress,
+            holdings: "0",
+          },
+        });
       } else {
-        console.warn(`No ${tokenSent} record found for user ${userAddress}`);
+        const currentHoldings = BigInt(existingSentTokenRecord.holdings.toString());
+        const tokenSentAmountBigInt = BigInt(tokenSentAmount);
+        const newHoldings = currentHoldings - tokenSentAmountBigInt;
+
+        await prisma.bank.update({
+          where: {
+            id: existingSentTokenRecord.id,
+          },
+          data: {
+            holdings: newHoldings.toString(),
+            updatedAt: new Date(),
+          },
+        });
       }
     }
 
-    return NextResponse.json({ success: true, message: "Bank holdings updated successfully" });
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error updating bank holdings:", error);
-    return NextResponse.json({ error: "Failed to update bank holdings" }, { status: 500 });
+    console.error("Error updating bank record:", error);
+    return NextResponse.json({ error: "Failed to update bank record" }, { status: 500 });
   }
 }

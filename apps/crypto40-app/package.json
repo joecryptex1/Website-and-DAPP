@@ -10,7 +10,8 @@
     "extract-abi": "tsx scripts/extract-abi.ts",
     "postinstall": "prisma generate",
     "migrate:deploy": "prisma migrate deploy",
-    "postbuild:contracts": "pnpm extract-abi"
+    "postbuild:contracts": "pnpm extract-abi",
+    "add-usdc": "tsx scripts/add-usdc-holdings.ts"
   },
   "dependencies": {
     "@cryptex/ui": "workspace:*",
