@@ -69,11 +69,27 @@ export class SmartFormatter {
     return formatUnits(balance, decimals);
   }
 
-  static parseAmount(value: string, decimals: number, isDemoMode: boolean = false): bigint {
-    if (isDemoMode) {
-      return DemoMath.fromFloatString(value);
+  static parseAmount(amount: string, decimals: number, isDemoMode: boolean): bigint {
+    try {
+      if (isDemoMode) {
+        // In demo mode, preserve decimals by multiplying by a power of 10
+        const parsed = parseFloat(amount);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const [whole = "", fraction = ""] = amount.split(".");
+        const scale = fraction.length;
+        const scaledValue = parsed * Math.pow(10, scale);
+        return BigInt(Math.round(scaledValue));
+      }
+
+      // Regular mode - handle decimals
+      const [whole = "0", fraction = "0"] = amount.split(".");
+      const paddedFraction = fraction.padEnd(decimals, "0");
+      const fullNumber = whole + paddedFraction;
+      return BigInt(fullNumber);
+    } catch (error) {
+      console.error("Error parsing amount:", error);
+      return BigInt(0);
     }
-    return parseUnits(value, decimals);
   }
 
   static formatForDisplay(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
