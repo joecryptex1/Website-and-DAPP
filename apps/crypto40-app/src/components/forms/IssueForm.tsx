@@ -188,12 +188,10 @@ export const IssueForm = ({
   // Debounced calculation function
   const debouncedCalculate = useCallback(
     (value: string, isIndex: boolean, immediate = false) => {
-      // Clear any pending calculation
       if (calculationTimeoutRef.current) {
         clearTimeout(calculationTimeoutRef.current);
       }
 
-      // If no value or no price data, reset the other input
       if (!value || !setTokenPriceData) {
         if (isIndex) {
           setQuotedTokenAmount("");
@@ -209,6 +207,7 @@ export const IssueForm = ({
         setIsCalculating(true);
         try {
           if (isIndex) {
+            // When index changes, update token amount
             const indexAmount = parseFloat(value);
             const totalUSD = indexAmount * setTokenPriceData.priceOneSetToken;
             const newTokenAmount = formatNumber(totalUSD);
@@ -218,6 +217,7 @@ export const IssueForm = ({
               SmartFormatter.parseAmount(newTokenAmount, TokenMetadata[quotedToken].decimals, isDemoMode),
             );
           } else {
+            // When token changes, update index amount
             const tokenAmount = parseFloat(value);
             const indexAmount = tokenAmount / setTokenPriceData.priceOneSetToken;
             const indexAmountString = formatNumber(indexAmount);
@@ -227,32 +227,33 @@ export const IssueForm = ({
               SmartFormatter.parseAmount(indexAmountString, SetTokenMetadata[selectedSetToken].decimals, isDemoMode),
             );
           }
+        } catch (error) {
+          console.error("Error during calculation:", error);
         } finally {
           setIsCalculating(false);
         }
       };
 
-      // Either run immediately or set a timeout
       if (immediate) {
         calculate();
       } else {
-        calculationTimeoutRef.current = setTimeout(calculate, 500); // 500ms debounce
+        calculationTimeoutRef.current = setTimeout(calculate, 500);
       }
     },
-    [setTokenPriceData, quotedToken, TokenMetadata],
+    [setTokenPriceData, quotedToken, TokenMetadata, selectedSetToken, isDemoMode],
   );
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Update the useEffect to use the debounced calculation
+  // Remove the useEffect that was causing the circular updates
   useEffect(() => {
-    if (setTokenPriceData && indexAmountBI > BigInt(0)) {
+    if (setTokenPriceData && currentInputType === InputTypes.index && indexAmountBI > BigInt(0)) {
       const indexAmountString = isDemoMode ? indexAmountBI.toString() : Big18Math.toFloatString(indexAmountBI);
       debouncedCalculate(indexAmountString, true, true);
     }
-  }, [quotedToken, setTokenPriceData, indexAmountBI, selectedSetToken, debouncedCalculate, isDemoMode]);
+  }, [quotedToken, selectedSetToken]); // Only recalculate when tokens change
 
   if (!mounted) {
     return (
@@ -264,6 +265,7 @@ export const IssueForm = ({
   }
 
   const handleIndexAmountChange = (event: string) => {
+    setCurrentInputType(InputTypes.index);
     setInputValue(event);
 
     if (event === "") {
@@ -298,10 +300,9 @@ export const IssueForm = ({
   };
 
   const handleTokenAmountChange = (event: string) => {
-    // Always update the display value for better UX during typing
+    setCurrentInputType(InputTypes.other);
     setQuotedTokenAmount(event);
 
-    // Handle empty input
     if (event === "") {
       setQuotedTokenAmountBI(BigInt(0));
       setInputValue("");
