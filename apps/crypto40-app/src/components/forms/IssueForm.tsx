@@ -50,6 +50,7 @@ interface IssueFormProps {
     priceOneSetToken: number;
     action: TradeActions;
   }) => void;
+  onNavigateBack?: () => void;
   initialValues?: {
     indexAmount: bigint;
     quotedTokenAmount: bigint;
@@ -62,6 +63,7 @@ interface IssueFormProps {
 
 export const IssueForm = ({
   onNavigateToConfirm,
+  onNavigateBack,
   initialValues,
   initialAction,
   shouldClearForm,
@@ -389,22 +391,41 @@ export const IssueForm = ({
         }}
       >
         {/* Header with Tabs */}
-        <div className="flex justify-between border-b border-gray-200 dark:border-gray-700">
-          {Object.keys(TradeActions).map((key) => {
-            const action = TradeActions[key as keyof typeof TradeActions];
-            return (
-              <button
-                key={action}
-                type="button"
-                onClick={() => setCurrentAction(action)}
-                className={`flex-1 py-3 ${TYPOGRAPHY_STYLES.tab} ${
-                  currentAction === action ? TYPOGRAPHY_STYLES.tabActive : TYPOGRAPHY_STYLES.tabInactive
-                }`}
+        <div className="flex border-b border-gray-200 dark:border-gray-700">
+          {onNavigateBack && (
+            <button
+              type="button"
+              onClick={onNavigateBack}
+              className="flex items-center px-3 py-3 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg"
               >
-                {capitalize(action)}
-              </button>
-            );
-          })}
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
+          )}
+          <div className="flex flex-1 justify-between">
+            {Object.keys(TradeActions).map((key) => {
+              const action = TradeActions[key as keyof typeof TradeActions];
+              return (
+                <button
+                  key={action}
+                  type="button"
+                  onClick={() => setCurrentAction(action)}
+                  className={`flex-1 py-3 ${TYPOGRAPHY_STYLES.tab} ${
+                    currentAction === action ? TYPOGRAPHY_STYLES.tabActive : TYPOGRAPHY_STYLES.tabInactive
+                  }`}
+                >
+                  {capitalize(action)}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {currentAction !== TradeActions.info ? (

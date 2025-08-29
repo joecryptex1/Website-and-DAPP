@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import { IssueForm } from "./forms/IssueForm";
 import { ConfirmOrder } from "./forms/ConfirmOrder";
 import { SupportedTokens, SupportedSetTokens } from "../constants/tokens";
+import Dashboard from "./Dashboard";
 import { NavigationBar } from "./NavigationBar";
 
-type NavigationState = TradeActions | "confirm";
+type NavigationState = TradeActions | "confirm" | "dashboard";
 
-enum TradeActions {
+export enum TradeActions {
   issue = "issue",
   redeem = "redeem",
   info = "info",
@@ -24,7 +25,7 @@ interface OrderDetails {
 }
 
 export default function HomePage() {
-  const [navigationState, setNavigationState] = useState<NavigationState>(TradeActions.issue);
+  const [navigationState, setNavigationState] = useState<NavigationState>("dashboard");
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [shouldClearForm, setShouldClearForm] = useState(false);
   const [shouldRefreshBalances, setShouldRefreshBalances] = useState(false);
@@ -37,12 +38,31 @@ export default function HomePage() {
   const handleNavigateBack = (shouldClear: boolean = false, action?: TradeActions) => {
     if (shouldClear) {
       setOrderDetails(null);
-      setNavigationState(action || TradeActions.issue);
+      setNavigationState(action || "dashboard");
     } else {
-      setNavigationState(action || orderDetails?.action || TradeActions.issue);
+      setNavigationState(action || orderDetails?.action || "dashboard");
     }
     setShouldClearForm(shouldClear);
     setShouldRefreshBalances(shouldClear);
+  };
+
+  const handleNavigateToHome = () => {
+    setNavigationState("dashboard");
+  };
+
+  const handleNavigateToIssue = () => {
+    setNavigationState(TradeActions.issue);
+  };
+
+  const handleNavigateToRedeem = () => {
+    setNavigationState(TradeActions.redeem);
+  };
+
+  const getActiveTab = (): "home" | "issue" | "redeem" => {
+    if (navigationState === "dashboard") return "home";
+    if (navigationState === TradeActions.issue) return "issue";
+    if (navigationState === TradeActions.redeem) return "redeem";
+    return "home"; // fallback for confirm state
   };
 
   useEffect(() => {
@@ -61,12 +81,20 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-      <NavigationBar />
+      <NavigationBar
+        onHomeClick={handleNavigateToHome}
+        onIssueClick={handleNavigateToIssue}
+        onRedeemClick={handleNavigateToRedeem}
+        activeTab={getActiveTab()}
+      />
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto">
-          {navigationState === "issue" || navigationState === "redeem" ? (
+          {navigationState === "dashboard" ? (
+            <Dashboard onNavigateToIssue={handleNavigateToIssue} />
+          ) : navigationState === TradeActions.issue || navigationState === TradeActions.redeem ? (
             <IssueForm
               onNavigateToConfirm={handleNavigateToConfirm}
+              onNavigateBack={() => setNavigationState("dashboard")}
               initialValues={
                 orderDetails
                   ? {
