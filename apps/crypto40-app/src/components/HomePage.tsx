@@ -5,10 +5,11 @@ import { IssueForm } from "./forms/IssueForm";
 import { ConfirmOrder } from "./forms/ConfirmOrder";
 import { WalletButton } from "./web3/wallet/WalletButton";
 import { SupportedTokens, SupportedSetTokens } from "../constants/tokens";
+import Dashboard from "./Dashboard";
 
-type NavigationState = TradeActions | "confirm";
+type NavigationState = TradeActions | "confirm" | "dashboard";
 
-enum TradeActions {
+export enum TradeActions {
   issue = "issue",
   redeem = "redeem",
   info = "info",
@@ -24,7 +25,7 @@ interface OrderDetails {
 }
 
 export default function HomePage() {
-  const [navigationState, setNavigationState] = useState<NavigationState>(TradeActions.issue);
+  const [navigationState, setNavigationState] = useState<NavigationState>("dashboard");
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [shouldClearForm, setShouldClearForm] = useState(false);
   const [shouldRefreshBalances, setShouldRefreshBalances] = useState(false);
@@ -37,12 +38,16 @@ export default function HomePage() {
   const handleNavigateBack = (shouldClear: boolean = false, action?: TradeActions) => {
     if (shouldClear) {
       setOrderDetails(null);
-      setNavigationState(action || TradeActions.issue);
+      setNavigationState(action || "dashboard");
     } else {
-      setNavigationState(action || orderDetails?.action || TradeActions.issue);
+      setNavigationState(action || orderDetails?.action || "dashboard");
     }
     setShouldClearForm(shouldClear);
     setShouldRefreshBalances(shouldClear);
+  };
+
+  const handleNavigateToIssue = () => {
+    setNavigationState(TradeActions.issue);
   };
 
   useEffect(() => {
@@ -66,9 +71,12 @@ export default function HomePage() {
           <div className="flex justify-end mb-8">
             <WalletButton compact={true} showChainSwitcher={true} variant="primary" size="md" />
           </div>
-          {navigationState === "issue" || navigationState === "redeem" ? (
+          {navigationState === "dashboard" ? (
+            <Dashboard onNavigateToIssue={handleNavigateToIssue} />
+          ) : navigationState === "issue" || navigationState === "redeem" ? (
             <IssueForm
               onNavigateToConfirm={handleNavigateToConfirm}
+              onNavigateBack={() => setNavigationState("dashboard")}
               initialValues={
                 orderDetails
                   ? {
