@@ -13,6 +13,10 @@
     --foreground-rgb: 255, 255, 255;
     --background-start-rgb: 0, 0, 0;
     --background-end-rgb: 0, 0, 0;
+    --color-purple-light: oklch(0.74 0.1394 299.78);
+    --color-purple-vibrant: oklch(0.5 0.1829 292.42);
+    --color-purple-rich: oklch(0.57 0.1812 294.13);
+    --color-purple-deep: oklch(0.44 0.1466 291.37);
   }
 }
 

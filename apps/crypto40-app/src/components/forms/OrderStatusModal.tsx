@@ -241,7 +241,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                   {index < steps.length - 1 && (
                     <motion.div
                       className={`absolute left-[15px] top-[30px] w-0.5 h-full -ml-px
-                        ${step.status === "completed" ? "bg-blue-500" : "bg-gray-300 dark:bg-gray-700"}`}
+                        ${step.status === "completed" ? "bg-purple-deep" : "bg-gray-300 dark:bg-gray-700"}`}
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
                       transition={{ duration: 0.4, delay: 0.5 + index * 0.1 }}
@@ -253,7 +253,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                       className={`flex h-8 w-8 items-center justify-center rounded-full
                         ${
                           step.status === "completed"
-                            ? "bg-blue-500"
+                            ? "bg-purple-deep"
                             : step.status === "current"
                               ? "bg-transparent"
                               : "bg-gray-200 dark:bg-gray-800"
@@ -269,7 +269,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     >
                       {step.status === "completed" ? (
                         <motion.svg
-                          className="h-5 w-5 text-white"
+                          className="h-5 w-5 text-white bg-purple-deep"
                           viewBox="0 0 20 20"
                           fill="currentColor"
                           initial={{ pathLength: 0, opacity: 0 }}

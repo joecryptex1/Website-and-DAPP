@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Crypto40 App",
-  description: "A Next.js application for Crypto40",
+  description: "Crypto40 Application",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

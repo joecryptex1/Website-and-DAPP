@@ -67,7 +67,7 @@ export const TxButton = ({
         onClick={handleApprove}
         disabled={disabled || writingTx || !userAddress}
         isLoading={writingTx}
-        className="w-full"
+        className="w-full bg-purple-deep hover:bg-purple-vibrant"
         size="lg"
       >
         {writingTx
@@ -82,7 +82,7 @@ export const TxButton = ({
       onClick={handleTransaction}
       disabled={disabled || writingTx}
       isLoading={writingTx}
-      className="w-full"
+      className="w-full bg-purple-deep hover:bg-purple-vibrant"
       size="lg"
     >
       {isIssuing ? "Issue" : "Redeem"}

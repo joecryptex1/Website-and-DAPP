@@ -228,7 +228,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
           <Button
             size="lg"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 text-lg font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
+            className="w-full bg-purple-deep hover:bg-purple-vibrant text-white py-4 text-lg font-medium disabled:bg-gray-400 disabled:cursor-not-allowed"
             onClick={handleConfirmOrder}
             disabled={!isConnected || !address || isSubmitting}
             isLoading={isSubmitting}

@@ -86,7 +86,7 @@ export const TokenInput = ({
                 <button
                   type="button"
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="flex items-center justify-between w-full px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex items-center justify-between w-full px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-deep"
                 >
                   <div className="flex items-center gap-2">
                     <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-6 h-6" />

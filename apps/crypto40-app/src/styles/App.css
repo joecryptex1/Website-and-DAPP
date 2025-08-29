@@ -68,7 +68,7 @@
 }
 
 .connector-btn {
-  background: linear-gradient(135deg, #646cff, #535bf2);
+  background: var(--color-purple-deep);
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;
@@ -96,7 +96,7 @@
   align-items: center;
   gap: 1rem;
   padding: 1.5rem;
-  background-color: rgba(0, 255, 0, 0.1);
+  background-color: rgba(var(--color-purple-vibrant), 0.1);
   border: 1px solid rgba(0, 255, 0, 0.3);
   border-radius: 8px;
 }
@@ -120,7 +120,7 @@
 }
 
 .disconnect-btn {
-  background: #ef4444;
+  background: var(--color-purple-deep);
   color: white;
   border: none;
   padding: 0.5rem 1rem;
