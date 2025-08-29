@@ -69,9 +69,6 @@ export default function HomePage() {
       <NavigationBar />
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-4xl mx-auto">
-          <div className="flex justify-end mb-8">
-            <WalletButton compact={true} showChainSwitcher={true} variant="primary" size="md" />
-          </div>
           {navigationState === "dashboard" ? (
             <Dashboard onNavigateToIssue={handleNavigateToIssue} />
           ) : navigationState === "issue" || navigationState === "redeem" ? (

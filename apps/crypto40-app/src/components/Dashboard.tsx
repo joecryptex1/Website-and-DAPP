@@ -1,17 +1,54 @@
 "use client";
 
+import { useMemo } from "react";
+import { useAccount } from "wagmi";
+import TokenCard from "./TokenCard";
+import { useTokenHoldings } from "../hooks/useTokenHoldings";
+import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
+
 interface DashboardProps {
   onNavigateToIssue: () => void;
 }
 
+const DASHBOARD_TOKENS = [
+  {
+    type: "setToken" as const,
+    key: SupportedSetTokens.crypto40,
+    ...SetTokenMetadata[SupportedSetTokens.crypto40],
+    address: SetTokenMetadata[SupportedSetTokens.crypto40].token,
+  },
+  {
+    type: "token" as const,
+    key: SupportedTokens.usdc,
+    ...TokenMetadata[SupportedTokens.usdc],
+  },
+];
+
 export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
+  const { address, isConnected } = useAccount();
+  const { holdings, isLoading, error, refreshHoldings } = useTokenHoldings();
+
+  const tokenHoldings = useMemo(() => {
+    return DASHBOARD_TOKENS.map((token) => {
+      const holding = holdings.find((h) => h.tokenAddress.toLowerCase() === token.address.toLowerCase());
+
+      return {
+        ...token,
+        balance: holding?.balance || "0",
+      };
+    });
+  }, [holdings]);
+
+  const hasAnyHoldings = useMemo(() => {
+    return tokenHoldings.some((token) => token.balance !== "0");
+  }, [tokenHoldings]);
+
+  console.log("Dashboard of: ", address);
   return (
     <div className="space-y-8">
-      {/* Header Section */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Portfolio Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">Monitor your token holdings and transaction history</p>
         </div>
         <button
           onClick={onNavigateToIssue}
@@ -30,54 +67,83 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
         </button>
       </div>
 
-      {/* Token Holdings Section */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Token Holdings</h2>
-          <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">Refresh</button>
-        </div>
-
-        {/* Holdings Grid - Placeholder for now */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Placeholder cards */}
-          {[1, 2, 3].map((index) => (
-            <div
-              key={index}
-              className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full animate-pulse"></div>
-                <span className="text-xs text-gray-500 dark:text-gray-400">Balance</span>
-              </div>
-              <div className="space-y-1">
-                <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded animate-pulse"></div>
-                <div className="h-3 bg-gray-300 dark:bg-gray-600 rounded w-2/3 animate-pulse"></div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Empty state for when no holdings */}
-        <div className="hidden text-center py-12">
-          <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
-              />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No tokens found</h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">Start by issuing your first Crypto40 tokens</p>
           <button
-            onClick={onNavigateToIssue}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+            onClick={refreshHoldings}
+            disabled={isLoading}
+            className="text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Issue Tokens
+            {isLoading ? "Loading..." : "Refresh"}
           </button>
         </div>
+
+        {error && (
+          <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <p className="text-red-600 dark:text-red-400 text-sm">Error loading holdings: {error}</p>
+          </div>
+        )}
+
+        {!isConnected && (
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
+              <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Connect your wallet</h3>
+            <p className="text-gray-600 dark:text-gray-400">Connect your wallet to view your token holdings</p>
+          </div>
+        )}
+
+        {isConnected && (
+          <>
+            {/* Holdings */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {isLoading ? (
+                // Loading state
+                <TokenCard key="load-1" icon="" name="" symbol="" balance="0" decimals={18} isLoading={true} />
+              ) : (
+                tokenHoldings.map((token) => (
+                  <TokenCard
+                    key={token.address}
+                    icon={token.icon}
+                    name={token.name}
+                    symbol={token.symbol}
+                    balance={token.balance}
+                    decimals={token.decimals}
+                    isLoading={false}
+                  />
+                ))
+              )}
+            </div>
+
+            {/* Empty state for when no holdings */}
+            {!isLoading && !hasAnyHoldings && (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
+                  <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"
+                    />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No tokens found</h3>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">Start by issuing your first Crypto40 tokens</p>
+                <button
+                  onClick={onNavigateToIssue}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                >
+                  Issue Tokens
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {/* Orders History Section */}
