@@ -31,13 +31,13 @@ const getChainIcon = (chainId: number) => {
 const getChainColor = (chainId: number) => {
   switch (chainId) {
     case 1: // Ethereum Mainnet
-      return "bg-blue-500";
+      return "bg-purple-deep";
     case 42161: // Arbitrum One
-      return "bg-blue-600";
+      return "bg-purple-deep";
     case 421614: // Arbitrum Sepolia
-      return "bg-blue-400";
+      return "bg-purple-deep";
     case 137: // Polygon
-      return "bg-purple-500";
+      return "bg-purple-deep";
     case 31337: // Anvil/Local
       return "bg-gray-500";
     default:
@@ -93,7 +93,7 @@ export const ChainSwitcher = ({ isOpen, onClose, currentChainId }: ChainSwitcher
                 disabled={isPending || isSwitching}
                 className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all ${
                   isCurrentChain
-                    ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300"
+                    ? "border-purple-deep bg-purple-50 dark:bg-purple-900/20 text-purple-deep dark:text-purple-300"
                     : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800"
                 } ${
                   (isPending || isSwitching) && !isCurrentChain ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
@@ -113,14 +113,14 @@ export const ChainSwitcher = ({ isOpen, onClose, currentChainId }: ChainSwitcher
 
                 <div className="flex items-center">
                   {isCurrentChain && (
-                    <div className="flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
+                    <div className="flex items-center gap-1 text-sm text-purple-deep dark:text-purple-vibrant">
                       <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                       <span>Connected</span>
                     </div>
                   )}
                   {isSwitching && (
                     <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-purple-deep"></div>
                       <span>Switching...</span>
                     </div>
                   )}

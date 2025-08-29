@@ -11,7 +11,7 @@ const WalletProviders = dynamic(() => import("./WalletProviders").then((mod) => 
   ssr: false,
   loading: () => (
     <div className="flex justify-center items-center min-h-screen">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-deep"></div>
       <span className="ml-3 text-gray-600 dark:text-gray-400">Loading wallet...</span>
     </div>
   ),
@@ -38,7 +38,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   if (!mounted) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-deep"></div>
         <span className="ml-3 text-gray-600 dark:text-gray-400">Loading...</span>
       </div>
     );

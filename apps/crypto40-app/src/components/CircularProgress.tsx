@@ -31,14 +31,14 @@ export const CircularProgress = ({ progress }: CircularProgressProps) => {
           fill="none"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          className="text-blue-500"
+          className="text-purple-deep"
         />
         <circle
           cx="16"
           cy="16"
           r={innerRadius}
           fill="currentColor"
-          className={`text-blue-600 ${isComplete ? "transition-all duration-500 ease-out" : ""}`}
+          className={`text-purple-deep ${isComplete ? "transition-all duration-500 ease-out" : ""}`}
         />
       </svg>
     </div>

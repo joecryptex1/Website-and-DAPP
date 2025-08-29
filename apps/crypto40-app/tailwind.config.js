@@ -12,6 +12,14 @@ module.exports = {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
         "gradient-conic": "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
       },
+      colors: {
+        purple: {
+          light: "oklch(0.74 0.1394 299.78)",
+          vibrant: "oklch(0.5 0.1829 292.42)",
+          rich: "oklch(0.57 0.1812 294.13)",
+          deep: "oklch(0.44 0.1466 291.37)",
+        },
+      },
     },
   },
   plugins: [],

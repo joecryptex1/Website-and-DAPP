@@ -276,7 +276,7 @@ export const IssueForm = ({
   if (!mounted) {
     return (
       <div className="flex justify-center items-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-deep"></div>
         <span className={`ml-3 ${TYPOGRAPHY_STYLES.loading}`}>Loading...</span>
       </div>
     );
@@ -568,7 +568,7 @@ export const IssueForm = ({
               </>
             ) : (
               <div className="flex justify-center items-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-deep"></div>
                 <span className={`ml-3 ${TYPOGRAPHY_STYLES.loading}`}>Loading...</span>
               </div>
             )}
