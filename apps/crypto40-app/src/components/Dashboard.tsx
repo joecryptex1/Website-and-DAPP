@@ -1,14 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import TokenCard from "./TokenCard";
+import OrderRow from "./OrderRow";
+import PortfolioSummaryCard from "./PortfolioSummaryCard";
 import { useTokenHoldings } from "../hooks/useTokenHoldings";
+import { useUserOrders, UserOrder } from "../hooks/useUserOrders";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 interface DashboardProps {
   onNavigateToIssue: () => void;
 }
+
+type OrderFilter = "all" | "issue" | "redeem";
 
 const DASHBOARD_TOKENS = [
   {
@@ -27,6 +32,8 @@ const DASHBOARD_TOKENS = [
 export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   const { address, isConnected } = useAccount();
   const { holdings, isLoading, error, refreshHoldings } = useTokenHoldings();
+  const { orders, isLoading: ordersLoading, error: ordersError, refreshOrders } = useUserOrders();
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
 
   const tokenHoldings = useMemo(() => {
     return DASHBOARD_TOKENS.map((token) => {
@@ -42,6 +49,17 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   const hasAnyHoldings = useMemo(() => {
     return tokenHoldings.some((token) => token.balance !== "0");
   }, [tokenHoldings]);
+
+  const filteredOrders = useMemo(() => {
+    if (orderFilter === "all") {
+      return orders;
+    }
+    return orders.filter((order) => order.type.toLowerCase() === orderFilter);
+  }, [orders, orderFilter]);
+
+  const handleFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    setOrderFilter(event.target.value as OrderFilter);
+  };
 
   console.log("Dashboard of: ", address);
   return (
@@ -66,6 +84,9 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
           New Order
         </button>
       </div>
+
+      {/* Portfolio Summary Card */}
+      {isConnected && <PortfolioSummaryCard />}
 
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
         <div className="flex items-center justify-between mb-6">
@@ -149,78 +170,151 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
       {/* Orders History Section */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Recent Orders</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+            Recent Orders
+            {orderFilter !== "all" && (
+              <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+                ({orderFilter === "issue" ? "Issue" : "Redeem"} only)
+              </span>
+            )}
+          </h2>
           <div className="flex items-center gap-3">
-            <select className="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1 text-sm">
+            <select
+              value={orderFilter}
+              onChange={handleFilterChange}
+              className="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1 text-sm text-gray-900 dark:text-white"
+            >
               <option value="all">All Orders</option>
               <option value="issue">Issue</option>
               <option value="redeem">Redeem</option>
             </select>
-            <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View All</button>
+            <button
+              onClick={refreshOrders}
+              disabled={ordersLoading}
+              className="text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {ordersLoading ? "Loading..." : "Refresh"}
+            </button>
           </div>
         </div>
+
+        {/* Error state for orders */}
+        {ordersError && (
+          <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <p className="text-red-600 dark:text-red-400 text-sm">Error loading orders: {ordersError}</p>
+          </div>
+        )}
 
         {/* Orders Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-700">
-                <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Type</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Amount</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Token</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status</th>
-                <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Placeholder rows */}
-              {[1, 2, 3, 4, 5].map((index) => (
-                <tr
-                  key={index}
-                  className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  <td className="py-4 px-4">
-                    <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-16 animate-pulse"></div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-20 animate-pulse"></div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-24 animate-pulse"></div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="h-6 bg-gray-300 dark:bg-gray-600 rounded w-16 animate-pulse"></div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-20 animate-pulse"></div>
-                  </td>
+        {isConnected ? (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200 dark:border-gray-700">
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Type</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Amount</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Token</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Status</th>
+                  <th className="text-left py-3 px-4 font-medium text-gray-700 dark:text-gray-300">Date</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Empty state for orders */}
-        <div className="hidden text-center py-12">
-          <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
+              </thead>
+              <tbody>
+                {ordersLoading ? (
+                  // Loading state - show skeleton rows
+                  Array.from({ length: 3 }).map((_, index) => {
+                    const loadingOrderPlaceholder: UserOrder = {
+                      id: `loading-${index}`,
+                      status: "",
+                      price: "0",
+                      amount: "0",
+                      date: "",
+                      orderTo: "",
+                      transactionId: "",
+                      type: "",
+                      marketMaker: "",
+                      fee: "0",
+                      tokenSent: "",
+                      tokenSentAddress: "",
+                      tokenSentAmount: "0",
+                      tokenReceived: "",
+                      tokenReceivedAddress: "",
+                      tokenReceivedAmount: "0",
+                      createdAt: "",
+                      updatedAt: "",
+                    };
+                    return <OrderRow key={`loading-${index}`} order={loadingOrderPlaceholder} isLoading={true} />;
+                  })
+                ) : filteredOrders.length > 0 ? (
+                  // Show filtered orders
+                  filteredOrders.slice(0, 10).map((order) => <OrderRow key={order.id} order={order} />)
+                ) : orderFilter !== "all" ? (
+                  // No orders found for the current filter
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center">
+                      <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
+                        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                          />
+                        </svg>
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                        No {orderFilter} orders found
+                      </h3>
+                      <p className="text-gray-600 dark:text-gray-400 mb-6">
+                        You haven't made any {orderFilter} orders yet
+                      </p>
+                      <button
+                        onClick={() => setOrderFilter("all")}
+                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                      >
+                        Show all orders
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  // Empty state - no orders at all
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center">
+                      <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
+                        <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                          />
+                        </svg>
+                      </div>
+                      <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No orders yet</h3>
+                      <p className="text-gray-600 dark:text-gray-400 mb-6">Your transaction history will appear here</p>
+                      <button
+                        onClick={onNavigateToIssue}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                      >
+                        Create First Order
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No orders yet</h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">Your transaction history will appear here</p>
-          <button
-            onClick={onNavigateToIssue}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
-          >
-            Create First Order
-          </button>
-        </div>
+        ) : (
+          // Not connected state
+          <div className="text-center py-12">
+            <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 flex items-center justify-center">
+              <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Connect your wallet</h3>
+            <p className="text-gray-600 dark:text-gray-400">Connect your wallet to view your order history</p>
+          </div>
+        )}
       </div>
     </div>
   );

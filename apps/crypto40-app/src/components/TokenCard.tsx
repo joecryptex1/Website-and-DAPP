@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { SmartFormatter } from "../utils/bigint";
+import { useTokenPrice } from "../hooks/useTokenPrice";
 
 interface TokenCardProps {
   icon: string;
@@ -14,6 +15,7 @@ interface TokenCardProps {
 
 export default function TokenCard({ icon, name, symbol, balance, decimals, isLoading = false }: TokenCardProps) {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const { priceUSD, isLoading: priceLoading } = useTokenPrice(symbol);
 
   if (isLoading) {
     return (
@@ -38,6 +40,16 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
   const balanceBigInt = BigInt(balance || "0");
   const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, decimals, isDemoMode);
 
+  // Calculate total USD value
+  const balanceNumber = parseFloat(formattedBalance) || 0;
+  const totalUSDValue = balanceNumber * priceUSD;
+  const formattedUSDValue = totalUSDValue.toLocaleString(undefined, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
   return (
     <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 transition-colors duration-200">
       <div className="flex items-center justify-between mb-3">
@@ -51,9 +63,16 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between">
         <div className="text-sm text-gray-500 dark:text-gray-400">Balance:</div>
-        <div className="text-xl font-semibold text-gray-900 dark:text-white">{formattedBalance}</div>
+        <div className="flex flex-col items-end">
+          <div className="text-xl font-semibold text-gray-900 dark:text-white">{formattedBalance}</div>
+          {priceLoading ? (
+            <div className="h-3 bg-gray-300 dark:bg-gray-600 rounded w-16 animate-pulse mt-1"></div>
+          ) : (
+            <div className="text-xs text-gray-400 dark:text-gray-500">{formattedUSDValue}</div>
+          )}
+        </div>
       </div>
     </div>
   );
