@@ -70,7 +70,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
         </div>
         <button
           onClick={onNavigateToIssue}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2"
+          className="bg-purple-deep hover:bg-purple-vibrant text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center gap-2"
         >
           <svg
             className="w-5 h-5"
@@ -94,7 +94,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
           <button
             onClick={refreshHoldings}
             disabled={isLoading}
-            className="text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="text-purple-deep hover:text-purple-vibrant text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoading ? "Loading..." : "Refresh"}
           </button>
@@ -157,7 +157,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                 <p className="text-gray-600 dark:text-gray-400 mb-6">Start by issuing your first Crypto40 tokens</p>
                 <button
                   onClick={onNavigateToIssue}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                  className="bg-purple-deep hover:bg-purple-vibrant text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
                 >
                   Issue Tokens
                 </button>
@@ -191,7 +191,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
             <button
               onClick={refreshOrders}
               disabled={ordersLoading}
-              className="text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="text-purple-deep hover:text-purple-vibrant text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {ordersLoading ? "Loading..." : "Refresh"}
             </button>
@@ -269,7 +269,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                       </p>
                       <button
                         onClick={() => setOrderFilter("all")}
-                        className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                        className="text-purple-deep hover:text-purple-vibrant text-sm font-medium"
                       >
                         Show all orders
                       </button>
@@ -293,7 +293,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                       <p className="text-gray-600 dark:text-gray-400 mb-6">Your transaction history will appear here</p>
                       <button
                         onClick={onNavigateToIssue}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                        className="bg-purple-deep hover:bg-purple-vibrant text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
                       >
                         Create First Order
                       </button>

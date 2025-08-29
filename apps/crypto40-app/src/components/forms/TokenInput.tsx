@@ -89,7 +89,7 @@ export const TokenInput = ({
                   className="flex items-center justify-between w-full px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-deep"
                 >
                   <div className="flex items-center gap-2">
-                    <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-6 h-6" />
+                    <img src={tokenMetadata.icon} alt={tokenMetadata.symbol} className="w-5 h-5" />
                     <span className="font-medium">{tokenMetadata.symbol}</span>
                   </div>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
