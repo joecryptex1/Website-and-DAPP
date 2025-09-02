@@ -19,7 +19,7 @@ export const SetTokenInfo = () => {
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
+      <div className="text-center mt-6">
         <img src={setTokenMetadata.icon} alt={setTokenMetadata.symbol} className="w-16 h-16 mx-auto mb-4" />
         <h2 className={TYPOGRAPHY_STYLES.h2}>{setTokenMetadata.name}</h2>
         <p className={TYPOGRAPHY_STYLES.status}>{setTokenMetadata.symbol}</p>
