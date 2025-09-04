@@ -43,8 +43,8 @@ enum InputTypes {
 
 interface IssueFormProps {
   onNavigateToConfirm: (details: {
-    indexAmount: string | bigint;
-    quotedTokenAmount: string | bigint;
+    indexAmount: bigint;
+    quotedTokenAmount: bigint;
     selectedSetToken: SupportedSetTokens;
     quotedToken: SupportedTokens;
     priceOneSetToken: number;
@@ -52,8 +52,8 @@ interface IssueFormProps {
   }) => void;
   onNavigateBack?: () => void;
   initialValues?: {
-    indexAmount: string | bigint;
-    quotedTokenAmount: string | bigint;
+    indexAmount: bigint;
+    quotedTokenAmount: bigint;
     quotedToken: SupportedTokens;
   };
   initialAction?: TradeActions;
@@ -79,14 +79,14 @@ export const IssueForm = ({
     if (!initialValues?.indexAmount) return "";
     return isDemoMode
       ? initialValues.indexAmount.toString()
-      : formatNumber(parseFloat(formatUnits(initialValues.indexAmount, 18)));
+      : formatNumber(parseFloat(formatUnits(BigInt(initialValues.indexAmount), 18)));
   });
-  const [indexAmountBI, setIndexAmountBI] = useState(() => initialValues?.indexAmount || BigInt(0));
+  const [indexAmountBI, setIndexAmountBI] = useState<bigint>(() => initialValues?.indexAmount || BigInt(0));
   const [indexAmountStr, setIndexAmountStr] = useState(() => {
     if (!initialValues?.indexAmount) return "";
     return isDemoMode
       ? initialValues.indexAmount.toString()
-      : formatNumber(parseFloat(formatUnits(initialValues.indexAmount, 18)));
+      : formatNumber(parseFloat(formatUnits(BigInt(initialValues.indexAmount), 18)));
   });
   const [fetchingTransferData] = useState(false);
   const [currentAction, setCurrentAction] = useState(() => initialAction || TradeActions.issue);
@@ -99,16 +99,25 @@ export const IssueForm = ({
     return isDemoMode
       ? initialValues.quotedTokenAmount.toString()
       : formatNumber(
-          parseFloat(formatUnits(initialValues.quotedTokenAmount, TokenMetadata[initialValues.quotedToken].decimals)),
+          parseFloat(
+            formatUnits(BigInt(initialValues.quotedTokenAmount), TokenMetadata[initialValues.quotedToken].decimals),
+          ),
         );
   });
-  const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState(() => initialValues?.quotedTokenAmount || BigInt(0));
+  const [quotedTokenAmountBI, setQuotedTokenAmountBI] = useState<bigint>(() => {
+    if (!initialValues?.quotedTokenAmount) return BigInt(0);
+
+    //return typeof initialValues.quotedTokenAmount === "string"
+    return !isDemoMode ? BigInt(initialValues.quotedTokenAmount) : initialValues.quotedTokenAmount;
+  });
   const [quotedTokenAmountStr, setQuotedTokenAmountStr] = useState(() => {
     if (!initialValues?.quotedTokenAmount || !initialValues?.quotedToken) return "";
     return isDemoMode
       ? initialValues.quotedTokenAmount.toString()
       : formatNumber(
-          parseFloat(formatUnits(initialValues.quotedTokenAmount, TokenMetadata[initialValues.quotedToken].decimals)),
+          parseFloat(
+            formatUnits(BigInt(initialValues.quotedTokenAmount), TokenMetadata[initialValues.quotedToken].decimals),
+          ),
         );
   });
   const [isCalculating, setIsCalculating] = useState(false);
@@ -178,7 +187,7 @@ export const IssueForm = ({
       } else if (setTokenPriceData && indexAmountBI > BigInt(0)) {
         // Calculate total USD value differently based on mode
         const totalUSD = isDemoMode
-          ? parseFloat(indexAmountBI.toString()) * setTokenPriceData.priceOneSetToken // In demo mode, use raw number
+          ? Number(indexAmountBI) * setTokenPriceData.priceOneSetToken // In demo mode, use raw number
           : parseFloat(formatUnits(indexAmountBI, SetTokenMetadata[selectedSetToken].decimals)) *
             setTokenPriceData.priceOneSetToken;
 
@@ -233,7 +242,7 @@ export const IssueForm = ({
           setQuotedTokenAmountBI(BigInt(0));
         } else {
           setInputValue("");
-          setIndexAmountStr(""); // Add this line
+          setIndexAmountStr("");
           setIndexAmountBI(BigInt(0));
         }
         return;
@@ -249,7 +258,7 @@ export const IssueForm = ({
             const newTokenAmount = formatNumber(totalUSD);
 
             setQuotedTokenAmount(newTokenAmount);
-            setQuotedTokenAmountStr(newTokenAmount); // Add this line
+            setQuotedTokenAmountStr(newTokenAmount);
             setQuotedTokenAmountBI(
               isDemoMode
                 ? BigInt(Math.floor(parseFloat(newTokenAmount)))
@@ -262,7 +271,7 @@ export const IssueForm = ({
             const indexAmountString = formatNumber(indexAmount);
 
             setInputValue(indexAmountString);
-            setIndexAmountStr(indexAmountString); // Add this line
+            setIndexAmountStr(indexAmountString);
             setIndexAmountBI(
               isDemoMode
                 ? BigInt(Math.floor(parseFloat(indexAmountString)))
@@ -295,7 +304,7 @@ export const IssueForm = ({
       const indexAmountString = isDemoMode ? indexAmountBI.toString() : Big18Math.toFloatString(indexAmountBI);
       debouncedCalculate(indexAmountString, true, true);
     }
-  }, [quotedToken, selectedSetToken]); // Only recalculate when tokens change
+  }, [quotedToken, selectedSetToken]);
 
   if (!mounted) {
     return (
@@ -309,13 +318,13 @@ export const IssueForm = ({
   const handleIndexAmountChange = (event: string) => {
     setCurrentInputType(InputTypes.index);
     setInputValue(event);
-    setIndexAmountStr(event); // Add this line
+    setIndexAmountStr(event);
 
     if (event === "") {
       setIndexAmountBI(BigInt(0));
       setQuotedTokenAmount("");
       setQuotedTokenAmountBI(BigInt(0));
-      setQuotedTokenAmountStr(""); // Add this line
+      setQuotedTokenAmountStr("");
       return;
     }
 
@@ -344,13 +353,13 @@ export const IssueForm = ({
   const handleTokenAmountChange = (event: string) => {
     setCurrentInputType(InputTypes.other);
     setQuotedTokenAmount(event);
-    setQuotedTokenAmountStr(event); // Add this line
+    setQuotedTokenAmountStr(event);
 
     if (event === "") {
       setQuotedTokenAmountBI(BigInt(0));
       setInputValue("");
       setIndexAmountBI(BigInt(0));
-      setIndexAmountStr(""); // Add this line
+      setIndexAmountStr("");
       return;
     }
 
@@ -581,8 +590,8 @@ export const IssueForm = ({
                   }
                   onSuccess={() => {
                     onNavigateToConfirm({
-                      indexAmount: isDemoMode ? indexAmountStr : indexAmountBI,
-                      quotedTokenAmount: isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI,
+                      indexAmount: (isDemoMode ? indexAmountStr : indexAmountBI) as bigint,
+                      quotedTokenAmount: (isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI) as bigint,
                       selectedSetToken,
                       quotedToken,
                       priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,

@@ -6,6 +6,7 @@ import { SupportedTokens, TokenMetadata } from "../../constants/tokens";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
 import { isNumbersOnly } from "../../utils/validation";
 import { SmartFormatter } from "../../utils/bigint";
+import { formatUnits } from "viem";
 
 export interface TokenInputProps {
   controlId: string;

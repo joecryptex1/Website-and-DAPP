@@ -16,8 +16,8 @@ export enum TradeActions {
 }
 
 interface OrderDetails {
-  indexAmount: string | bigint;
-  quotedTokenAmount: string | bigint;
+  indexAmount: bigint;
+  quotedTokenAmount: bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   priceOneSetToken: number;
