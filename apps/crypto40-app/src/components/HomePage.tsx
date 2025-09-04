@@ -16,8 +16,8 @@ export enum TradeActions {
 }
 
 interface OrderDetails {
-  indexAmount: bigint;
-  quotedTokenAmount: bigint;
+  indexAmount: string | bigint;
+  quotedTokenAmount: string | bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   priceOneSetToken: number;
@@ -94,7 +94,6 @@ export default function HomePage() {
           ) : navigationState === TradeActions.issue || navigationState === TradeActions.redeem ? (
             <IssueForm
               onNavigateToConfirm={handleNavigateToConfirm}
-              onNavigateBack={() => setNavigationState("dashboard")}
               initialValues={
                 orderDetails
                   ? {

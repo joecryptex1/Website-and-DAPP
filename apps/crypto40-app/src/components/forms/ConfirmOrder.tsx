@@ -3,7 +3,6 @@
 import { Card } from "@cryptex/ui";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
-import { formatUnits } from "viem";
 import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
 import { SmartFormatter } from "../../utils/bigint";
@@ -16,8 +15,8 @@ enum TradeActions {
 }
 
 interface OrderDetails {
-  indexAmount: bigint;
-  quotedTokenAmount: bigint;
+  indexAmount: string | bigint;
+  quotedTokenAmount: string | bigint;
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   priceOneSetToken: number;
@@ -55,13 +54,23 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   };
 
-  const formattedIndexAmount = isDemoMode
-    ? SmartFormatter.formatForDisplay(indexAmount, SetTokenMetadata[selectedSetToken].decimals, true)
-    : formatNumber(parseFloat(formatUnits(indexAmount, SetTokenMetadata[selectedSetToken].decimals)));
+  const formattedIndexAmount =
+    isDemoMode && typeof indexAmount === "string"
+      ? indexAmount
+      : SmartFormatter.formatForDisplay(
+          typeof indexAmount === "string" ? BigInt(indexAmount) : indexAmount,
+          SetTokenMetadata[selectedSetToken].decimals,
+          false,
+        );
 
-  const formattedQuotedAmount = isDemoMode
-    ? SmartFormatter.formatForDisplay(quotedTokenAmount, TokenMetadata[quotedToken].decimals, true)
-    : formatNumber(parseFloat(formatUnits(quotedTokenAmount, TokenMetadata[quotedToken].decimals)));
+  const formattedQuotedAmount =
+    isDemoMode && typeof quotedTokenAmount === "string"
+      ? quotedTokenAmount
+      : SmartFormatter.formatForDisplay(
+          typeof quotedTokenAmount === "string" ? BigInt(quotedTokenAmount) : quotedTokenAmount,
+          TokenMetadata[quotedToken].decimals,
+          false,
+        );
 
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount;

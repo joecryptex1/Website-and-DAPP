@@ -156,9 +156,9 @@ export async function PATCH(request: Request) {
         },
       });
     } else {
-      const currentHoldings = BigInt(existingReceivedTokenRecord.holdings.toString());
-      const amountToAddBigInt = BigInt(amountToAdd);
-      const newHoldings = currentHoldings + amountToAddBigInt;
+      const currentHoldings = parseFloat(existingReceivedTokenRecord.holdings.toString());
+      const amountToAddFloat = parseFloat(amountToAdd);
+      const newHoldings = currentHoldings + amountToAddFloat;
 
       await prisma.bank.update({
         where: {
@@ -179,11 +179,11 @@ export async function PATCH(request: Request) {
     });
 
     if (existingSentTokenRecord) {
-      const currentSentHoldings = BigInt(existingSentTokenRecord.holdings.toString());
-      const amountToSubtractBigInt = BigInt(tokenSentAmount);
+      const currentSentHoldings = parseFloat(existingSentTokenRecord.holdings.toString());
+      const amountToSubtractFloat = parseFloat(tokenSentAmount);
 
-      if (currentSentHoldings >= amountToSubtractBigInt) {
-        const newSentHoldings = currentSentHoldings - amountToSubtractBigInt;
+      if (currentSentHoldings >= amountToSubtractFloat) {
+        const newSentHoldings = currentSentHoldings - amountToSubtractFloat;
 
         await prisma.bank.update({
           where: {

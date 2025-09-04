@@ -79,8 +79,18 @@ export default function OrderRow({ order, isLoading = false }: OrderRowProps) {
   }
 
   const tokenMetadata = getTokenMetadata(order.tokenReceived);
-  const amountBigInt = BigInt(order.tokenReceivedAmount || "0");
-  const formattedAmount = SmartFormatter.formatForDisplay(amountBigInt, tokenMetadata.decimals, isDemoMode);
+
+  const formattedAmount = isDemoMode
+    ? order.tokenReceivedAmount || "0"
+    : (() => {
+        try {
+          const amountBigInt = BigInt(order.tokenReceivedAmount || "0");
+          return SmartFormatter.formatForDisplay(amountBigInt, tokenMetadata.decimals, false);
+        } catch (error) {
+          console.error("Error converting to BigInt:", error);
+          return order.tokenReceivedAmount || "0";
+        }
+      })();
 
   return (
     <tr className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
