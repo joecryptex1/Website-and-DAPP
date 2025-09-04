@@ -385,9 +385,9 @@ export const IssueForm = ({
     <div className="flex justify-center">
       <Card
         variant="elevated"
-        className={`w-full ${currentAction !== TradeActions.info ? "max-w-md" : "max-w-2xl"}`}
+        className={`w-full max-w-md`}
         style={{
-          height: currentAction !== TradeActions.info ? "auto" : "30rem",
+          height: currentAction !== TradeActions.info ? "auto" : "36.4rem",
         }}
       >
         {/* Header with Tabs */}
