@@ -68,7 +68,12 @@ export const IndexInput = ({
   const BalanceDisplay = ({ balance, decimals }: { balance: bigint; decimals: number }) => {
     const formattedBalance = isDemoMode
       ? SmartFormatter.formatForDisplay(balance, decimals, true)
-      : formatUnits(balance, decimals).split(".")[0];
+      : (() => {
+          const formatted = formatUnits(balance, decimals);
+          const [whole, decimal = ""] = formatted.split(".");
+          const cleanedDecimal = decimal.replace(/0+$/, "");
+          return cleanedDecimal ? `${whole}.${cleanedDecimal}` : whole;
+        })();
 
     return (
       <span suppressHydrationWarning className="text-xs text-gray-500 dark:text-gray-400">

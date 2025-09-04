@@ -62,37 +62,30 @@ export class DemoMath {
  * Smart formatting utility that chooses the right method based on mode
  */
 export class SmartFormatter {
-  static formatBalance(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
-    if (isDemoMode) {
-      return DemoMath.formatBalance(balance);
-    }
-    return formatUnits(balance, decimals);
-  }
-
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   static parseAmount(amount: string, decimals: number, isDemoMode: boolean): bigint {
     try {
-      if (isDemoMode) {
-        // In demo mode, preserve decimals by multiplying by a power of 10
-        const parsed = parseFloat(amount);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const [whole = "", fraction = ""] = amount.split(".");
-        const scale = fraction.length;
-        const scaledValue = parsed * Math.pow(10, scale);
-        return BigInt(Math.round(scaledValue));
-      }
-
-      // Regular mode - handle decimals
-      const [whole = "0", fraction = "0"] = amount.split(".");
-      const paddedFraction = fraction.padEnd(decimals, "0");
-      const fullNumber = whole + paddedFraction;
-      return BigInt(fullNumber);
+      // Regular mode - handle decimals properly
+      return parseUnits(amount, decimals);
     } catch (error) {
       console.error("Error parsing amount:", error);
       return BigInt(0);
     }
   }
 
-  static formatForDisplay(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
+  static formatBalance(balance: bigint, decimals: number, isDemoMode: boolean = false): string {
+    if (isDemoMode) {
+      return balance.toString();
+    }
+    return formatUnits(balance, decimals);
+  }
+
+  static formatForDisplay(
+    balance: bigint,
+    decimals: number,
+    isDemoMode: boolean = false,
+    maxDecimals: number = 4,
+  ): string {
     const formatted = this.formatBalance(balance, decimals, isDemoMode);
 
     if (isDemoMode) {
@@ -101,6 +94,8 @@ export class SmartFormatter {
 
     // This is for smart contract mode (real integration)
     const num = parseFloat(formatted);
-    return num.toFixed(2);
+    const fixed = num.toFixed(maxDecimals);
+    // Remove trailing zeros after decimal point
+    return fixed.replace(/\.?0+$/, "");
   }
 }

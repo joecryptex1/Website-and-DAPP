@@ -36,6 +36,7 @@ export const useTokenHoldings = () => {
       }
 
       const data: TokenHoldingsResponse = await response.json();
+      console.log("Token holdings:", data);
       setHoldings(data.balances || []);
     } catch (err) {
       console.error("Error fetching token holdings:", err);

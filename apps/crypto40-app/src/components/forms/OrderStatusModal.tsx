@@ -2,7 +2,6 @@ import { Modal } from "@cryptex/ui";
 import { Order as PrismaOrder, OrderType, Prisma } from "@prisma/client";
 import { useMemo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { formatUnits } from "viem";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constants/tokens";
 import { SmartFormatter } from "../../utils/bigint";
 import CircularProgress from "../CircularProgress";
@@ -167,9 +166,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         ? SetTokenMetadata.crypto40.decimals
         : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
-    return isDemoMode
-      ? SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, true)
-      : formatUnits(BigInt(amount.toString()), decimals);
+    return isDemoMode ? amount.toString() : SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, false);
   };
 
   const steps = useMemo((): StepInfo[] => {

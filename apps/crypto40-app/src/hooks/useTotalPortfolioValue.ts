@@ -95,9 +95,17 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       }
 
       if (priceData?.priceUSD) {
-        const balanceBigInt = BigInt(holding.balance || "0");
-        const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, holding.decimals, isDemoMode);
-        const balanceNumber = parseFloat(formattedBalance) || 0;
+        let balanceNumber: number;
+        if (isDemoMode) {
+          // In demo mode, parse the decimal string directly
+          balanceNumber = parseFloat(holding.balance || "0");
+        } else {
+          // In regular mode, use BigInt conversion
+          const balanceBigInt = BigInt(holding.balance || "0");
+          const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, holding.decimals, false);
+          balanceNumber = parseFloat(formattedBalance) || 0;
+        }
+
         const tokenValue = balanceNumber * priceData.priceUSD;
 
         tokenValues.push({

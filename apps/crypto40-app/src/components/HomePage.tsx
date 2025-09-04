@@ -94,7 +94,6 @@ export default function HomePage() {
           ) : navigationState === TradeActions.issue || navigationState === TradeActions.redeem ? (
             <IssueForm
               onNavigateToConfirm={handleNavigateToConfirm}
-              onNavigateBack={() => setNavigationState("dashboard")}
               initialValues={
                 orderDetails
                   ? {

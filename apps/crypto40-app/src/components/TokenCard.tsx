@@ -37,11 +37,19 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
     );
   }
 
-  const balanceBigInt = BigInt(balance || "0");
-  const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, decimals, isDemoMode);
+  let formattedBalance: string;
+  let balanceNumber: number;
+
+  if (isDemoMode) {
+    formattedBalance = balance || "0";
+    balanceNumber = parseFloat(formattedBalance);
+  } else {
+    const balanceBigInt = BigInt(balance || "0");
+    formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, decimals, false);
+    balanceNumber = parseFloat(formattedBalance) || 0;
+  }
 
   // Calculate total USD value
-  const balanceNumber = parseFloat(formattedBalance) || 0;
   const totalUSDValue = balanceNumber * priceUSD;
   const formattedUSDValue = totalUSDValue.toLocaleString(undefined, {
     style: "currency",
