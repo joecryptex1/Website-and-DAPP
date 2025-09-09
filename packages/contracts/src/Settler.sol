@@ -29,7 +29,6 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     uint256 minReceived;
     uint256 nonce;
     address user;
-    address inputToken;
     uint256 deposit;
     uint32 openDeadline;
     uint32 fillDeadline;
@@ -38,6 +37,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   address public guardian;
   ITokenIndex public immutable TOKEN;
+  IERC20Metadata public immutable USDC_TOKEN;
   AggregatorV3Interface public immutable TOKEN_PRICE_ORACLE;
   AggregatorV3Interface public immutable PROOF_OF_RESERVES_ORACLE;
   uint256 public openDeadlineConfig;
@@ -56,7 +56,6 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @notice Tracks the custody address for each institution.
   mapping(address institution => address custody) public institutionToCustody;
   int256 public currentOrderId;
-  uint256 public deviation;
 
   modifier onlyGuardian() {
     if (msg.sender != guardian) revert OnlyGuardian();
@@ -86,19 +85,19 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     address _ADMIN,
     address _guardian,
     ITokenIndex _TOKEN,
+    IERC20Metadata _USDC_TOKEN,
     AggregatorV3Interface _TOKEN_PRICE_ORACLE,
     AggregatorV3Interface _PROOF_OF_RESERVES_ORACLE,
     uint256 _openDeadlineConfig,
-    uint256 _fillDeadlineConfig,
-    uint256 _deviation
+    uint256 _fillDeadlineConfig
   ) Ownable(_ADMIN) {
     guardian = _guardian;
     TOKEN = _TOKEN;
+    USDC_TOKEN = _USDC_TOKEN;
     TOKEN_PRICE_ORACLE = _TOKEN_PRICE_ORACLE;
     PROOF_OF_RESERVES_ORACLE = _PROOF_OF_RESERVES_ORACLE;
     openDeadlineConfig = _openDeadlineConfig;
     fillDeadlineConfig = _fillDeadlineConfig;
-    deviation = _deviation;
   }
 
   function pause() external onlyGuardian {
@@ -135,11 +134,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     fillDeadlineConfig = _fillDeadlineConfig;
   }
 
-  function setDeviation(uint256 _deviation) external onlyOwner {
-    deviation = _deviation;
-  }
-
-  function calculateCrypto40Amount(address _inputToken, uint256 _amount) public view returns (uint256) {
+  function calculateCrypto40Amount(uint256 _amount) public view returns (uint256) {
     // Get oracle price (in USD with oracle decimals)
     (, int256 oraclePrice, , , ) = TOKEN_PRICE_ORACLE.latestRoundData();
     require(oraclePrice > 0, "Invalid oracle price");
@@ -148,7 +143,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     // Step 1: Get all decimal configurations
     uint8 crypto40Decimals = TOKEN.decimals();
     uint8 oracleDecimals = TOKEN_PRICE_ORACLE.decimals();
-    uint8 inputTokenDecimals = IERC20Metadata(_inputToken).decimals();
+    uint8 inputTokenDecimals = USDC_TOKEN.decimals();
 
     // Step 2: Calculate the scaling factors
     uint256 inputTokenScaling = 10 ** inputTokenDecimals;
@@ -165,7 +160,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   }
 
   // in this case as we want USD is a output token
-  function calculateUSDAmount(address _outputToken, uint256 _crypto40Amount) public view returns (uint256) {
+  function calculateUSDAmount(uint256 _crypto40Amount) public view returns (uint256) {
     // Get oracle price (in USD with oracle decimals)
     (, int256 oraclePrice, , , ) = TOKEN_PRICE_ORACLE.latestRoundData();
     require(oraclePrice > 0, "Invalid oracle price");
@@ -174,7 +169,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     // Step 1: Get all decimal configurations
     uint8 crypto40Decimals = TOKEN.decimals();
     uint8 oracleDecimals = TOKEN_PRICE_ORACLE.decimals();
-    uint8 outputTokenDecimals = IERC20Metadata(_outputToken).decimals();
+    uint8 outputTokenDecimals = USDC_TOKEN.decimals();
 
     // Step 2: Calculate the scaling factors
     uint256 outputTokenScaling = 10 ** outputTokenDecimals;
@@ -192,18 +187,14 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   // it might make more sense to have two functions for this instead of trying to do all in create order
 
-  function createOrder(
-    address _inputToken,
-    uint256 _amount,
-    uint256 _orderType
-  ) external onlyAllowedInstitutions whenNotPaused {
+  function createOrder(uint256 _amount, uint256 _orderType) external onlyAllowedInstitutions whenNotPaused {
     uint256 minReceived;
     // we should add in this order the deviation
     if (_orderType == uint256(OrderType.BUY)) {
-      minReceived = calculateCrypto40Amount(_inputToken, _amount);
+      minReceived = calculateCrypto40Amount(_amount);
     } else {
       if (TOKEN.balanceOf(msg.sender) < _amount) revert InsufficientBalance();
-      minReceived = calculateUSDAmount(_inputToken, _amount);
+      minReceived = calculateUSDAmount(_amount);
       TOKEN.burn(msg.sender, _amount);
     }
     uint256 nonce = _useNonce(msg.sender);
@@ -213,7 +204,6 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       minReceived: minReceived,
       nonce: nonce,
       user: msg.sender,
-      inputToken: _inputToken,
       deposit: _amount,
       openDeadline: uint32(block.timestamp + openDeadlineConfig),
       fillDeadline: uint32(block.timestamp + fillDeadlineConfig),
@@ -223,14 +213,13 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     orderStatus[currentOrderId] = OrderStatus.OPEN;
     //This can be improved
     if (_orderType == uint256(OrderType.BUY)) {
-      IERC20Metadata(_inputToken).transferFrom(msg.sender, address(this), _amount);
+      IERC20Metadata(USDC_TOKEN).transferFrom(msg.sender, address(this), _amount);
     }
     emit OrderCreated(
       currentOrderId,
       msg.sender,
       nonce,
       minReceived,
-      _inputToken,
       _amount,
       uint32(block.timestamp + openDeadlineConfig),
       uint32(block.timestamp + fillDeadlineConfig),
@@ -238,13 +227,14 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     );
   }
 
-  function cancelOrder(int256 _orderId) external onlyAllowedInstitutions notExpired(_orderId) {
+  function cancelOrder(int256 _orderId) external onlyAllowedInstitutions {
     if (orders[_orderId].user != msg.sender) revert NotOrderOwner();
-    if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
+    if (orderStatus[_orderId] != OrderStatus.OPEN && orderStatus[_orderId] != OrderStatus.EXPIRED)
+      revert OrderNotOpenOrExpired();
     cancelledOrders[_orderId] = orders[_orderId];
     orderStatus[_orderId] = OrderStatus.CANCELLED;
     if (orders[_orderId].orderType == OrderType.BUY) {
-      IERC20Metadata(orders[_orderId].inputToken).transfer(orders[_orderId].user, orders[_orderId].deposit);
+      IERC20Metadata(USDC_TOKEN).transfer(orders[_orderId].user, orders[_orderId].deposit);
     } else {
       TOKEN.mint(orders[_orderId].user, orders[_orderId].deposit);
     }
@@ -256,10 +246,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     orderStatus[_orderId] = OrderStatus.FILLING;
     orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
     if (orders[_orderId].orderType == OrderType.BUY) {
-      IERC20Metadata(orders[_orderId].inputToken).transfer(
-        institutionToCustody[orders[_orderId].user],
-        orders[_orderId].deposit
-      );
+      IERC20Metadata(USDC_TOKEN).transfer(institutionToCustody[orders[_orderId].user], orders[_orderId].deposit);
     }
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
@@ -271,7 +258,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orders[_orderId].orderType == OrderType.BUY) {
       TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
     } else {
-      IERC20Metadata(orders[_orderId].inputToken).transfer(
+      // This should be USDC
+      IERC20Metadata(USDC_TOKEN).transfer(
         orders[_orderId].user, // Should this be the custody or the user?
         orders[_orderId].minReceived
       );

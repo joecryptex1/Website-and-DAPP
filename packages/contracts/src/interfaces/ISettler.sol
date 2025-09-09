@@ -7,7 +7,6 @@ interface ISettler {
     address user,
     uint256 nonce,
     uint256 minReceived,
-    address inputToken,
     uint256 amount,
     uint32 openDeadline,
     uint32 fillDeadline,
@@ -25,6 +24,7 @@ interface ISettler {
   error OrderIsFilling();
   error OrderNotFilled();
   error OrderNotOpen();
+  error OrderNotOpenOrExpired();
   error OrderNotFilling();
   error OrderNotExpired();
   error InsufficientBalance();
@@ -35,7 +35,7 @@ interface ISettler {
   function setMarketMakerStatus(address _marketMaker, bool _status) external;
   function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external;
   function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external;
-  function createOrder(address _inputToken, uint256 _amount, uint256 _orderType) external;
+  function createOrder(uint256 _amount, uint256 _orderType) external;
   function cancelOrder(int256 _orderId) external;
   function takeOrder(int256 _orderId) external;
   function completeOrder(int256 _orderId) external;
