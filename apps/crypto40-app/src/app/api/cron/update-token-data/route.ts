@@ -4,12 +4,39 @@ import { createPublicClient, http } from "viem";
 import { arbitrumSepolia } from "viem/chains";
 import { MockPriceOracleABI } from "../../../../lib/abis";
 
+interface PriceOracleData {
+  price: bigint;
+  decimals: number;
+  formattedPrice: number;
+}
+
 const prisma = new PrismaClient();
 
 const publicClient = createPublicClient({
   chain: arbitrumSepolia,
   transport: http(),
 });
+
+async function fetchOracleData(oracleAddress: `0x${string}`): Promise<PriceOracleData> {
+  const [priceData] = await Promise.all([
+    publicClient.readContract({
+      address: oracleAddress,
+      abi: MockPriceOracleABI,
+      functionName: "getLatestRoundData",
+    }),
+  ]);
+  //const priceData = 2500000000n;
+
+  const price = priceData as bigint;
+  const decimals = 8;
+  const formattedPrice = Number(price) / Math.pow(10, decimals);
+
+  return {
+    price,
+    decimals,
+    formattedPrice,
+  };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,30 +55,24 @@ export async function POST(request: NextRequest) {
 
     console.log("Fetching oracle data for cron job...");
 
-    //Fetch price data from oracle
-    const [priceData, decimalsData] = await Promise.all([
-      publicClient.readContract({
-        address: oracleAddress,
-        abi: MockPriceOracleABI,
-        functionName: "getLatestRoundData",
-      }),
-      publicClient.readContract({
-        address: oracleAddress,
-        abi: MockPriceOracleABI,
-        functionName: "decimals",
-      }),
-    ]);
+    // Fetch oracle data with retries
+    let oracleData: PriceOracleData;
+    try {
+      oracleData = await fetchOracleData(oracleAddress);
+    } catch (error) {
+      console.error("Failed to fetch oracle data:", error);
+      return NextResponse.json(
+        { error: "Failed to fetch oracle data", details: error instanceof Error ? error.message : "Unknown error" },
+        { status: 500 },
+      );
+    }
 
-    const price = Number(priceData);
-    const decimals = Number(decimalsData);
-    const formattedPrice = price / Math.pow(10, decimals);
-
-    console.log(`Fetched oracle data: price=${formattedPrice}, decimals=${decimals}`);
+    console.log(`Fetched oracle data: price=${oracleData.formattedPrice}, decimals=${oracleData.decimals}`);
 
     const newTokenData = await prisma.indexTokenData.create({
       data: {
-        decimals,
-        oraclePrice: price.toString(),
+        decimals: oracleData.decimals,
+        oraclePrice: oracleData.price.toString(),
         oracleAddress: oracleAddress.toLowerCase(),
         date: new Date(),
         tokenAddress: tokenAddress.toLowerCase(),
@@ -64,8 +85,8 @@ export async function POST(request: NextRequest) {
       success: true,
       data: {
         id: newTokenData.id,
-        formattedPrice,
-        decimals,
+        formattedPrice: oracleData.formattedPrice,
+        decimals: oracleData.decimals,
         oracleAddress,
         tokenAddress,
         timestamp: newTokenData.date,

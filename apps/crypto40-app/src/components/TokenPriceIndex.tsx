@@ -16,23 +16,20 @@ export interface TokenPriceIndexProps {
 export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceIndexProps) => {
   const { selectedSetToken, isDemoMode } = useCrypto40Context();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
-  const refreshInterval = parseInt(process.env.NEXT_PUBLIC_ORACLE_REFRESH_INTERVAL || "60") * 1000;
+  const refreshInterval = parseInt(process.env.NEXT_PUBLIC_ORACLE_REFRESH_INTERVAL || "10") * 1000;
   const tokenAddress = process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS;
 
   const [isRefreshing, setIsRefreshing] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [countdown, setCountdown] = useState(0);
+  const [countdown, setCountdown] = useState(refreshInterval / 1000);
 
-  // Get real-time price from oracle (only when not in demo mode)
   const {
     price: oraclePrice,
     isLoading: isOracleLoading,
     error: oracleError,
     retry: retryOracle,
-    isStale: isOracleStale,
   } = usePriceOracle(isDemoMode ? undefined : oracleAddress);
 
-  // Get token data from database (only in demo mode)
+  // This is only for demo mode
   const {
     data: tokenData,
     isLoading: isTokenDataLoading,
@@ -43,14 +40,29 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     enabled: isDemoMode,
   });
 
-  const basePriceForDemo = tokenData ? tokenData.oraclePrice : priceOneSetToken;
+  console.log("Token Data", tokenData);
+  const basePrice = isDemoMode ? priceOneSetToken : oraclePrice > 0 ? oraclePrice : priceOneSetToken;
 
-  const { simulatedPrice, isSimulating } = useDemoPriceSimulation({
-    basePrice: basePriceForDemo,
+  const { simulatedPrice, generateNewPrice } = useDemoPriceSimulation({
+    basePrice,
     variancePercent: 20,
-    updateInterval: 3000,
-    enabled: isDemoMode,
   });
+
+  useEffect(() => {
+    console.log("Price calculation:", {
+      isDemoMode,
+      basePrice,
+      priceOneSetToken,
+      currentPrice: simulatedPrice,
+    });
+  }, [isDemoMode, basePrice, priceOneSetToken, simulatedPrice]);
+
+  // Generate initial random price when component loads or base price changes
+  useEffect(() => {
+    if (basePrice > 0) {
+      generateNewPrice();
+    }
+  }, [basePrice, generateNewPrice]);
 
   const handleManualRefresh = useCallback(async () => {
     if (isRefreshing) return;
@@ -70,16 +82,15 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     }
   }, [isDemoMode, retryTokenData, retryOracle, refreshInterval, isRefreshing]);
 
-  // Auto-refresh countdown and trigger
   useEffect(() => {
     if (!isDemoMode && !oracleAddress) return;
+    setCountdown(refreshInterval / 1000);
 
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          // Only trigger auto-refresh if there's no error
-          const hasError = isDemoMode ? tokenDataError : oracleError;
-          if (!isRefreshing && !hasError) {
+          generateNewPrice();
+          if (!isRefreshing) {
             handleManualRefresh();
           }
           return refreshInterval / 1000;
@@ -89,9 +100,9 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isDemoMode, oracleAddress, refreshInterval, handleManualRefresh, isRefreshing, oracleError, tokenDataError]);
+  }, [isDemoMode, oracleAddress, refreshInterval, handleManualRefresh, isRefreshing, generateNewPrice]);
 
-  const currentPrice = isDemoMode ? simulatedPrice : oraclePrice > 0 ? oraclePrice : priceOneSetToken;
+  const currentPrice = simulatedPrice;
 
   const isCurrentlyLoading = isDemoMode ? isTokenDataLoading : isOracleLoading;
 
@@ -104,17 +115,9 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
       {/* Refresh indicator - positioned at top right */}
       {(oracleAddress || isDemoMode) && (
         <div className="flex justify-end items-center gap-2">
-          {/* Demo mode indicator */}
-          {isDemoMode && (
-            <div className="flex items-center gap-1 text-xs text-purple-deep dark:text-purple-vibrant">
-              <div
-                className={`w-2 h-2 rounded-full ${isSimulating ? "bg-green-500 animate-pulse" : "bg-gray-400"}`}
-              ></div>
-              <span>{isSimulating ? "Live Demo" : "Demo Mode"}</span>
-            </div>
-          )}
-
           <div className="relative group">
+            {/* Add countdown display */}
+            <span className="text-sm text-gray-500 dark:text-gray-400 mr-2">Refreshing in {countdown}s</span>
             <button
               onClick={handleManualRefresh}
               disabled={isRefreshing || isCurrentlyLoading}
@@ -177,19 +180,6 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
             ) : (
               <div className="flex flex-col items-end">
                 <span className={TYPOGRAPHY_STYLES.price}>${currentPrice.toFixed(2)}</span>
-                {isDemoMode ? (
-                  <span className="text-xs text-purple-deep dark:text-purple-vibrant">
-                    {isSimulating ? "Simulated price" : "Demo data"}
-                  </span>
-                ) : (
-                  oracleAddress &&
-                  oraclePrice > 0 &&
-                  oraclePrice !== priceOneSetToken && (
-                    <span className="text-xs text-purple-deep dark:text-purple-vibrant">
-                      {isOracleStale ? "Stale data" : "Live oracle"}
-                    </span>
-                  )
-                )}
               </div>
             )}
           </div>

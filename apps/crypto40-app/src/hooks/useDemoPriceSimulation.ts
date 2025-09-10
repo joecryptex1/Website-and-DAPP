@@ -3,27 +3,16 @@ import { useState, useEffect, useCallback, useRef } from "react";
 interface DemoPriceSimulationProps {
   basePrice: number;
   variancePercent?: number;
-  updateInterval?: number;
-  enabled: boolean;
 }
 
-export const useDemoPriceSimulation = ({
-  basePrice,
-  variancePercent = 20,
-  updateInterval = 3000,
-  enabled,
-}: DemoPriceSimulationProps) => {
+export const useDemoPriceSimulation = ({ basePrice, variancePercent = 20 }: DemoPriceSimulationProps) => {
   const [simulatedPrice, setSimulatedPrice] = useState(basePrice);
-  const [isSimulating, setIsSimulating] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const basePriceRef = useRef(basePrice);
 
+  // Update base price ref whenever basePrice changes
   useEffect(() => {
     basePriceRef.current = basePrice;
-    if (!isSimulating && enabled) {
-      setSimulatedPrice(basePrice);
-    }
-  }, [basePrice, isSimulating, enabled]);
+  }, [basePrice]);
 
   const generateRandomPrice = useCallback(() => {
     const currentBase = basePriceRef.current;
@@ -38,45 +27,15 @@ export const useDemoPriceSimulation = ({
     return Math.round(randomPrice * 100) / 100;
   }, [variancePercent]);
 
-  const startSimulation = useCallback(() => {
-    if (!enabled || isSimulating || intervalRef.current) return;
-
-    setIsSimulating(true);
-
-    intervalRef.current = setInterval(() => {
-      const newPrice = generateRandomPrice();
-      setSimulatedPrice(newPrice);
-    }, updateInterval);
-  }, [enabled, isSimulating, generateRandomPrice, updateInterval]);
-
-  const stopSimulation = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    setIsSimulating(false);
-    setSimulatedPrice(basePriceRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (enabled && basePrice > 0) {
-      startSimulation();
-    } else {
-      stopSimulation();
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [enabled, basePrice, startSimulation, stopSimulation]);
+  const generateNewPrice = useCallback(() => {
+    const newPrice = generateRandomPrice();
+    console.log("Generated new random price:", newPrice, "from base:", basePriceRef.current);
+    setSimulatedPrice(newPrice);
+    return newPrice;
+  }, [generateRandomPrice]);
 
   return {
-    simulatedPrice: enabled ? simulatedPrice : basePrice,
-    isSimulating: enabled && isSimulating,
-    startSimulation,
-    stopSimulation,
+    simulatedPrice,
+    generateNewPrice,
   };
 };
