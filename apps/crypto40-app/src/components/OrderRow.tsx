@@ -79,9 +79,12 @@ export default function OrderRow({ order, isLoading = false }: OrderRowProps) {
   }
 
   const tokenMetadata = getTokenMetadata(order.tokenReceived);
-
   const formattedAmount = isDemoMode
-    ? order.tokenReceivedAmount || "0"
+    ? parseFloat(order.tokenReceivedAmount).toLocaleString(undefined, {
+        style: "decimal",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }) || "0"
     : (() => {
         try {
           const amountBigInt = BigInt(order.tokenReceivedAmount || "0");

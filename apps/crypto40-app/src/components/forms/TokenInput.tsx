@@ -5,7 +5,6 @@ import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata } from "../../constants/tokens";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
 import { isNumbersOnly } from "../../utils/validation";
-import { SmartFormatter } from "../../utils/bigint";
 import { formatUnits } from "viem";
 
 export interface TokenInputProps {
@@ -57,7 +56,13 @@ export const TokenInput = ({
 
   const formatBalance = (balance: bigint) => {
     if (isDemoMode) {
-      return SmartFormatter.formatForDisplay(balance, tokenMetadata.decimals, true);
+      // Convert BigInt to number and format with toLocaleString
+      const balanceNumber = Number(balance);
+      return balanceNumber.toLocaleString(undefined, {
+        style: "decimal",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
     }
     const formatted = formatUnits(balance, tokenMetadata.decimals);
     const [whole, decimal = ""] = formatted.split(".");

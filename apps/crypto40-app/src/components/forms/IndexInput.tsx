@@ -75,9 +75,19 @@ export const IndexInput = ({
           return cleanedDecimal ? `${whole}.${cleanedDecimal}` : whole;
         })();
 
+    // Add comma formatting
+    const num = parseFloat(formattedBalance);
+    const formattedWithCommas = isNaN(num)
+      ? formattedBalance
+      : num.toLocaleString(undefined, {
+          style: "decimal",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        });
+
     return (
       <span suppressHydrationWarning className="text-xs text-gray-500 dark:text-gray-400">
-        {formattedBalance} CRYPTO40
+        {formattedWithCommas} CRYPTO40
       </span>
     );
   };

@@ -71,7 +71,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   };
 
-  const formattedIndexAmount =
+  const rawIndexAmount =
     isDemoMode && typeof indexAmount === "string"
       ? indexAmount
       : SmartFormatter.formatForDisplay(
@@ -80,7 +80,16 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           false,
         );
 
-  const formattedQuotedAmount =
+  const formattedIndexAmount =
+    isDemoMode && typeof indexAmount === "string"
+      ? parseFloat(indexAmount).toLocaleString(undefined, {
+          style: "decimal",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        })
+      : rawIndexAmount;
+
+  const rawQuotedAmount =
     isDemoMode && typeof quotedTokenAmount === "string"
       ? quotedTokenAmount
       : SmartFormatter.formatForDisplay(
@@ -88,6 +97,15 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           TokenMetadata[quotedToken].decimals,
           false,
         );
+
+  const formattedQuotedAmount =
+    isDemoMode && typeof quotedTokenAmount === "string"
+      ? parseFloat(quotedTokenAmount).toLocaleString(undefined, {
+          style: "decimal",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        })
+      : rawQuotedAmount;
 
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount;
@@ -97,9 +115,17 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
   const formatPrice = (price: number): string => {
     if (price < 0.01) {
-      return price.toFixed(6);
+      return price.toLocaleString(undefined, {
+        style: "decimal",
+        minimumFractionDigits: 6,
+        maximumFractionDigits: 6,
+      });
     }
-    return price.toFixed(2);
+    return price.toLocaleString(undefined, {
+      style: "decimal",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   };
 
   const calculateTokenAllocation = (allocation: number, indexAmount: string | bigint) => {
@@ -121,8 +147,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
       }
 
       const orderData = {
-        price: formattedQuotedAmount.toString(),
-        amount: formattedIndexAmount.toString(),
+        price: rawQuotedAmount.toString(),
+        amount: rawIndexAmount.toString(),
         orderTo: address,
         type: isIssuing ? "ISSUE" : "REDEEM",
         marketMaker: generateRandomAddress(),
@@ -131,13 +157,13 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
         tokenSentAddress: isIssuing
           ? TokenMetadata[SupportedTokens.usdc].address
           : SetTokenMetadata[selectedSetToken].token,
-        tokenSentAmount: isIssuing ? formattedQuotedAmount.toString() : formattedIndexAmount.toString(),
+        tokenSentAmount: isIssuing ? rawQuotedAmount.toString() : rawIndexAmount.toString(),
 
         tokenReceived: isIssuing ? selectedSetToken : SupportedTokens.usdc,
         tokenReceivedAddress: isIssuing
           ? SetTokenMetadata[selectedSetToken].token
           : TokenMetadata[SupportedTokens.usdc].address,
-        tokenReceivedAmount: isIssuing ? formattedIndexAmount.toString() : formattedQuotedAmount.toString(),
+        tokenReceivedAmount: isIssuing ? rawIndexAmount.toString() : rawQuotedAmount.toString(),
       };
 
       console.log("Submitting order:", orderData);
@@ -171,7 +197,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
   return (
     <div className="flex justify-center">
-      <Card variant="elevated" className="w-full max-w-md">
+      <Card variant="elevated" className="w-full max-w-lg">
         <div className="p-2">
           <Button onClick={handleBack} variant="ghost" size="sm" className="text-gray-600 font-bold">
             ← Back

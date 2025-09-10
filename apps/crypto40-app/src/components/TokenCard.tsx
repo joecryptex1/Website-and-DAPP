@@ -41,8 +41,12 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
   let balanceNumber: number;
 
   if (isDemoMode) {
-    formattedBalance = balance || "0";
-    balanceNumber = parseFloat(formattedBalance);
+    balanceNumber = parseFloat(balance || "0");
+    formattedBalance = balanceNumber.toLocaleString(undefined, {
+      style: "decimal",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
   } else {
     const balanceBigInt = BigInt(balance || "0");
     formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, decimals, false);
