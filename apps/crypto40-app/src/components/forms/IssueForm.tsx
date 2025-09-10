@@ -420,7 +420,7 @@ export const IssueForm = ({
     <div className="flex justify-center">
       <Card
         variant="elevated"
-        className={`w-full max-w-md`}
+        className={`w-full max-w-lg`}
         style={{
           height: currentAction !== TradeActions.info ? "auto" : "36.4rem",
         }}
