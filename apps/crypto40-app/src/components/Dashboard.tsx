@@ -124,7 +124,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {isLoading ? (
                 // Loading state
-                <TokenCard key="load-1" icon="" name="" symbol="" balance="0" decimals={18} isLoading={true} />
+                <TokenCard key="load-1" icon="" name="" symbol="" balance="0" decimals={2} isLoading={true} />
               ) : (
                 tokenHoldings.map((token) => (
                   <TokenCard
@@ -133,7 +133,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                     name={token.name}
                     symbol={token.symbol}
                     balance={token.balance}
-                    decimals={token.decimals}
+                    decimals={2}
                     isLoading={false}
                   />
                 ))

@@ -166,7 +166,19 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         ? SetTokenMetadata.crypto40.decimals
         : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
-    return isDemoMode ? amount.toString() : SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, false);
+    const formatted = isDemoMode
+      ? amount.toString()
+      : SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, false);
+
+    // Add comma formatting
+    const num = parseFloat(formatted);
+    if (isNaN(num)) return formatted;
+
+    return num.toLocaleString(undefined, {
+      style: "decimal",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
   };
 
   const steps = useMemo((): StepInfo[] => {
@@ -201,27 +213,58 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 }}
             >
-              <div className="flex items-center justify-between">
+              <div className="space-y-3">
                 <div className="flex items-center space-x-2">
                   <span className="text-sm text-gray-600 dark:text-gray-400">
                     {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                   </span>
-                  <span className="font-medium">
-                    {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
-                    {order.tokenReceived.toUpperCase()}
-                  </span>
+                  <div className="flex items-center space-x-1">
+                    <img
+                      src={
+                        order.tokenReceived === "crypto40"
+                          ? SetTokenMetadata.crypto40.icon
+                          : TokenMetadata[order.tokenReceived as SupportedTokens]?.icon
+                      }
+                      alt={order.tokenReceived}
+                      className="w-4 h-4 rounded-full"
+                    />
+                    <span className="font-medium">
+                      {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
+                      {order.tokenReceived.toUpperCase()}
+                    </span>
+                  </div>
                   <span className="text-gray-600 dark:text-gray-400">for</span>
-                  <span className="font-medium">
-                    {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent.toUpperCase()}
-                  </span>
+                  <div className="flex items-center space-x-1">
+                    <img
+                      src={
+                        order.tokenSent === "crypto40"
+                          ? SetTokenMetadata.crypto40.icon
+                          : TokenMetadata[order.tokenSent as SupportedTokens]?.icon
+                      }
+                      alt={order.tokenSent}
+                      className="w-4 h-4 rounded-full"
+                    />
+                    <span className="font-medium">
+                      {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent.toUpperCase()}
+                    </span>
+                  </div>
                 </div>
                 <motion.div
-                  className="text-sm text-gray-500 dark:text-gray-400"
+                  className="text-sm"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.4 }}
                 >
-                  TX: {order.transactionId.slice(0, 6)}...{order.transactionId.slice(-4)}
+                  <span className="text-gray-500 dark:text-gray-400">Transaction Hash: </span>
+                  <button
+                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline cursor-pointer font-mono"
+                    onClick={() => {
+                      // You can add functionality to copy to clipboard or open in explorer
+                      navigator.clipboard?.writeText(order.transactionId);
+                    }}
+                  >
+                    {order.transactionId.slice(0, 6)}...{order.transactionId.slice(-4)}
+                  </button>
                 </motion.div>
               </div>
             </motion.div>
