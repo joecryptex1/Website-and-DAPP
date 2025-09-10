@@ -31,7 +31,6 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
 
   // This is only for demo mode
   const {
-    data: tokenData,
     isLoading: isTokenDataLoading,
     error: tokenDataError,
     retry: retryTokenData,
@@ -40,7 +39,6 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
     enabled: isDemoMode,
   });
 
-  console.log("Token Data", tokenData);
   const basePrice = isDemoMode ? priceOneSetToken : oraclePrice > 0 ? oraclePrice : priceOneSetToken;
 
   const { simulatedPrice, generateNewPrice } = useDemoPriceSimulation({
