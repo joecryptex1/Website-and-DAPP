@@ -11,9 +11,10 @@ import { TYPOGRAPHY_STYLES } from "../constants/styles";
 export interface TokenPriceIndexProps {
   priceOneSetToken: number;
   oracleAddress?: `0x${string}`;
+  onPriceChange?: (price: number) => void;
 }
 
-export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceIndexProps) => {
+export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange }: TokenPriceIndexProps) => {
   const { selectedSetToken, isDemoMode } = useCrypto40Context();
   const setTokenMetadata = SetTokenMetadata[selectedSetToken];
   const refreshInterval = parseInt(process.env.NEXT_PUBLIC_ORACLE_REFRESH_INTERVAL || "10") * 1000;
@@ -107,6 +108,13 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress }: TokenPriceI
   const currentError = isDemoMode ? tokenDataError : oracleError;
 
   const retryFunction = isDemoMode ? retryTokenData : retryOracle;
+
+  // Update parent when price changes
+  useEffect(() => {
+    if (currentPrice > 0 && onPriceChange) {
+      onPriceChange(currentPrice);
+    }
+  }, [currentPrice, onPriceChange]);
 
   return (
     <div className="space-y-2">
