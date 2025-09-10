@@ -21,6 +21,7 @@ interface Crypto40ContextType {
   snapshots: Snapshot[] | null;
   userCurrentSetToken: UserSetToken | null;
   isLoading: boolean;
+  isDemoMode: boolean;
 }
 
 const Crypto40Context = createContext<Crypto40ContextType | undefined>(undefined);
@@ -35,6 +36,7 @@ export const useCrypto40Context = () => {
 
 export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
   const [selectedSetToken, setSelectedSetToken] = useState<SupportedSetTokens>(SupportedSetTokens.crypto40);
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const { data: crypto40Balance, isLoading } = useCrypto40Balance();
 
@@ -61,6 +63,7 @@ export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
         snapshots,
         userCurrentSetToken,
         isLoading,
+        isDemoMode,
       }}
     >
       {children}

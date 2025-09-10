@@ -122,6 +122,7 @@ export const IssueForm = ({
   });
   const [isCalculating, setIsCalculating] = useState(false);
   const calculationTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const [currentPrice, setCurrentPrice] = useState<number>(0);
 
   const resetValues = () => {
     setInputValue("");
@@ -235,7 +236,7 @@ export const IssueForm = ({
         clearTimeout(calculationTimeoutRef.current);
       }
 
-      if (!value || !setTokenPriceData) {
+      if (!value || currentPrice <= 0) {
         if (isIndex) {
           setQuotedTokenAmount("");
           setQuotedTokenAmountStr(""); // Add this line
@@ -254,7 +255,7 @@ export const IssueForm = ({
           if (isIndex) {
             // When index changes, update token amount
             const indexAmount = parseFloat(value);
-            const totalUSD = indexAmount * setTokenPriceData.priceOneSetToken;
+            const totalUSD = indexAmount * currentPrice;
             const newTokenAmount = formatNumber(totalUSD);
 
             setQuotedTokenAmount(newTokenAmount);
@@ -267,7 +268,7 @@ export const IssueForm = ({
           } else {
             // When token changes, update index amount
             const tokenAmount = parseFloat(value);
-            const indexAmount = tokenAmount / setTokenPriceData.priceOneSetToken;
+            const indexAmount = tokenAmount / currentPrice;
             const indexAmountString = formatNumber(indexAmount);
 
             setInputValue(indexAmountString);
@@ -291,7 +292,7 @@ export const IssueForm = ({
         calculationTimeoutRef.current = setTimeout(calculate, 500);
       }
     },
-    [setTokenPriceData, quotedToken, TokenMetadata, selectedSetToken, isDemoMode],
+    [currentPrice, quotedToken, TokenMetadata, selectedSetToken, isDemoMode],
   );
 
   useEffect(() => {
@@ -475,6 +476,7 @@ export const IssueForm = ({
                       : 0
                   }
                   oracleAddress={process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`}
+                  onPriceChange={setCurrentPrice}
                 />
 
                 {currentAction === TradeActions.issue && (
