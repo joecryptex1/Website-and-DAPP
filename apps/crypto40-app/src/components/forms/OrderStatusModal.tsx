@@ -40,25 +40,19 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
       delay: 2,
     },
     {
-      title: "Order Filling",
-      description: "Market makers are processing your order",
-      status: "upcoming",
-      delay: 3,
-    },
-    {
       title: "Order Filled",
       description: "Market makers have filled your order",
       status: "upcoming",
       delay: 2,
     },
     {
-      title: "Order Settlement",
-      description: "Order is being settled on-chain",
+      title: "Order Sent to Custody",
+      description: "Order has been sent to custody",
       status: "upcoming",
       delay: 3,
     },
     {
-      title: "Completed",
+      title: "Order Completed",
       description: "Order has been successfully executed and settled",
       status: "upcoming",
       delay: 1,

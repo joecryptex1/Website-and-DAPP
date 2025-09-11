@@ -44,7 +44,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
 
   const { simulatedPrice, generateNewPrice } = useDemoPriceSimulation({
     basePrice,
-    variancePercent: 20,
+    variancePercent: 1,
   });
 
   useEffect(() => {
@@ -73,13 +73,14 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
       } else {
         await retryOracle();
       }
+      generateNewPrice();
       setCountdown(refreshInterval / 1000);
     } catch (error) {
       console.error("Manual refresh failed:", error);
     } finally {
       setIsRefreshing(false);
     }
-  }, [isDemoMode, retryTokenData, retryOracle, refreshInterval, isRefreshing]);
+  }, [isDemoMode, retryTokenData, retryOracle, refreshInterval, isRefreshing, generateNewPrice]);
 
   useEffect(() => {
     if (!isDemoMode && !oracleAddress) return;

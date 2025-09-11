@@ -16,7 +16,7 @@ export interface TokenInputProps {
   onBlur: () => void;
   setInputToken: (token: SupportedTokens) => void;
   onChange: (value: string) => void;
-  onSetMaxAmount: (amount: bigint) => void;
+  onSetMaxAmount?: (amount: bigint) => void;
   isIssuing: boolean;
   inputClassName?: string;
   disabled?: boolean;
@@ -50,7 +50,7 @@ export const TokenInput = ({
 
   const handleMaxClick = () => {
     if (tokensBalances) {
-      onSetMaxAmount(tokensBalances[inputToken].balance);
+      onSetMaxAmount?.(tokensBalances[inputToken].balance);
     }
   };
 
@@ -111,19 +111,22 @@ export const TokenInput = ({
 
                 {/* Balance and MAX Button */}
                 <div className="flex items-center justify-end gap-2">
-                  {isIssuing && tokensBalances && tokensBalances[inputToken]?.balance > BigInt(0) && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleMaxClick();
-                      }}
-                      className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
-                    >
-                      MAX
-                    </Button>
-                  )}
+                  {isIssuing &&
+                    !value.includes("Expected Amount") &&
+                    tokensBalances &&
+                    tokensBalances[inputToken]?.balance > BigInt(0) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMaxClick();
+                        }}
+                        className="text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 py-0 h-5"
+                      >
+                        MAX
+                      </Button>
+                    )}
                   {tokensBalances && tokensBalances[inputToken] && (
                     <span className="text-xs text-gray-500 dark:text-gray-400">
                       {formatBalance(tokensBalances[inputToken].balance)} {tokenMetadata.symbol}

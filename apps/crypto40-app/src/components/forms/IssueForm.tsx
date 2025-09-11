@@ -307,6 +307,18 @@ export const IssueForm = ({
     }
   }, [quotedToken, selectedSetToken]);
 
+  // This is to handle price changes on the input
+  useEffect(() => {
+    const newPrice = setTokenPriceData?.priceOneSetToken || 0;
+    if (newPrice > 0) {
+      if (currentInputType === InputTypes.index && indexAmountStr) {
+        debouncedCalculate(indexAmountStr, true, true);
+      } else if (currentInputType === InputTypes.other && quotedTokenAmountStr) {
+        debouncedCalculate(quotedTokenAmountStr, false, true);
+      }
+    }
+  }, [currentPrice, setTokenPriceData]);
+
   if (!mounted) {
     return (
       <div className="flex justify-center items-center py-12">
@@ -560,7 +572,7 @@ export const IssueForm = ({
                       setInputToken={(token: SupportedTokens) => setQuotedToken(token)}
                       onChange={(event: string) => handleTokenAmountChange(event)}
                       onSetMaxAmount={handleTokenMaxAmount}
-                      isIssuing={currentAction === TradeActions.redeem}
+                      isIssuing={false}
                       inputClassName={
                         currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
                           ? "animate-pulse"

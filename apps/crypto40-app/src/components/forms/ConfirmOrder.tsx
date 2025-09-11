@@ -128,14 +128,31 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     });
   };
 
-  const calculateTokenAllocation = (allocation: number, indexAmount: string | bigint) => {
-    const amount = typeof indexAmount === "string" ? parseFloat(indexAmount) : Number(indexAmount);
+  const calculateUsdAllocation = (allocation: number, totalUsdAmount: string | bigint) => {
+    const amount = typeof totalUsdAmount === "string" ? parseFloat(totalUsdAmount) : Number(totalUsdAmount);
     return (allocation / 100) * amount;
   };
 
-  const calculateUsdValue = (tokenAmount: number, tokenPrice: number) => {
-    return tokenAmount * tokenPrice;
+  const calculateTokenAmount = (usdAmount: number, tokenPrice: number) => {
+    return usdAmount / tokenPrice;
   };
+
+  const FEE_PERCENTAGE = 1.5;
+
+  const calculateFee = (amount: string | bigint) => {
+    const numAmount = typeof amount === "string" ? parseFloat(amount) : Number(amount);
+    return (numAmount * FEE_PERCENTAGE) / 100;
+  };
+
+  const calculateAmountAfterFee = (amount: string | bigint) => {
+    const numAmount = typeof amount === "string" ? parseFloat(amount) : Number(amount);
+    const fee = calculateFee(amount);
+    return numAmount - fee;
+  };
+
+  // Calculate amounts after fee
+  const amountAfterFee = calculateAmountAfterFee(quotedTokenAmount);
+  const expectedIndexAmount = amountAfterFee / priceOneSetToken;
 
   const handleConfirmOrder = async () => {
     try {
@@ -273,18 +290,20 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-1">
-                <span className="text-gray-600 dark:text-gray-400">Fee</span>
-                <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">FREE</span>
+                <span className="text-gray-600 dark:text-gray-400">Slippage Tolerance</span>
+                <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded">{FEE_PERCENTAGE}%</span>
               </div>
-              <div className="text-right text-gray-900">$0.00</div>
+              <div className="text-right text-gray-900">
+                ${formatNumber(calculateFee(quotedTokenAmount), 2)} {quotedToken.toUpperCase()}
+              </div>
             </div>
 
             <div className="flex justify-between items-center">
               <span className="text-gray-600 dark:text-gray-400">Expected to receive</span>
               <div className="text-right font-medium">
                 {isIssuing
-                  ? `${formattedIndexAmount} ${selectedSetToken.toUpperCase()}`
-                  : `${formattedQuotedAmount} ${quotedToken.toUpperCase()}`}
+                  ? `${formatNumber(expectedIndexAmount, 4)} ${selectedSetToken.toUpperCase()}`
+                  : `${formatNumber(amountAfterFee, 2)} ${quotedToken.toUpperCase()}`}
               </div>
             </div>
           </div>
@@ -313,8 +332,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
                     if (!assetData) return null;
 
-                    const tokenAmount = calculateTokenAllocation(assetData.allocation, indexAmount);
-                    const usdValue = calculateUsdValue(tokenAmount, coin.current_price);
+                    const usdValue = calculateUsdAllocation(assetData.allocation, quotedTokenAmount);
+                    const tokenAmount = calculateTokenAmount(usdValue, coin.current_price);
 
                     return (
                       <div
@@ -338,7 +357,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                         <div className="flex-1 text-right">
                           <div className="text-sm text-gray-600">{assetData.allocation}%</div>
                           <div className="font-medium">
-                            {tokenAmount.toFixed(4)} {assetData.ticker}
+                            {tokenAmount.toFixed(8)} {assetData.ticker}
                           </div>
                         </div>
 
