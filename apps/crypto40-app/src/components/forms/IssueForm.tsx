@@ -572,7 +572,7 @@ export const IssueForm = ({
                       setInputToken={(token: SupportedTokens) => setQuotedToken(token)}
                       onChange={(event: string) => handleTokenAmountChange(event)}
                       onSetMaxAmount={handleTokenMaxAmount}
-                      isIssuing={currentAction === TradeActions.redeem}
+                      isIssuing={false}
                       inputClassName={
                         currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
                           ? "animate-pulse"
