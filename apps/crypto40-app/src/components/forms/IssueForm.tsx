@@ -307,6 +307,18 @@ export const IssueForm = ({
     }
   }, [quotedToken, selectedSetToken]);
 
+  // This is to handle price changes on the input
+  useEffect(() => {
+    const newPrice = setTokenPriceData?.priceOneSetToken || 0;
+    if (newPrice > 0) {
+      if (currentInputType === InputTypes.index && indexAmountStr) {
+        debouncedCalculate(indexAmountStr, true, true);
+      } else if (currentInputType === InputTypes.other && quotedTokenAmountStr) {
+        debouncedCalculate(quotedTokenAmountStr, false, true);
+      }
+    }
+  }, [currentPrice, setTokenPriceData]);
+
   if (!mounted) {
     return (
       <div className="flex justify-center items-center py-12">
