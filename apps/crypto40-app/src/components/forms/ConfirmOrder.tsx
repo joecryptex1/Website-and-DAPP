@@ -396,8 +396,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
             {!isConnected || !address
               ? "Connect Wallet to Continue"
               : isSubmitting
-                ? `Confirming ${isIssuing ? "Issue" : "Redeem"}...`
-                : `Confirm ${isIssuing ? "Issue" : "Redeem"}`}
+                ? `Confirming Order...`
+                : `Confirm Order`}
           </Button>
         </div>
       </Card>

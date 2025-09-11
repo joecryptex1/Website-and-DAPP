@@ -85,7 +85,7 @@ export const TxButton = ({
       className="w-full bg-purple-deep hover:bg-purple-vibrant"
       size="lg"
     >
-      {isIssuing ? "Issue" : "Redeem"}
+      Request for Quote
     </Button>
   );
 };
