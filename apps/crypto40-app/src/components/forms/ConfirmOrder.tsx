@@ -169,7 +169,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
         orderTo: address,
         type: isIssuing ? "ISSUE" : "REDEEM",
         marketMaker: generateRandomAddress(),
-        fee: "0",
+        fee: calculateFee(quotedTokenAmount).toString(),
         tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
         tokenSentAddress: isIssuing
           ? TokenMetadata[SupportedTokens.usdc].address
@@ -180,7 +180,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
         tokenReceivedAddress: isIssuing
           ? SetTokenMetadata[selectedSetToken].token
           : TokenMetadata[SupportedTokens.usdc].address,
-        tokenReceivedAmount: isIssuing ? rawIndexAmount.toString() : rawQuotedAmount.toString(),
+        tokenReceivedAmount: isIssuing ? expectedIndexAmount.toString() : amountAfterFee.toString(),
       };
 
       console.log("Submitting order:", orderData);

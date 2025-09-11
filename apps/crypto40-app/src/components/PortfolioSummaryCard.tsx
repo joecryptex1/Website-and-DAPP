@@ -3,7 +3,7 @@
 import { useTotalPortfolioValue } from "../hooks/useTotalPortfolioValue";
 
 export default function PortfolioSummaryCard() {
-  const { totalValue, dailyChange, dailyChangePercent, isLoading, error } = useTotalPortfolioValue();
+  const { totalValue, isLoading, error } = useTotalPortfolioValue();
 
   if (isLoading) {
     return (
@@ -43,7 +43,11 @@ export default function PortfolioSummaryCard() {
     );
   }
 
-  const isPositiveChange = dailyChange >= 0;
+  // Static values for demo
+  const dailyChangePercent = 3.05;
+  const dailyChange = (totalValue * dailyChangePercent) / 100;
+  const isPositiveChange = true;
+
   const formattedTotalValue = totalValue.toLocaleString(undefined, {
     style: "currency",
     currency: "USD",
@@ -58,7 +62,7 @@ export default function PortfolioSummaryCard() {
     maximumFractionDigits: 2,
   });
 
-  const formattedChangePercent = Math.abs(dailyChangePercent).toFixed(2);
+  const formattedChangePercent = dailyChangePercent.toFixed(2);
 
   return (
     <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-800">
