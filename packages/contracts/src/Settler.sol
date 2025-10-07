@@ -26,10 +26,11 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   struct Order {
     int256 orderId;
-    uint256 minReceived;
+    uint256 expectedAmount;
     uint256 nonce;
-    address user;
     uint256 deposit;
+    uint256 maxSlippage;
+    address user;
     uint32 openDeadline;
     uint32 fillDeadline;
     OrderType orderType;
@@ -185,45 +186,59 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     return calculatedUSDAmount;
   }
 
+  // Calculate max slippage amount
+  function calculateMaxSlippageAmount(uint256 _slippage, uint256 _amount) public pure returns (uint256) {
+    // slippage is in basis points, e.g., 1500 = 1.5% so we divide by 100000
+    return (_amount * _slippage) / 100000;
+  }
+
   // it might make more sense to have two functions for this instead of trying to do all in create order
 
-  function createOrder(uint256 _amount, uint256 _orderType) external onlyAllowedInstitutions whenNotPaused {
-    uint256 minReceived;
+  function createOrder(
+    uint256 _amount,
+    uint256 _orderType,
+    uint256 _maxSlippage
+  ) external onlyAllowedInstitutions whenNotPaused {
+    uint256 expectedAmount;
     // we should add in this order the deviation
     if (_orderType == uint256(OrderType.BUY)) {
-      minReceived = calculateCrypto40Amount(_amount);
+      expectedAmount = calculateCrypto40Amount(_amount);
     } else {
       if (TOKEN.balanceOf(msg.sender) < _amount) revert InsufficientBalance();
-      minReceived = calculateUSDAmount(_amount);
-      TOKEN.burn(msg.sender, _amount);
+      expectedAmount = calculateUSDAmount(_amount);
     }
     uint256 nonce = _useNonce(msg.sender);
     currentOrderId++;
     orders[currentOrderId] = Order({
       orderId: currentOrderId,
-      minReceived: minReceived,
+      expectedAmount: expectedAmount,
       nonce: nonce,
       user: msg.sender,
       deposit: _amount,
       openDeadline: uint32(block.timestamp + openDeadlineConfig),
       fillDeadline: uint32(block.timestamp + fillDeadlineConfig),
-      orderType: OrderType(_orderType)
+      orderType: OrderType(_orderType),
+      maxSlippage: _maxSlippage
     });
     usedNonces[msg.sender][nonce] = true;
     orderStatus[currentOrderId] = OrderStatus.OPEN;
     //This can be improved
     if (_orderType == uint256(OrderType.BUY)) {
       IERC20Metadata(USDC_TOKEN).transferFrom(msg.sender, address(this), _amount);
+    } else {
+      TOKEN.transferFrom(msg.sender, address(this), _amount);
     }
+
     emit OrderCreated(
       currentOrderId,
       msg.sender,
       nonce,
-      minReceived,
+      expectedAmount,
       _amount,
       uint32(block.timestamp + openDeadlineConfig),
       uint32(block.timestamp + fillDeadlineConfig),
-      _orderType
+      _orderType,
+      _maxSlippage
     );
   }
 
@@ -236,17 +251,30 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orders[_orderId].orderType == OrderType.BUY) {
       IERC20Metadata(USDC_TOKEN).transfer(orders[_orderId].user, orders[_orderId].deposit);
     } else {
-      TOKEN.mint(orders[_orderId].user, orders[_orderId].deposit);
+      IERC20Metadata(address(TOKEN)).transfer(orders[_orderId].user, orders[_orderId].deposit);
     }
     emit OrderCancelled(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
-  function takeOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
+  function takeOrder(
+    int256 _orderId,
+    uint256 _proposedAmount
+  ) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
     orderStatus[_orderId] = OrderStatus.FILLING;
     orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
+    uint256 maxSlippageAmount = calculateMaxSlippageAmount(
+      orders[_orderId].maxSlippage,
+      orders[_orderId].expectedAmount
+    );
+    if (
+      _proposedAmount < orders[_orderId].expectedAmount - maxSlippageAmount ||
+      _proposedAmount > orders[_orderId].expectedAmount + maxSlippageAmount
+    ) revert SlippageTooHigh();
     if (orders[_orderId].orderType == OrderType.BUY) {
       IERC20Metadata(USDC_TOKEN).transfer(institutionToCustody[orders[_orderId].user], orders[_orderId].deposit);
+    } else {
+      TOKEN.burn(address(this), orders[_orderId].deposit);
     }
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
@@ -256,13 +284,9 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     orderStatus[_orderId] = OrderStatus.COMPLETED;
     completedOrders[_orderId] = orders[_orderId];
     if (orders[_orderId].orderType == OrderType.BUY) {
-      TOKEN.mint(orders[_orderId].user, orders[_orderId].minReceived);
+      TOKEN.mint(orders[_orderId].user, orders[_orderId].expectedAmount);
     } else {
-      // This should be USDC
-      IERC20Metadata(USDC_TOKEN).transfer(
-        orders[_orderId].user, // Should this be the custody or the user?
-        orders[_orderId].minReceived
-      );
+      IERC20Metadata(USDC_TOKEN).transfer(orders[_orderId].user, orders[_orderId].expectedAmount);
     }
     emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
   }

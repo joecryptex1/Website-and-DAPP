@@ -12,4 +12,6 @@ interface ITokenIndex is IERC20 {
   function setTransferable(bool _transferable) external;
   function transfer(address _to, uint256 _amount) external returns (bool);
   function transferFrom(address _from, address _to, uint256 _amount) external returns (bool);
+  function addToTransferList(address _user) external;
+  function removeFromTransferList(address _user) external;
 }
