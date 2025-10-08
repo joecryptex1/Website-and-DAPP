@@ -550,7 +550,7 @@ export const IssueForm = ({
                       onBlur={() => setCurrentInputType(InputTypes.index)}
                       onChange={handleIndexAmountChange}
                       onSetMaxAmount={handleIndexMaxAmount}
-                      isIssuing={currentAction === TradeActions.redeem}
+                      isIssuing={false}
                       inputClassName={
                         currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
                           ? "animate-pulse"
