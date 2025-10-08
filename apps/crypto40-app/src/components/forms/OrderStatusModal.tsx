@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constants/tokens";
 import { SmartFormatter } from "../../utils/bigint";
 import CircularProgress from "../CircularProgress";
+import ConfirmationModal from "./ConfirmationModal";
 
 interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenSent: string;
@@ -30,88 +31,89 @@ interface StepInfo {
 const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [currentStepProgress, setCurrentStepProgress] = useState(0);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const stepData: StepInfo[] = [
-    {
-      title: "Order Created",
-      description: "Your order has been created and is open for filling",
-      status: "upcoming",
-      delay: 2,
-    },
-    {
-      title: "Order Filled",
-      description: "Market makers have filled your order",
-      status: "upcoming",
-      delay: 2,
-    },
-    {
-      title: "Order Sent to Custody",
-      description: "Order has been sent to custody",
-      status: "upcoming",
-      delay: 3,
-    },
-    {
-      title: "Order Completed",
-      description: "Order has been successfully executed and settled",
-      status: "upcoming",
-      delay: 1,
-    },
-  ];
+  const stepData: StepInfo[] = useMemo(
+    () => [
+      {
+        title: "Order Created",
+        description: "Your order has been created and is open for filling",
+        status: "upcoming",
+        delay: 2,
+      },
+      // {
+      //   title: "Order Filled",
+      //   description: "Market makers have filled your order",
+      //   status: "upcoming",
+      //   delay: 2,
+      // },
+      // {
+      //   title: "Order Sent to Custody",
+      //   description: "Order has been sent to custody",
+      //   status: "upcoming",
+      //   delay: 3,
+      // },
+      {
+        title: "Order Completed",
+        description: "Order has been successfully executed and settled",
+        status: "upcoming",
+        delay: 2,
+      },
+    ],
+    [],
+  );
 
   useEffect(() => {
     if (!isOpen) {
       setCurrentStepIndex(0);
       setCurrentStepProgress(0);
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) {
+      setShowConfirmation(false);
       return;
     }
 
     if (currentStepIndex >= stepData.length) {
-      return;
+      const timer = setTimeout(() => {
+        setShowConfirmation(true);
+      }, 1000);
+      return () => clearTimeout(timer);
     }
 
     const currentStep = stepData[currentStepIndex];
     const stepDuration = currentStep.delay * 1000;
-
-    if (currentStepIndex === stepData.length - 1 && stepDuration === 0) {
-      setCurrentStepProgress(100);
-      return;
-    }
-
     const startTime = Date.now();
-    const intervalId = setInterval(() => {
+    let completionTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const interval = setInterval(() => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min((elapsed / stepDuration) * 100, 100);
-      setCurrentStepProgress(progress);
 
       if (progress >= 100) {
-        clearInterval(intervalId);
-        setTimeout(() => {
-          setCurrentStepIndex((prev) => prev + 1);
-          setCurrentStepProgress(0);
+        clearInterval(interval);
+        setCurrentStepProgress(100);
 
-          if (currentStepIndex === 0) {
-            updateOrderStatus("FILLING");
-          } else if (currentStepIndex === 1) {
-            updateOrderStatus("FILLED");
-          } else if (currentStepIndex === 2) {
-            updateOrderStatus("FILLED");
-          } else if (currentStepIndex === 3) {
+        if (currentStepIndex === stepData.length - 1) {
+          completionTimer = setTimeout(() => {
             updateOrderStatus("COMPLETED");
-          }
-        }, 200);
+            setCurrentStepIndex((prev) => prev + 1);
+          }, 500);
+        } else {
+          completionTimer = setTimeout(() => {
+            setCurrentStepIndex((prev) => prev + 1);
+            setCurrentStepProgress(0);
+            updateOrderStatus(currentStepIndex === 0 ? "FILLING" : "FILLED");
+          }, 500);
+        }
+      } else {
+        setCurrentStepProgress(progress);
       }
     }, 50);
 
     return () => {
-      clearInterval(intervalId);
+      clearInterval(interval);
+      if (completionTimer) clearTimeout(completionTimer);
     };
-  }, [isOpen, currentStepIndex]);
+  }, [isOpen, currentStepIndex, stepData.length, order.id]);
 
   const updateOrderStatus = async (newStatus: string) => {
     try {
@@ -176,175 +178,184 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   };
 
   const steps = useMemo((): StepInfo[] => {
-    const allSteps = stepData.map((step, index) => ({
-      ...step,
-      status:
-        index < currentStepIndex
-          ? ("completed" as const)
-          : index === currentStepIndex
-            ? ("current" as const)
-            : ("upcoming" as const),
-      progress: index === currentStepIndex ? currentStepProgress : undefined,
-    }));
+    const allSteps = stepData.map((step, index) => {
+      const isLastStep = index === stepData.length - 1;
+      const isLastStepComplete = isLastStep && currentStepIndex === index && currentStepProgress >= 100;
+
+      return {
+        ...step,
+        status:
+          index < currentStepIndex || isLastStepComplete
+            ? ("completed" as const)
+            : index === currentStepIndex
+              ? ("current" as const)
+              : ("upcoming" as const),
+        progress: index === currentStepIndex && !isLastStepComplete ? currentStepProgress : undefined,
+      };
+    });
 
     return allSteps;
-  }, [currentStepIndex, currentStepProgress]);
+  }, [currentStepIndex, currentStepProgress, stepData.length]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Order Status" size="md">
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className="space-y-6"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.3 }}
-          >
+    <>
+      <Modal isOpen={isOpen && !showConfirmation} onClose={onClose} title="Order Status" size="md">
+        <AnimatePresence mode="wait">
+          {isOpen && !showConfirmation && (
             <motion.div
-              className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
+              className="space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: 0.3 }}
             >
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
-                  </span>
-                  <div className="flex items-center space-x-1">
-                    <img
-                      src={
-                        order.tokenReceived === "crypto40"
-                          ? SetTokenMetadata.crypto40.icon
-                          : TokenMetadata[order.tokenReceived as SupportedTokens]?.icon
-                      }
-                      alt={order.tokenReceived}
-                      className="w-4 h-4 rounded-full"
-                    />
-                    <span className="font-medium">
-                      {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
-                      {order.tokenReceived.toUpperCase()}
+              <motion.div
+                className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.2 }}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">
+                      {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
                     </span>
+                    <div className="flex items-center space-x-1">
+                      <img
+                        src={
+                          order.tokenReceived === "crypto40"
+                            ? SetTokenMetadata.crypto40.icon
+                            : TokenMetadata[order.tokenReceived as SupportedTokens]?.icon
+                        }
+                        alt={order.tokenReceived}
+                        className="w-4 h-4 rounded-full"
+                      />
+                      <span className="font-medium">
+                        {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
+                        {order.tokenReceived.toUpperCase()}
+                      </span>
+                    </div>
+                    <span className="text-gray-600 dark:text-gray-400">for</span>
+                    <div className="flex items-center space-x-1">
+                      <img
+                        src={
+                          order.tokenSent === "crypto40"
+                            ? SetTokenMetadata.crypto40.icon
+                            : TokenMetadata[order.tokenSent as SupportedTokens]?.icon
+                        }
+                        alt={order.tokenSent}
+                        className="w-4 h-4 rounded-full"
+                      />
+                      <span className="font-medium">
+                        {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent.toUpperCase()}
+                      </span>
+                    </div>
                   </div>
-                  <span className="text-gray-600 dark:text-gray-400">for</span>
-                  <div className="flex items-center space-x-1">
-                    <img
-                      src={
-                        order.tokenSent === "crypto40"
-                          ? SetTokenMetadata.crypto40.icon
-                          : TokenMetadata[order.tokenSent as SupportedTokens]?.icon
-                      }
-                      alt={order.tokenSent}
-                      className="w-4 h-4 rounded-full"
-                    />
-                    <span className="font-medium">
-                      {formatTokenAmount(order.tokenSentAmount, order.tokenSent)} {order.tokenSent.toUpperCase()}
-                    </span>
-                  </div>
-                </div>
-                <motion.div
-                  className="text-sm"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                >
-                  <span className="text-gray-500 dark:text-gray-400">Transaction Hash: </span>
-                  <button
-                    className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline cursor-pointer font-mono"
-                    onClick={() => {
-                      // You can add functionality to copy to clipboard or open in explorer
-                      navigator.clipboard?.writeText(order.transactionId);
-                    }}
+                  <motion.div
+                    className="text-sm"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.4 }}
                   >
-                    {order.transactionId.slice(0, 6)}...{order.transactionId.slice(-4)}
-                  </button>
-                </motion.div>
-              </div>
-            </motion.div>
-
-            <div className="space-y-4">
-              {steps.map((step, index) => (
-                <motion.div
-                  key={step.title}
-                  className="relative"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.3 + index * 0.1 }}
-                >
-                  {index < steps.length - 1 && (
-                    <motion.div
-                      className={`absolute left-[15px] top-[30px] w-0.5 h-full -ml-px
-                        ${step.status === "completed" ? "bg-purple-deep" : "bg-gray-300 dark:bg-gray-700"}`}
-                      initial={{ scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={{ duration: 0.4, delay: 0.5 + index * 0.1 }}
-                    />
-                  )}
-
-                  <div className="relative flex items-start group">
-                    <motion.div
-                      className={`flex h-8 w-8 items-center justify-center rounded-full
-                        ${
-                          step.status === "completed"
-                            ? "bg-purple-deep"
-                            : step.status === "current"
-                              ? "bg-transparent"
-                              : "bg-gray-200 dark:bg-gray-800"
-                        }`}
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 260,
-                        damping: 20,
-                        delay: 0.4 + index * 0.1,
+                    <span className="text-gray-500 dark:text-gray-400">Transaction Hash: </span>
+                    <button
+                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline cursor-pointer font-mono"
+                      onClick={() => {
+                        // You can add functionality to copy to clipboard or open in explorer
+                        navigator.clipboard?.writeText(order.transactionId);
                       }}
                     >
-                      {step.status === "completed" ? (
-                        <motion.svg
-                          className="h-5 w-5 text-white bg-purple-deep"
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                          initial={{ pathLength: 0, opacity: 0 }}
-                          animate={{ pathLength: 1, opacity: 1 }}
-                          transition={{ duration: 0.3, delay: 0.5 + index * 0.1 }}
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </motion.svg>
-                      ) : step.status === "current" ? (
-                        <CircularProgress progress={step.progress || 0} />
-                      ) : (
-                        <motion.div
-                          className="h-2.5 w-2.5 rounded-full bg-gray-400 dark:bg-gray-600"
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{ delay: 0.5 + index * 0.1 }}
-                        />
-                      )}
-                    </motion.div>
+                      {order.transactionId.slice(0, 6)}...{order.transactionId.slice(-4)}
+                    </button>
+                  </motion.div>
+                </div>
+              </motion.div>
 
-                    <motion.div
-                      className="ml-4 min-w-0 flex-1"
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + index * 0.1 }}
-                    >
-                      <div className="text-sm font-medium text-gray-900 dark:text-white">{step.title}</div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">{step.description}</div>
-                    </motion.div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Modal>
+              <div className="space-y-4">
+                {steps.map((step, index) => (
+                  <motion.div
+                    key={step.title}
+                    className="relative"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3 + index * 0.1 }}
+                  >
+                    {index < steps.length - 1 && (
+                      <motion.div
+                        className={`absolute left-[15px] top-[30px] w-0.5 h-full -ml-px
+                          ${step.status === "completed" ? "bg-purple-deep" : "bg-gray-300 dark:bg-gray-700"}`}
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={{ duration: 0.4, delay: 0.5 + index * 0.1 }}
+                      />
+                    )}
+
+                    <div className="relative flex items-start group">
+                      <motion.div
+                        className={`flex h-8 w-8 items-center justify-center rounded-full
+                          ${
+                            step.status === "completed"
+                              ? "bg-purple-deep"
+                              : step.status === "current"
+                                ? "bg-transparent"
+                                : "bg-gray-200 dark:bg-gray-800"
+                          }`}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 260,
+                          damping: 20,
+                          delay: 0.4 + index * 0.1,
+                        }}
+                      >
+                        {step.status === "completed" ? (
+                          <motion.svg
+                            className="h-5 w-5 text-white bg-purple-deep"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            initial={{ pathLength: 0, opacity: 0 }}
+                            animate={{ pathLength: 1, opacity: 1 }}
+                            transition={{ duration: 0.3, delay: 0.5 + index * 0.1 }}
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                              clipRule="evenodd"
+                            />
+                          </motion.svg>
+                        ) : step.status === "current" ? (
+                          <CircularProgress progress={step.progress || 0} />
+                        ) : (
+                          <motion.div
+                            className="h-2.5 w-2.5 rounded-full bg-gray-400 dark:bg-gray-600"
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ delay: 0.5 + index * 0.1 }}
+                          />
+                        )}
+                      </motion.div>
+
+                      <motion.div
+                        className="ml-4 min-w-0 flex-1"
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.4 + index * 0.1 }}
+                      >
+                        <div className="text-sm font-medium text-gray-900 dark:text-white">{step.title}</div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">{step.description}</div>
+                      </motion.div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Modal>
+
+      {isOpen && showConfirmation && <ConfirmationModal isOpen={true} onClose={onClose} order={order} />}
+    </>
   );
 };
 

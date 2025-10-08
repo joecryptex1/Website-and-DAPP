@@ -47,14 +47,14 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
     variancePercent: 1,
   });
 
-  useEffect(() => {
-    console.log("Price calculation:", {
-      isDemoMode,
-      basePrice,
-      priceOneSetToken,
-      currentPrice: simulatedPrice,
-    });
-  }, [isDemoMode, basePrice, priceOneSetToken, simulatedPrice]);
+  // useEffect(() => {
+  //   console.log("Price calculation:", {
+  //     isDemoMode,
+  //     basePrice,
+  //     priceOneSetToken,
+  //     currentPrice: simulatedPrice,
+  //   });
+  // }, [isDemoMode, basePrice, priceOneSetToken, simulatedPrice]);
 
   // Generate initial random price when component loads or base price changes
   useEffect(() => {
