@@ -3,7 +3,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useTokenHoldings } from "./useTokenHoldings";
 import { useTokenPrice } from "./useTokenPrice";
-import { SmartFormatter } from "../utils/bigint";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 interface PortfolioValue {
@@ -24,8 +23,6 @@ interface TokenHoldingValue {
 export const useTotalPortfolioValue = (): PortfolioValue => {
   const { holdings, isLoading: holdingsLoading, error: holdingsError } = useTokenHoldings();
   const [previousValue, setPreviousValue] = useState<number | null>(null);
-
-  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const tokenHoldings = useMemo(() => {
     return holdings.map((holding) => {
@@ -95,17 +92,9 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       }
 
       if (priceData?.priceUSD) {
-        let balanceNumber: number;
-        if (isDemoMode) {
-          // In demo mode, parse the decimal string directly
-          balanceNumber = parseFloat(holding.balance || "0");
-        } else {
-          // In regular mode, use BigInt conversion
-          const balanceBigInt = BigInt(holding.balance || "0");
-          const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, holding.decimals, false);
-          balanceNumber = parseFloat(formattedBalance) || 0;
-        }
-
+        // Balance is already formatted as a decimal string from useTokenHoldings
+        // (works for both demo mode and on-chain mode)
+        const balanceNumber = parseFloat(holding.balance || "0");
         const tokenValue = balanceNumber * priceData.priceUSD;
 
         tokenValues.push({
@@ -124,7 +113,7 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       tokenValues,
       isLoading: anyPriceLoading,
     };
-  }, [tokenHoldings, tokenPrices, holdingsLoading, holdingsError, isDemoMode]);
+  }, [tokenHoldings, tokenPrices, holdingsLoading, holdingsError]);
 
   useEffect(() => {
     if (!portfolioCalculation.isLoading && portfolioCalculation.totalValue > 0) {

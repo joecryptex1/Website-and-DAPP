@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useAccount } from "wagmi";
+import { useOnChainBalances } from "./useContract";
+import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "@/constants/tokens";
 
 interface TokenBalance {
   tokenAddress: string;
@@ -19,7 +21,13 @@ export const useTokenHoldings = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchHoldings = async () => {
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  // Get on-chain balances
+  const onChainBalances = useOnChainBalances();
+
+  // Fetch holdings from database (demo mode)
+  const fetchDatabaseHoldings = async () => {
     if (!address) {
       setHoldings([]);
       return;
@@ -30,13 +38,12 @@ export const useTokenHoldings = () => {
 
     try {
       const response = await fetch(`/api/bank?address=${address}`);
-
       if (!response.ok) {
         throw new Error(`Failed to fetch holdings: ${response.statusText}`);
       }
 
       const data: TokenHoldingsResponse = await response.json();
-      console.log("Token holdings:", data);
+      console.log("Token holdings (database):", data);
       setHoldings(data.balances || []);
     } catch (err) {
       console.error("Error fetching token holdings:", err);
@@ -47,13 +54,60 @@ export const useTokenHoldings = () => {
     }
   };
 
-  const refreshHoldings = () => {
-    fetchHoldings();
+  // Get on-chain holdings
+  const getOnChainHoldings = () => {
+    if (!address) {
+      setHoldings([]);
+      return;
+    }
+
+    setIsLoading(onChainBalances.isLoading);
+
+    if (onChainBalances.isLoading) {
+      return;
+    }
+
+    const holdings: TokenBalance[] = [
+      {
+        tokenAddress: SetTokenMetadata[SupportedSetTokens.crypto40].token,
+        balance: onChainBalances.crypto40.balance,
+        allowance: "0", // Crypto40 doesn't need allowance tracking
+      },
+      {
+        tokenAddress: TokenMetadata[SupportedTokens.usdc].address,
+        balance: onChainBalances.usdc.balance,
+        allowance: onChainBalances.usdc.allowance,
+      },
+    ];
+
+    console.log("Token holdings (on-chain):", holdings);
+    setHoldings(holdings);
+    setError(null);
   };
 
+  const refreshHoldings = () => {
+    if (isDemoMode) {
+      fetchDatabaseHoldings();
+    } else {
+      onChainBalances.refetchAll();
+    }
+  };
+
+  // Effect for demo mode: fetch from database
   useEffect(() => {
-    fetchHoldings();
-  }, [address]);
+    if (isDemoMode && address) {
+      fetchDatabaseHoldings();
+    } else if (!isDemoMode && !address) {
+      setHoldings([]);
+    }
+  }, [address, isDemoMode]);
+
+  // Effect for on-chain mode: update when balances change
+  useEffect(() => {
+    if (!isDemoMode && address) {
+      getOnChainHoldings();
+    }
+  }, [address, isDemoMode, onChainBalances.crypto40.balance, onChainBalances.usdc.balance, onChainBalances.isLoading]);
 
   return {
     holdings,

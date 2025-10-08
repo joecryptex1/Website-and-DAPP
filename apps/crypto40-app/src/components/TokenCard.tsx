@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { SmartFormatter } from "../utils/bigint";
 import { useTokenPrice } from "../hooks/useTokenPrice";
 
 interface TokenCardProps {
@@ -14,9 +13,8 @@ interface TokenCardProps {
 }
 
 export default function TokenCard({ icon, name, symbol, balance, decimals, isLoading = false }: TokenCardProps) {
-  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
   const { priceUSD, isLoading: priceLoading } = useTokenPrice(symbol);
-
+  console.log("dbg decimals:", decimals);
   if (isLoading) {
     return (
       <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
@@ -36,24 +34,13 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
       </div>
     );
   }
+  const balanceNumber = parseFloat(balance || "0");
+  const formattedBalance = balanceNumber.toLocaleString(undefined, {
+    style: "decimal",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 
-  let formattedBalance: string;
-  let balanceNumber: number;
-
-  if (isDemoMode) {
-    balanceNumber = parseFloat(balance || "0");
-    formattedBalance = balanceNumber.toLocaleString(undefined, {
-      style: "decimal",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
-  } else {
-    const balanceBigInt = BigInt(balance || "0");
-    formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, decimals, false);
-    balanceNumber = parseFloat(formattedBalance) || 0;
-  }
-
-  // Calculate total USD value
   const totalUSDValue = balanceNumber * priceUSD;
   const formattedUSDValue = totalUSDValue.toLocaleString(undefined, {
     style: "currency",

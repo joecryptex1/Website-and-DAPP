@@ -581,8 +581,22 @@ export const IssueForm = ({
                   isIssuing={currentAction === TradeActions.issue}
                   hasAllowance={
                     currentAction === TradeActions.issue
-                      ? isTokenApproved(address || "", TokenMetadata[quotedToken].address, isDemoMode)
-                      : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token, isDemoMode)
+                      ? isTokenApproved(
+                          address || "",
+                          TokenMetadata[quotedToken].address,
+                          isDemoMode,
+                          typeof tokensBalances?.[quotedToken]?.allowance === "bigint"
+                            ? tokensBalances[quotedToken].allowance
+                            : undefined,
+                        )
+                      : isTokenApproved(
+                          address || "",
+                          SetTokenMetadata[selectedSetToken].token,
+                          isDemoMode,
+                          typeof tokensBalances?.[selectedSetToken]?.allowance === "bigint"
+                            ? tokensBalances[selectedSetToken].allowance
+                            : undefined,
+                        )
                   }
                   disabled={
                     !!indexErrorMsg ||
