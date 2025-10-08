@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, HTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { BaseComponentProps } from "../types";
 
 export interface ModalProps extends HTMLAttributes<HTMLDivElement>, BaseComponentProps {
@@ -37,7 +38,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       xl: "max-w-4xl",
     };
 
-    return (
+    const modalContent = (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         {/* Backdrop */}
         <div className="absolute inset-0 bg-black bg-opacity-50 transition-opacity" onClick={onClose} />
@@ -71,6 +72,9 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
         </div>
       </div>
     );
+
+    // Render modal at document.body level using portal
+    return createPortal(modalContent, document.body);
   },
 );
 
