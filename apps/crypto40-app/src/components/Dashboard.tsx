@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useAccount } from "wagmi";
+import { Prisma, Order as PrismaOrder } from "@prisma/client";
 import TokenCard from "./TokenCard";
 import OrderRow from "./OrderRow";
 import PortfolioSummaryCard from "./PortfolioSummaryCard";
+import ConfirmationModal from "./forms/ConfirmationModal";
 import { useTokenHoldings } from "../hooks/useTokenHoldings";
 import { useUserOrders, UserOrder } from "../hooks/useUserOrders";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
@@ -14,6 +16,11 @@ interface DashboardProps {
 }
 
 type OrderFilter = "all" | "issue" | "redeem";
+
+interface ConfirmationOrder extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
+  tokenSent: string;
+  tokenReceived: string;
+}
 
 const DASHBOARD_TOKENS = [
   {
@@ -34,6 +41,8 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   const { holdings, isLoading, error, refreshHoldings } = useTokenHoldings();
   const { orders, isLoading: ordersLoading, error: ordersError, refreshOrders } = useUserOrders();
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<ConfirmationOrder | null>(null);
 
   const tokenHoldings = useMemo(() => {
     return DASHBOARD_TOKENS.map((token) => {
@@ -59,6 +68,42 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
 
   const handleFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setOrderFilter(event.target.value as OrderFilter);
+  };
+
+  const convertToConfirmationOrder = (order: UserOrder): ConfirmationOrder => {
+    return {
+      id: order.id,
+      type: order.type.toUpperCase() as "ISSUE" | "REDEEM",
+      status: order.status.toUpperCase() as "OPEN" | "FILLING" | "FILLED" | "CANCELLED" | "COMPLETED" | "EXPIRED",
+      price: new Prisma.Decimal(order.price),
+      amount: new Prisma.Decimal(order.amount),
+      date: new Date(order.date),
+      orderTo: order.orderTo,
+      transactionId: order.transactionId,
+      marketMaker: order.marketMaker,
+      fee: new Prisma.Decimal(order.fee),
+      tokenSent: order.tokenSent,
+      tokenSentAddress: order.tokenSentAddress,
+      tokenSentAmount: new Prisma.Decimal(order.tokenSentAmount),
+      tokenReceived: order.tokenReceived,
+      tokenReceivedAddress: order.tokenReceivedAddress,
+      tokenReceivedAmount: new Prisma.Decimal(order.tokenReceivedAmount),
+      createdAt: new Date(order.createdAt),
+      updatedAt: new Date(order.updatedAt),
+    };
+  };
+
+  const handleOrderClick = (order: UserOrder) => {
+    if (order.status.toLowerCase() === "completed") {
+      const confirmationOrder = convertToConfirmationOrder(order);
+      setSelectedOrder(confirmationOrder);
+      setIsConfirmationModalOpen(true);
+    }
+  };
+
+  const handleCloseConfirmationModal = () => {
+    setIsConfirmationModalOpen(false);
+    setSelectedOrder(null);
   };
 
   console.log("Dashboard of: ", address);
@@ -246,7 +291,9 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                   })
                 ) : filteredOrders.length > 0 ? (
                   // Show filtered orders
-                  filteredOrders.slice(0, 10).map((order) => <OrderRow key={order.id} order={order} />)
+                  filteredOrders
+                    .slice(0, 10)
+                    .map((order) => <OrderRow key={order.id} order={order} onClick={() => handleOrderClick(order)} />)
                 ) : orderFilter !== "all" ? (
                   // No orders found for the current filter
                   <tr>
@@ -316,6 +363,15 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
           </div>
         )}
       </div>
+
+      {/* Confirmation Modal */}
+      {selectedOrder && (
+        <ConfirmationModal
+          isOpen={isConfirmationModalOpen}
+          onClose={handleCloseConfirmationModal}
+          order={selectedOrder}
+        />
+      )}
     </div>
   );
 }

@@ -176,12 +176,12 @@ export const IssueForm = ({
     console.log("Issue Form dbg:", approvalKey, tokenAllowance, tokenBalance, isBalancesLoading);
 
     if (currentAction === TradeActions.issue) {
-      console.log("Balance validation debug:");
-      console.log("  - isDemoMode:", isDemoMode);
-      console.log("  - tokenBalance:", tokenBalance, "(" + tokenBalance.toString() + ")");
-      console.log("  - quotedTokenAmountBI:", quotedTokenAmountBI, "(" + quotedTokenAmountBI.toString() + ")");
-      console.log("  - quotedToken:", quotedToken);
-      console.log("  - comparison result:", tokenBalance < quotedTokenAmountBI);
+      // console.log("Balance validation debug:");
+      // console.log("  - isDemoMode:", isDemoMode);
+      // console.log("  - tokenBalance:", tokenBalance, "(" + tokenBalance.toString() + ")");
+      // console.log("  - quotedTokenAmountBI:", quotedTokenAmountBI, "(" + quotedTokenAmountBI.toString() + ")");
+      // console.log("  - quotedToken:", quotedToken);
+      // console.log("  - comparison result:", tokenBalance < quotedTokenAmountBI);
 
       if (tokenBalance < quotedTokenAmountBI) {
         tokenErrorMsg = `Not enough ${quotedToken.toUpperCase()} to issue ${selectedSetToken.toUpperCase()}.`;

@@ -29,7 +29,6 @@ export const useDemoPriceSimulation = ({ basePrice, variancePercent = 20 }: Demo
 
   const generateNewPrice = useCallback(() => {
     const newPrice = generateRandomPrice();
-    console.log("Generated new random price:", newPrice, "from base:", basePriceRef.current);
     setSimulatedPrice(newPrice);
     return newPrice;
   }, [generateRandomPrice]);

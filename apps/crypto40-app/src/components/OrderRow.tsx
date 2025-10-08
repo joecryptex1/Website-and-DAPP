@@ -8,6 +8,7 @@ import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } 
 interface OrderRowProps {
   order: UserOrder;
   isLoading?: boolean;
+  onClick?: () => void;
 }
 
 const getTokenMetadata = (tokenSymbol: string) => {
@@ -53,7 +54,7 @@ const formatDate = (dateString: string) => {
   });
 };
 
-export default function OrderRow({ order, isLoading = false }: OrderRowProps) {
+export default function OrderRow({ order, isLoading = false, onClick }: OrderRowProps) {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   if (isLoading) {
@@ -95,8 +96,32 @@ export default function OrderRow({ order, isLoading = false }: OrderRowProps) {
         }
       })();
 
+  const isClickable = order.status.toLowerCase() === "completed" && onClick;
+
+  const handleClick = () => {
+    if (isClickable && onClick) {
+      onClick();
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (isClickable && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      handleClick();
+    }
+  };
+
   return (
-    <tr className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+    <tr
+      className={`border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
+        isClickable ? "cursor-pointer" : ""
+      }`}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={isClickable ? 0 : undefined}
+      role={isClickable ? "button" : undefined}
+      aria-label={isClickable ? `View details for ${order.type} order` : undefined}
+    >
       <td className="py-4 px-4">
         <span className="font-medium text-gray-900 dark:text-white capitalize">{order.type.toLowerCase()}</span>
       </td>
