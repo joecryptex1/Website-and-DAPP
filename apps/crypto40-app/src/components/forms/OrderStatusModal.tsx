@@ -6,6 +6,8 @@ import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constant
 import { SmartFormatter } from "../../utils/bigint";
 import CircularProgress from "../CircularProgress";
 import ConfirmationModal from "./ConfirmationModal";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAccount } from "wagmi";
 
 interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenSent: string;
@@ -33,6 +35,8 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   const [currentStepProgress, setCurrentStepProgress] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const queryClient = useQueryClient();
+  const { address } = useAccount();
 
   const stepData: StepInfo[] = useMemo(
     () => [
@@ -42,18 +46,18 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         status: "upcoming",
         delay: 2,
       },
-      // {
-      //   title: "Order Filled",
-      //   description: "Market makers have filled your order",
-      //   status: "upcoming",
-      //   delay: 2,
-      // },
-      // {
-      //   title: "Order Sent to Custody",
-      //   description: "Order has been sent to custody",
-      //   status: "upcoming",
-      //   delay: 3,
-      // },
+      {
+        title: "Order Filled",
+        description: "Market makers have filled your order",
+        status: "upcoming",
+        delay: 2,
+      },
+      {
+        title: "Order Sent to Custody",
+        description: "Order has been sent to custody",
+        status: "upcoming",
+        delay: 3,
+      },
       {
         title: "Order Completed",
         description: "Order has been successfully executed and settled",
@@ -148,6 +152,13 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
 
         if (!bankResponse.ok) {
           console.error("Failed to update bank holdings");
+        } else {
+          // Invalidate the bank balance query to trigger refetch in all components
+          // This will automatically update all balance displays across the app
+          await queryClient.invalidateQueries({
+            queryKey: ["bankBalances", address],
+          });
+          console.log("Balance cache invalidated - all balance displays will update");
         }
       }
     } catch (error) {

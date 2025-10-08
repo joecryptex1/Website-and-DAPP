@@ -28,7 +28,6 @@ export default function HomePage() {
   const [navigationState, setNavigationState] = useState<NavigationState>("dashboard");
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
   const [shouldClearForm, setShouldClearForm] = useState(false);
-  const [shouldRefreshBalances, setShouldRefreshBalances] = useState(false);
 
   const handleNavigateToConfirm = (details: OrderDetails) => {
     setOrderDetails(details);
@@ -43,7 +42,6 @@ export default function HomePage() {
       setNavigationState(action || orderDetails?.action || "dashboard");
     }
     setShouldClearForm(shouldClear);
-    setShouldRefreshBalances(shouldClear);
   };
 
   const handleNavigateToHome = () => {
@@ -72,13 +70,6 @@ export default function HomePage() {
     }
   }, [shouldClearForm]);
 
-  useEffect(() => {
-    if (shouldRefreshBalances) {
-      const timer = setTimeout(() => setShouldRefreshBalances(false), 100);
-      return () => clearTimeout(timer);
-    }
-  }, [shouldRefreshBalances]);
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       <NavigationBar
@@ -105,7 +96,6 @@ export default function HomePage() {
               }
               initialAction={orderDetails?.action || navigationState}
               shouldClearForm={shouldClearForm}
-              shouldRefreshBalances={shouldRefreshBalances}
             />
           ) : navigationState === "confirm" && orderDetails ? (
             <ConfirmOrder onBack={handleNavigateBack} orderDetails={orderDetails} />

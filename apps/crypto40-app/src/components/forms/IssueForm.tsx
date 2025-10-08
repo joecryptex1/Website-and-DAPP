@@ -15,7 +15,6 @@ import { Big18Math, SmartFormatter } from "../../utils/bigint";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
-import { useBankData } from "../../hooks/useBankData";
 import { SupportedTokens, TokenMetadata, SetTokenMetadata, SupportedSetTokens } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 import { isTokenApproved } from "../../utils/storage";
@@ -58,7 +57,6 @@ interface IssueFormProps {
   };
   initialAction?: TradeActions;
   shouldClearForm?: boolean;
-  shouldRefreshBalances?: boolean;
 }
 
 export const IssueForm = ({
@@ -67,7 +65,6 @@ export const IssueForm = ({
   initialValues,
   initialAction,
   shouldClearForm,
-  shouldRefreshBalances,
 }: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
@@ -140,14 +137,6 @@ export const IssueForm = ({
   }, [shouldClearForm]);
 
   const { data: tokensBalances, isLoading: isBalancesLoading } = useTokenBalance();
-  const { refetch: refetchBankData } = useBankData();
-
-  useEffect(() => {
-    if (shouldRefreshBalances && isDemoMode && refetchBankData) {
-      console.log("Refreshing bank balances...");
-      refetchBankData();
-    }
-  }, [shouldRefreshBalances, isDemoMode, refetchBankData]);
 
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);

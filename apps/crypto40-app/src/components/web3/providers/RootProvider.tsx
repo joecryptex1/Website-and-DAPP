@@ -11,10 +11,10 @@ interface RootProviderProps {
 
 export function RootProvider({ children }: RootProviderProps) {
   return (
-    <OrderStatusProvider>
-      <Providers>
+    <Providers>
+      <OrderStatusProvider>
         <Crypto40Provider>{children}</Crypto40Provider>
-      </Providers>
-    </OrderStatusProvider>
+      </OrderStatusProvider>
+    </Providers>
   );
 }
