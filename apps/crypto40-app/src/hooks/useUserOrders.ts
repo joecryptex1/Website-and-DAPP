@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAccount } from "wagmi";
+import { fetchOrders } from "../utils/orderDataSource";
 
 export interface UserOrder {
   id: string;
@@ -30,7 +31,7 @@ export const useUserOrders = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchUserOrders = async () => {
+  const fetchUserOrders = useCallback(async () => {
     if (!address) {
       setOrders([]);
       return;
@@ -40,19 +41,10 @@ export const useUserOrders = () => {
     setError(null);
 
     try {
-      // Fetch all orders and filter client-side for now
-      // TODO: Add orderTo query parameter to the API for server-side filtering
-      const response = await fetch("/api/orders");
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch orders: ${response.statusText}`);
-      }
-
-      const allOrders: UserOrder[] = await response.json();
-
-      // Filter orders for the current user
-      const userOrders = allOrders.filter((order) => order.orderTo.toLowerCase() === address.toLowerCase());
-
+      // Fetch orders using the appropriate data source based on NEXT_PUBLIC_DEMO_MODE
+      // - Demo mode (true): fetches from database via API
+      // - Production mode (false): fetches from subgraph via GraphQL
+      const userOrders = await fetchOrders(address);
       setOrders(userOrders);
     } catch (err) {
       console.error("Error fetching user orders:", err);
@@ -61,15 +53,15 @@ export const useUserOrders = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [address]);
 
-  const refreshOrders = () => {
+  const refreshOrders = useCallback(() => {
     fetchUserOrders();
-  };
+  }, [fetchUserOrders]);
 
   useEffect(() => {
     fetchUserOrders();
-  }, [address]);
+  }, [fetchUserOrders]);
 
   return {
     orders,

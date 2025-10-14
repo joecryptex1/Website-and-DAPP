@@ -68,7 +68,6 @@ export const IssueForm = ({
 }: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
-  const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -162,7 +161,7 @@ export const IssueForm = ({
       return { indexErrorMsg: undefined, tokenErrorMsg: "Please enter a valid value." };
     }
 
-    console.log("Issue Form dbg:", approvalKey, tokenAllowance, tokenBalance, isBalancesLoading);
+    console.log("Issue Form dbg:", tokenAllowance, tokenBalance, isBalancesLoading);
 
     if (currentAction === TradeActions.issue) {
       // console.log("Balance validation debug:");
@@ -574,12 +573,9 @@ export const IssueForm = ({
                   </>
                 )}
 
-                {/* Action Button */}
-                <TxButton
-                  selectedSetToken={selectedSetToken}
-                  quotedToken={quotedToken}
-                  isIssuing={currentAction === TradeActions.issue}
-                  hasAllowance={
+                {/* Approval Info Message */}
+                {(() => {
+                  const hasAllowance =
                     currentAction === TradeActions.issue
                       ? isTokenApproved(
                           address || "",
@@ -596,27 +592,61 @@ export const IssueForm = ({
                           typeof tokensBalances?.[selectedSetToken]?.allowance === "bigint"
                             ? tokensBalances[selectedSetToken].allowance
                             : undefined,
-                        )
-                  }
-                  disabled={
-                    !!indexErrorMsg ||
-                    !!tokenErrorMsg ||
-                    fetchingTransferData ||
-                    indexAmountBI === BigInt(0) ||
-                    quotedTokenAmountBI === BigInt(0)
-                  }
-                  onSuccess={() => {
-                    onNavigateToConfirm({
-                      indexAmount: (isDemoMode ? indexAmountStr : indexAmountBI) as bigint,
-                      quotedTokenAmount: (isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI) as bigint,
-                      selectedSetToken,
-                      quotedToken,
-                      priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
-                      action: currentAction,
-                    });
-                  }}
-                  onApprovalSuccess={() => setApprovalKey((prev) => prev + 1)} // TODO: remove this after demo
-                />
+                        );
+
+                  const tokenToApprove =
+                    currentAction === TradeActions.issue ? quotedToken.toUpperCase() : selectedSetToken.toUpperCase();
+
+                  return (
+                    <>
+                      {!hasAllowance && (
+                        <div className="flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                          <svg
+                            className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          <span className="text-sm text-blue-800 dark:text-blue-200">
+                            Approve {tokenToApprove} before you can swap it
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Action Button */}
+                      <TxButton
+                        selectedSetToken={selectedSetToken}
+                        quotedToken={quotedToken}
+                        quotedTokenAmount={quotedTokenAmountBI}
+                        isIssuing={currentAction === TradeActions.issue}
+                        hasAllowance={false}
+                        disabled={
+                          !!indexErrorMsg ||
+                          !!tokenErrorMsg ||
+                          fetchingTransferData ||
+                          indexAmountBI === BigInt(0) ||
+                          quotedTokenAmountBI === BigInt(0)
+                        }
+                        onSuccess={() => {
+                          onNavigateToConfirm({
+                            indexAmount: (isDemoMode ? indexAmountStr : indexAmountBI) as bigint,
+                            quotedTokenAmount: (isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI) as bigint,
+                            selectedSetToken,
+                            quotedToken,
+                            priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
+                            action: currentAction,
+                          });
+                        }}
+                      />
+                    </>
+                  );
+                })()}
               </>
             ) : (
               <div className="flex justify-center items-center py-12">
