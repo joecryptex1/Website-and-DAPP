@@ -1,23 +1,20 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Providers } from "../components/Providers";
-import { Crypto40Provider } from "../contexts/crypto40Context";
+import { RootProvider } from "../components/web3/providers/RootProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Crypto40 App",
-  description: "A Next.js application for Crypto40",
+  description: "Crypto40 Application",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className={inter.className}>
-        <Providers>
-          <Crypto40Provider>{children}</Crypto40Provider>
-        </Providers>
+        <RootProvider>{children}</RootProvider>
       </body>
     </html>
   );

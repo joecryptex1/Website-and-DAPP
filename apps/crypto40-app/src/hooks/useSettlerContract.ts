@@ -13,7 +13,7 @@ export const useSettlerContract = () => {
   const [mounted, setMounted] = useState(false);
   const { address } = useAccount();
 
-  console.log("Address", address);
+  console.log("User Address", address);
 
   useEffect(() => {
     setMounted(true);

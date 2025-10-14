@@ -32,7 +32,7 @@ export const TokenMetadata: Record<SupportedTokens, TokenData> = {
     name: "USDC",
     decimals: 6,
     icon: "/icons/usdc.png",
-    address: "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
+    address: process.env.NEXT_PUBLIC_USDC_ADDRESS || "",
   },
 };
 
