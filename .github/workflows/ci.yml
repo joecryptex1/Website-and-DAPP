@@ -10,6 +10,9 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/crypto40_db"
+
     steps:
       - name: Install pnpm
         uses: pnpm/action-setup@v3
