@@ -100,4 +100,60 @@ contract Crypto40Test is Test {
     vm.stopPrank();
     assertEq(crypto40.transferable(), false);
   }
+
+  function test_onlyAdminCanAddtoTransferList() public {
+    vm.expectRevert(abi.encodeWithSelector(ITokenIndex.NotAdmin.selector, address(this)));
+    crypto40.addToTransferList(USER);
+  }
+
+  function test_adminCanAddtoTransferList() public {
+    vm.prank(ADMIN);
+    crypto40.addToTransferList(USER);
+    assertEq(crypto40.transferList(USER), true);
+    vm.prank(OWNER);
+    crypto40.mint(USER, 1000);
+    vm.startPrank(USER);
+    crypto40.transfer(USER2, 500);
+    assertEq(crypto40.balanceOf(USER2), 500);
+    crypto40.approve(USER, 500);
+    crypto40.transferFrom(USER, USER2, 500);
+    assertEq(crypto40.balanceOf(USER2), 1000);
+    vm.stopPrank();
+    vm.startPrank(USER2);
+    crypto40.transfer(USER, 500);
+    assertEq(crypto40.balanceOf(USER), 500);
+    crypto40.approve(USER2, 500);
+    crypto40.transferFrom(USER2, USER, 500);
+    assertEq(crypto40.balanceOf(USER), 1000);
+    vm.stopPrank();
+  }
+
+  function test_onlyAdminCanRemovefromTransferList() public {
+    vm.expectRevert(abi.encodeWithSelector(ITokenIndex.NotAdmin.selector, address(this)));
+    crypto40.removeFromTransferList(USER);
+  }
+
+  function test_adminCanRemovefromTransferList() public {
+    vm.prank(ADMIN);
+    crypto40.addToTransferList(USER);
+    vm.prank(OWNER);
+    crypto40.mint(USER, 1000);
+    vm.startPrank(USER);
+    crypto40.transfer(USER2, 500);
+    assertEq(crypto40.balanceOf(USER2), 500);
+    crypto40.approve(USER, 500);
+    crypto40.transferFrom(USER, USER2, 500);
+    assertEq(crypto40.balanceOf(USER2), 1000);
+    vm.stopPrank();
+    vm.prank(ADMIN);
+    crypto40.removeFromTransferList(USER);
+    assertEq(crypto40.transferList(USER), false);
+    vm.startPrank(USER);
+    vm.expectRevert(ITokenIndex.NotTransferable.selector);
+    crypto40.transfer(USER2, 500);
+    crypto40.approve(USER2, 500);
+    vm.expectRevert(ITokenIndex.NotTransferable.selector);
+    crypto40.transferFrom(USER, USER2, 500);
+    vm.stopPrank();
+  }
 }

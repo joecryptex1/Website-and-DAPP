@@ -8,6 +8,7 @@ import { ITokenIndex } from "./interfaces/ITokenIndex.sol";
 contract Crypto40 is ERC20, Ownable, ITokenIndex {
   bool public transferable;
   address public admin;
+  mapping(address => bool) public transferList;
 
   modifier onlyAdmin() {
     if (msg.sender != admin) revert NotAdmin();
@@ -28,7 +29,9 @@ contract Crypto40 is ERC20, Ownable, ITokenIndex {
   }
 
   function transfer(address _to, uint256 _amount) public override(ERC20, ITokenIndex) returns (bool) {
-    if (!transferable) revert NotTransferable();
+    if (!transferList[msg.sender] && !transferList[_to]) {
+      if (!transferable) revert NotTransferable();
+    }
     return super.transfer(_to, _amount);
   }
 
@@ -37,7 +40,9 @@ contract Crypto40 is ERC20, Ownable, ITokenIndex {
     address _to,
     uint256 _amount
   ) public override(ERC20, ITokenIndex) returns (bool) {
-    if (!transferable) revert NotTransferable();
+    if (!transferList[_from] && !transferList[_to]) {
+      if (!transferable) revert NotTransferable();
+    }
     return super.transferFrom(_from, _to, _amount);
   }
 
@@ -47,5 +52,13 @@ contract Crypto40 is ERC20, Ownable, ITokenIndex {
 
   function decimals() public view override(ERC20, ITokenIndex) returns (uint8) {
     return super.decimals();
+  }
+
+  function addToTransferList(address _user) external onlyAdmin {
+    transferList[_user] = true;
+  }
+
+  function removeFromTransferList(address _user) external onlyAdmin {
+    transferList[_user] = false;
   }
 }

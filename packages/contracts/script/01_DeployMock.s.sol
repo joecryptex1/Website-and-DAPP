@@ -21,7 +21,6 @@ contract DeployMockScript is Script {
     address guardian = msg.sender;
     uint256 openDeadlineConfig = 12 hours;
     uint256 fillDeadlineConfig = 12 hours;
-    uint256 deviation = 50;
 
     //Deploy Crypto40
     Crypto40 crypto40 = new Crypto40(admin, guardian);
@@ -43,11 +42,11 @@ contract DeployMockScript is Script {
       admin,
       guardian,
       crypto40,
+      mockUSDC,
       mockPriceOracle,
       mockReservesOracle,
       openDeadlineConfig,
-      fillDeadlineConfig,
-      deviation
+      fillDeadlineConfig
     );
 
     vm.stopBroadcast();
