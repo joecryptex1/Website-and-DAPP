@@ -21,6 +21,7 @@ interface Crypto40ContextType {
   snapshots: Snapshot[] | null;
   userCurrentSetToken: UserSetToken | null;
   isLoading: boolean;
+  isDemoMode: boolean;
 }
 
 const Crypto40Context = createContext<Crypto40ContextType | undefined>(undefined);
@@ -35,8 +36,8 @@ export const useCrypto40Context = () => {
 
 export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
   const [selectedSetToken, setSelectedSetToken] = useState<SupportedSetTokens>(SupportedSetTokens.crypto40);
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  // Get real balance and allowance from smart contracts
   const { data: crypto40Balance, isLoading } = useCrypto40Balance();
 
   const snapshots: Snapshot[] = [
@@ -47,7 +48,6 @@ export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
     },
   ];
 
-  // Use real data from smart contracts or null if loading/no wallet connected
   const userCurrentSetToken: UserSetToken | null = crypto40Balance
     ? {
         balance: crypto40Balance.balance,
@@ -63,6 +63,7 @@ export const Crypto40Provider = ({ children }: { children: ReactNode }) => {
         snapshots,
         userCurrentSetToken,
         isLoading,
+        isDemoMode,
       }}
     >
       {children}

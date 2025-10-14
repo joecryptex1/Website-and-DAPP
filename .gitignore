@@ -39,3 +39,4 @@ yarn-error.log*
 
 # next.js specific
 next-env.d.ts
+.vercel
