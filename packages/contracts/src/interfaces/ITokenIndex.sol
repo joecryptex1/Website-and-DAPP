@@ -20,6 +20,9 @@ interface ITokenIndex is IERC20 {
   /// @notice Error thrown when attempting to send tokens to the contract itself
   error CannotSendToContract();
 
+  /// @notice Error thrown when the initial admin is set to a zero address
+  error InvalidAdmin(address admin);
+
   /**
    * @notice Returns the number of decimals used to get its user representation
    * @dev Overrides the standard ERC20 decimals function

@@ -46,6 +46,7 @@ contract TokenIndex is ERC20, Ownable, ITokenIndex {
     string memory _symbol
   ) ERC20(_name, _symbol) Ownable(_owner) {
     transferable = false;
+    if (_admin == address(0)) revert InvalidAdmin(_admin);
     admin = _admin;
   }
 

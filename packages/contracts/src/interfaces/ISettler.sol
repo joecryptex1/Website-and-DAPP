@@ -86,6 +86,19 @@ interface ISettler {
 
   /// @notice Error thrown when there is insufficient balance for the operation
   error InsufficientBalance();
+
+  /// @notice Error thrown when the initial guardian is set to a zero address
+  error InvalidGuardian(address guardian);
+
+  /// @notice Error thrown when an institution is set to a zero address
+  error InvalidInstitution(address institution);
+
+  /// @notice Error thrown when a custody is set to a zero address
+  error InvalidCustody(address custody);
+
+  /// @notice Error thrown when a market maker is set to a zero address
+  error InvalidMarketMaker(address marketMaker);
+
   /// @notice Pauses the contract, preventing most operations
   function pause() external;
 

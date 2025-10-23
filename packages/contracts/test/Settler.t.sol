@@ -72,6 +72,22 @@ contract SettlerTest is Test {
     assertEq(settler.slippageTolerance(), slippageTolerance);
   }
 
+  // Test: Initial guardian cannot be a zero address
+  function test_InitialGuardianCannotBeZeroAddress() public {
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidGuardian.selector, address(0)));
+    new Settler(
+      ADMIN,
+      address(0),
+      TOKEN_INDEX,
+      USDC,
+      TOKEN_PRICE_ORACLE,
+      PROOF_OF_RESERVES_ORACLE,
+      openDeadlineConfig,
+      fillDeadlineConfig,
+      slippageTolerance
+    );
+  }
+
   // test: only admin can update the open and fill deadlines
   function test_OnlyAdminCanUpdateOpenAndFillDeadlines() public {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
@@ -116,6 +132,16 @@ contract SettlerTest is Test {
     assertEq(settler.paused(), false);
   }
 
+  // Test: Institutions and custodial addresses cannot be a zero address
+  function test_InstitutionsAndCustodialAddressesCannotBeZeroAddress() public {
+    vm.startPrank(ADMIN);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidInstitution.selector, address(0)));
+    settler.addInstitution(address(0), CUSTODY);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidCustody.selector, address(0)));
+    settler.addInstitution(INSTITUTION, address(0));
+    vm.stopPrank();
+  }
+
   // Test: Only admin can add institutions to allowlist
   function test_OnlyAdminCanAddInstitutionsToAllowlist() public {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
@@ -143,6 +169,13 @@ contract SettlerTest is Test {
     settler.removeInstitution(INSTITUTION_2);
     assertEq(settler.institutionToCustody(INSTITUTION), address(0));
     assertEq(settler.institutionToCustody(INSTITUTION_2), CUSTODY_2);
+  }
+
+  // Test: Market makers cannot be a zero address
+  function test_MarketMakersCannotBeZeroAddress() public {
+    vm.prank(ADMIN);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidMarketMaker.selector, address(0)));
+    settler.setMarketMakerStatus(address(0), true);
   }
 
   // Test: Only admin can add market makers to allowlist
@@ -622,16 +655,6 @@ contract SettlerTest is Test {
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.COMPLETED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 0);
     assertEq(USDC.balanceOf(INSTITUTION), 250_000_000);
-  }
-
-  // Test: Only admin can update the emergency signer
-  function test_OnlyAdminCanUpdateEmergencySigner() public {
-    // revert("Not implemented");
-  }
-
-  // Test: Only admin can claim ETH or ERC20 Tokens
-  function test_OnlyAdminCanClaimETHOrERC20Tokens() public {
-    // revert("Not implemented");
   }
 
   // Test: Create order should fail if paused

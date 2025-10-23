@@ -150,6 +150,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     uint256 _fillDeadlineConfig,
     uint256 _slippageTolerance
   ) Ownable(_owner) {
+    if (_guardian == address(0)) revert InvalidGuardian(_guardian);
     guardian = _guardian;
     TOKEN = _TOKEN;
     USDC_TOKEN = _USDC_TOKEN;
@@ -184,6 +185,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _institution The institution address to add
   /// @param _custody The custody address for the institution
   function addInstitution(address _institution, address _custody) external onlyOwner {
+    if (_institution == address(0)) revert InvalidInstitution(_institution);
+    if (_custody == address(0)) revert InvalidCustody(_custody);
     allowedInstitutions[_institution] = true;
     institutionToCustody[_institution] = _custody;
   }
@@ -201,6 +204,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _marketMaker The market maker address to update
   /// @param _allowed Whether the market maker is allowed to take orders
   function setMarketMakerStatus(address _marketMaker, bool _allowed) external onlyOwner {
+    if (_marketMaker == address(0)) revert InvalidMarketMaker(_marketMaker);
     allowedMarketMakers[_marketMaker] = _allowed;
   }
 

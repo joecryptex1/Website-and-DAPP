@@ -26,6 +26,11 @@ contract TokenIndexTest is Test {
     assertEq(tokenIndex.admin(), ADMIN);
   }
 
+  function test_InitialAdminCannotBeZeroAddress() public {
+    vm.expectRevert(abi.encodeWithSelector(ITokenIndex.InvalidAdmin.selector, address(0)));
+    new TokenIndex(OWNER, address(0), "Crypto40", "CRYPTO40");
+  }
+
   function test_onlyOwnerCanMint() public {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     tokenIndex.mint(USER, 1000);
