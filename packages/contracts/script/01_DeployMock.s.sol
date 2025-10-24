@@ -3,7 +3,7 @@ pragma solidity 0.8.29;
 
 import { Script } from "forge-std/Script.sol";
 import { console } from "forge-std/console.sol";
-import { Crypto40 } from "../src/Crypto40.sol";
+import { TokenIndex } from "../src/TokenIndex.sol";
 import { Settler } from "../src/Settler.sol";
 import { MockERC20 } from "../src/mockups/MockToken.sol";
 import { MockPriceOracle } from "../src/mockups/MockPriceOracle.sol";
@@ -21,9 +21,9 @@ contract DeployMockScript is Script {
     address guardian = msg.sender;
     uint256 openDeadlineConfig = 12 hours;
     uint256 fillDeadlineConfig = 12 hours;
-
+    uint256 slippageTolerance = 10000;
     //Deploy Crypto40
-    Crypto40 crypto40 = new Crypto40(admin, guardian);
+    TokenIndex tokenIndex = new TokenIndex(admin, guardian, "Crypto40", "CRYPTO40");
 
     // Deploy MockUSDC
     MockERC20 mockUSDC = new MockERC20("USD Coin", "USDC", 6);
@@ -41,30 +41,31 @@ contract DeployMockScript is Script {
     Settler settler = new Settler(
       admin,
       guardian,
-      crypto40,
+      tokenIndex,
       mockUSDC,
       mockPriceOracle,
       mockReservesOracle,
       openDeadlineConfig,
-      fillDeadlineConfig
+      fillDeadlineConfig,
+      slippageTolerance
     );
 
     vm.stopBroadcast();
 
-    console.log("Crypto40 deployed to:", address(crypto40));
+    console.log("TokenIndex deployed to:", address(tokenIndex));
     console.log("MockUSDC deployed to:", address(mockUSDC));
     console.log("MockPriceOracle deployed to:", address(mockPriceOracle));
     console.log("MockReservesOracle deployed to:", address(mockReservesOracle));
     console.log("Settler deployed to:", address(settler));
 
     console.log("\n=== DEPLOYMENT SUMMARY ===");
-    console.log("Crypto40:", address(crypto40));
+    console.log("Crypto40:", address(tokenIndex));
     console.log("MockUSDC:", address(mockUSDC));
     console.log("MockPriceOracle:", address(mockPriceOracle));
     console.log("MockReservesOracle:", address(mockReservesOracle));
     console.log("Settler:", address(settler));
     console.log("\nAdd these to your .env.local:");
-    console.log("NEXT_PUBLIC_CRYPTO40_ADDRESS=", address(crypto40));
+    console.log("NEXT_PUBLIC_CRYPTO40_ADDRESS=", address(tokenIndex));
     console.log("NEXT_PUBLIC_SETTLER_ADDRESS=", address(settler));
     console.log("NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS=", address(mockPriceOracle));
     console.log("NEXT_PUBLIC_USDC_ADDRESS=", address(mockUSDC));

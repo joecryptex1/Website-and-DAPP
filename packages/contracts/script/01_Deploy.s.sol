@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import { Script } from "forge-std/Script.sol";
-import { Crypto40 } from "../src/Crypto40.sol";
+import { TokenIndex } from "../src/TokenIndex.sol";
 import { Settler } from "../src/Settler.sol";
 import { MockPriceOracle } from "../src/mockups/MockPriceOracle.sol";
 import { MockReservesOracle } from "../src/mockups/MockReservesOracle.sol";
@@ -10,9 +10,10 @@ import { console } from "forge-std/console.sol";
 import { MockERC20 } from "../src/mockups/MockToken.sol";
 
 contract Deploy is Script {
-  Crypto40 public crypto40;
+  TokenIndex public tokenIndex;
   Settler public settler;
   MockERC20 public USDC = new MockERC20("USDC", "USDC", 6);
+  uint256 public slippageTolerance = 10000;
   function run() public {
     if (block.chainid == 1) {
       console.log("Script aborted: mainnet detected");
@@ -25,7 +26,7 @@ contract Deploy is Script {
     uint256 fillDeadlineConfig = 12 hours;
 
     // Deploy Crypto40
-    crypto40 = new Crypto40(msg.sender, msg.sender);
+    tokenIndex = new TokenIndex(msg.sender, msg.sender, "Crypto40", "CRYPTO40");
 
     // Deploy Oracles
     MockPriceOracle tokenPriceOracle = new MockPriceOracle();
@@ -35,12 +36,13 @@ contract Deploy is Script {
     settler = new Settler(
       admin,
       guardian,
-      crypto40,
+      tokenIndex,
       USDC,
       tokenPriceOracle,
       proofOfReservesOracle,
       openDeadlineConfig,
-      fillDeadlineConfig
+      fillDeadlineConfig,
+      slippageTolerance
     );
     vm.stopBroadcast();
   }
