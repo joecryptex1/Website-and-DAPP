@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useTokenHoldings } from "./useTokenHoldings";
 import { useTokenPrice } from "./useTokenPrice";
+import { SmartFormatter } from "../utils/bigint";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 interface PortfolioValue {
@@ -23,6 +24,8 @@ interface TokenHoldingValue {
 export const useTotalPortfolioValue = (): PortfolioValue => {
   const { holdings, isLoading: holdingsLoading, error: holdingsError } = useTokenHoldings();
   const [previousValue, setPreviousValue] = useState<number | null>(null);
+
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   const tokenHoldings = useMemo(() => {
     return holdings.map((holding) => {
@@ -92,9 +95,22 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       }
 
       if (priceData?.priceUSD) {
-        // Balance is already formatted as a decimal string from useTokenHoldings
-        // (works for both demo mode and on-chain mode)
-        const balanceNumber = parseFloat(holding.balance || "0");
+        let balanceNumber: number;
+
+        // Check if balance contains a decimal point (from database in demo mode)
+        const balanceStr = holding.balance || "0";
+        const isDecimalString = balanceStr.includes(".");
+
+        if (isDecimalString || isDemoMode) {
+          // Demo mode or already formatted: parse directly
+          balanceNumber = parseFloat(balanceStr);
+        } else {
+          // Production mode with raw BigInt string: convert with proper decimals
+          const balanceBigInt = BigInt(balanceStr);
+          const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, holding.decimals, false);
+          balanceNumber = parseFloat(formattedBalance) || 0;
+        }
+
         const tokenValue = balanceNumber * priceData.priceUSD;
 
         tokenValues.push({
@@ -113,7 +129,7 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       tokenValues,
       isLoading: anyPriceLoading,
     };
-  }, [tokenHoldings, tokenPrices, holdingsLoading, holdingsError]);
+  }, [tokenHoldings, tokenPrices, holdingsLoading, holdingsError, isDemoMode]);
 
   useEffect(() => {
     if (!portfolioCalculation.isLoading && portfolioCalculation.totalValue > 0) {

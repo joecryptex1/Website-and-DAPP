@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAccount } from "wagmi";
 import { useOnChainBalances } from "./useContract";
-import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "@/constants/tokens";
+import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 interface TokenBalance {
   tokenAddress: string;
@@ -17,14 +17,15 @@ interface TokenHoldingsResponse {
 
 export const useTokenHoldings = () => {
   const { address } = useAccount();
-  const [holdings, setHoldings] = useState<TokenBalance[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
   // Get on-chain balances
   const onChainBalances = useOnChainBalances();
+
+  // These are for demo mode, state vars for db queries
+  const [holdings, setHoldings] = useState<TokenBalance[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Fetch holdings from database (demo mode)
   const fetchDatabaseHoldings = async () => {
@@ -54,7 +55,7 @@ export const useTokenHoldings = () => {
     }
   };
 
-  // Get on-chain holdings
+  // Get on-chain holdings - returns raw BigInt strings
   const getOnChainHoldings = () => {
     if (!address) {
       setHoldings([]);
@@ -67,16 +68,17 @@ export const useTokenHoldings = () => {
       return;
     }
 
+    // Use balanceRaw for raw BigInt values
     const holdings: TokenBalance[] = [
       {
         tokenAddress: SetTokenMetadata[SupportedSetTokens.crypto40].token,
-        balance: onChainBalances.crypto40.balance,
-        allowance: "0", // Crypto40 doesn't need allowance tracking
+        balance: onChainBalances.crypto40.balanceRaw?.toString() || "0",
+        allowance: onChainBalances.crypto40.allowanceRaw?.toString() || "0",
       },
       {
         tokenAddress: TokenMetadata[SupportedTokens.usdc].address,
-        balance: onChainBalances.usdc.balance,
-        allowance: onChainBalances.usdc.allowance,
+        balance: onChainBalances.usdc.balanceRaw?.toString() || "0",
+        allowance: onChainBalances.usdc.allowanceRaw?.toString() || "0",
       },
     ];
 
@@ -107,7 +109,13 @@ export const useTokenHoldings = () => {
     if (!isDemoMode && address) {
       getOnChainHoldings();
     }
-  }, [address, isDemoMode, onChainBalances.crypto40.balance, onChainBalances.usdc.balance, onChainBalances.isLoading]);
+  }, [
+    address,
+    isDemoMode,
+    onChainBalances.crypto40.balanceRaw,
+    onChainBalances.usdc.balanceRaw,
+    onChainBalances.isLoading,
+  ]);
 
   return {
     holdings,
