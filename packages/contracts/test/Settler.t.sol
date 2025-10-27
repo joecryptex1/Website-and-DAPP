@@ -7,7 +7,7 @@ import { MockPriceOracle } from "../src/mockups/MockPriceOracle.sol";
 import { MockReservesOracle } from "../src/mockups/MockReservesOracle.sol";
 import { MockERC20 } from "../src/mockups/MockToken.sol";
 import { IERC20Errors } from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
-import { Crypto40 } from "../src/Crypto40.sol";
+import { TokenIndex } from "../src/TokenIndex.sol";
 import { ISettler } from "../src/interfaces/ISettler.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
@@ -29,31 +29,33 @@ contract SettlerTest is Test {
   MockERC20 public USDC = new MockERC20("USDC", "USDC", 6);
   uint256 public openDeadlineConfig = 12 hours;
   uint256 public fillDeadlineConfig = 12 hours;
-  Crypto40 public CRYPTO40;
+  uint256 public slippageTolerance = 10000;
+  TokenIndex public TOKEN_INDEX;
 
   function setUp() public {
     TOKEN_PRICE_ORACLE = new MockPriceOracle();
     PROOF_OF_RESERVES_ORACLE = new MockReservesOracle();
 
-    CRYPTO40 = new Crypto40(ADMIN, ADMIN);
+    TOKEN_INDEX = new TokenIndex(ADMIN, ADMIN, "Crypto40", "CRYPTO40");
 
     settler = new Settler(
       ADMIN,
       GUARDIAN,
-      CRYPTO40,
+      TOKEN_INDEX,
       USDC,
       TOKEN_PRICE_ORACLE,
       PROOF_OF_RESERVES_ORACLE,
       openDeadlineConfig,
-      fillDeadlineConfig
+      fillDeadlineConfig,
+      slippageTolerance
     );
 
     // Set the price oracle to return 250 USD (250 * 1e8 = 25000000000)
-    // This means 1 CRYPTO40 = 250 USD
+    // This means 1 TOKEN_INDEX = 250 USD
     TOKEN_PRICE_ORACLE.setPrice(25000000000);
     vm.startPrank(ADMIN);
-    CRYPTO40.transferOwnership(address(settler));
-    CRYPTO40.addToTransferList(address(settler));
+    TOKEN_INDEX.transferOwnership(address(settler));
+    TOKEN_INDEX.addToTransferList(address(settler));
     vm.stopPrank();
   }
 
@@ -61,12 +63,29 @@ contract SettlerTest is Test {
   function test_ShouldDeployWithCorrectParameters() public view {
     assertEq(settler.owner(), ADMIN);
     assertEq(settler.guardian(), GUARDIAN);
-    assertEq(address(settler.TOKEN()), address(CRYPTO40));
+    assertEq(address(settler.TOKEN()), address(TOKEN_INDEX));
     assertEq(address(settler.USDC_TOKEN()), address(USDC));
     assertEq(settler.openDeadlineConfig(), openDeadlineConfig);
     assertEq(settler.fillDeadlineConfig(), fillDeadlineConfig);
     assertEq(address(settler.TOKEN_PRICE_ORACLE()), address(TOKEN_PRICE_ORACLE));
     assertEq(address(settler.PROOF_OF_RESERVES_ORACLE()), address(PROOF_OF_RESERVES_ORACLE));
+    assertEq(settler.slippageTolerance(), slippageTolerance);
+  }
+
+  // Test: Initial guardian cannot be a zero address
+  function test_InitialGuardianCannotBeZeroAddress() public {
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidGuardian.selector, address(0)));
+    new Settler(
+      ADMIN,
+      address(0),
+      TOKEN_INDEX,
+      USDC,
+      TOKEN_PRICE_ORACLE,
+      PROOF_OF_RESERVES_ORACLE,
+      openDeadlineConfig,
+      fillDeadlineConfig,
+      slippageTolerance
+    );
   }
 
   // test: only admin can update the open and fill deadlines
@@ -80,6 +99,15 @@ contract SettlerTest is Test {
     settler.setFillDeadlineConfig(1 hours);
     assertEq(settler.openDeadlineConfig(), 1 hours);
     assertEq(settler.fillDeadlineConfig(), 1 hours);
+  }
+
+  // test: only admin can update the slippage tolerance
+  function test_OnlyAdminCanUpdateSlippageTolerance() public {
+    vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
+    settler.setSlippageTolerance(10000);
+    vm.startPrank(ADMIN);
+    settler.setSlippageTolerance(5000);
+    assertEq(settler.slippageTolerance(), 5000);
   }
 
   //test: only admin can set the guardian
@@ -102,6 +130,16 @@ contract SettlerTest is Test {
     assertEq(settler.paused(), true);
     settler.unpause();
     assertEq(settler.paused(), false);
+  }
+
+  // Test: Institutions and custodial addresses cannot be a zero address
+  function test_InstitutionsAndCustodialAddressesCannotBeZeroAddress() public {
+    vm.startPrank(ADMIN);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidInstitution.selector, address(0)));
+    settler.addInstitution(address(0), CUSTODY);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidCustody.selector, address(0)));
+    settler.addInstitution(INSTITUTION, address(0));
+    vm.stopPrank();
   }
 
   // Test: Only admin can add institutions to allowlist
@@ -133,6 +171,13 @@ contract SettlerTest is Test {
     assertEq(settler.institutionToCustody(INSTITUTION_2), CUSTODY_2);
   }
 
+  // Test: Market makers cannot be a zero address
+  function test_MarketMakersCannotBeZeroAddress() public {
+    vm.prank(ADMIN);
+    vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidMarketMaker.selector, address(0)));
+    settler.setMarketMakerStatus(address(0), true);
+  }
+
   // Test: Only admin can add market makers to allowlist
   function test_OnlyAdminCanAddMarketMakersToAllowlist() public {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
@@ -161,7 +206,7 @@ contract SettlerTest is Test {
   function test_OrderShouldFailIfTheInstitutionIsNotAllowed() public {
     vm.startPrank(INSTITUTION);
     vm.expectRevert(ISettler.OnlyAllowedInstitutions.selector);
-    // 1 CRYPTO40 = 250 USDC
+    // 1 TOKEN_INDEX = 250 USDC
     settler.createOrder(250 ether, uint256(Settler.OrderType.BUY), 1500);
     vm.stopPrank();
   }
@@ -176,6 +221,18 @@ contract SettlerTest is Test {
       abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(settler), 0, 250 ether)
     );
     settler.createOrder(250 ether, uint256(Settler.OrderType.BUY), 1500);
+    vm.stopPrank();
+  }
+
+  // Test: Order can't be created if slippage is higer than slippage tolerance
+  function test_OrderCantBeCreatedIfSlippageIsHigerThanMaxSlippage() public {
+    MockERC20(address(USDC)).mint(INSTITUTION, 250_000_000); // 250 USDC
+    vm.prank(ADMIN);
+    settler.addInstitution(INSTITUTION, CUSTODY);
+    vm.startPrank(INSTITUTION);
+    MockERC20(address(USDC)).approve(address(settler), 250_000_000);
+    vm.expectRevert(ISettler.SlippageTooHigh.selector);
+    settler.createOrder(250_000_000, uint256(Settler.OrderType.BUY), 10001);
     vm.stopPrank();
   }
 
@@ -227,8 +284,6 @@ contract SettlerTest is Test {
     assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
     assertEq(maxSlippage, 1500);
   }
-
-  // Test: Minted amount should be related to the price oracle TODO:
 
   // Test: Should fail if order is closed by others
   function test_ShouldFailIfOrderIsClosedByOthers() public {
@@ -329,7 +384,7 @@ contract SettlerTest is Test {
     vm.prank(INSTITUTION);
     settler.cancelOrder(2);
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.CANCELLED));
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 1 ether);
+    assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
     assertEq(USDC.balanceOf(INSTITUTION), 0);
   }
 
@@ -350,8 +405,6 @@ contract SettlerTest is Test {
     settler.takeOrder(1, 1 ether);
     vm.stopPrank();
   }
-
-  //TODO: Test: Market Makers can't take an order if it's outside slippage
 
   // Test: Market Makers can't take an order if it's outside slippage
   function test_MarketMakersCantTakeAnOrderIfOutsideSlippage() public {
@@ -448,7 +501,7 @@ contract SettlerTest is Test {
     settler.completeOrder(1);
     vm.stopPrank();
     assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.COMPLETED));
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 1 ether);
+    assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
     (
       int256 orderId,
       uint256 expectedAmount,
@@ -471,8 +524,8 @@ contract SettlerTest is Test {
     assertEq(maxSlippage, 1500);
   }
 
-  // Test: Can't Sell if there is no Crypto40 created
-  function test_CanNotSellIfThereIsNoCrypto40Created() public {
+  // Test: Can't Sell if there is insufficient balance
+  function test_CanNotSellIfThereIsInsufficientBalance() public {
     vm.startPrank(ADMIN);
     settler.addInstitution(INSTITUTION, CUSTODY);
     settler.setMarketMakerStatus(MARKET_MAKER, true);
@@ -496,13 +549,13 @@ contract SettlerTest is Test {
     vm.stopPrank();
   }
 
-  // Test: Burning Crypto40 creates an Order
-  function test_BurningCrypto40CreatesOrder() public {
+  // Test: Burning Sell Order
+  function test_SellOrder() public {
     fillOrder(INSTITUTION, MARKET_MAKER, 250_000_000);
     vm.prank(MARKET_MAKER);
     settler.completeOrder(1);
     vm.startPrank(INSTITUTION);
-    MockERC20(address(CRYPTO40)).approve(address(settler), 1 ether);
+    MockERC20(address(TOKEN_INDEX)).approve(address(settler), 1 ether);
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderCreated(
       2,
@@ -529,8 +582,8 @@ contract SettlerTest is Test {
     ) = settler.orders(2);
     vm.stopPrank();
     assertEq(orderId, 2);
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
-    assertEq(CRYPTO40.balanceOf(address(settler)), 1 ether);
+    assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 0);
+    assertEq(TOKEN_INDEX.balanceOf(address(settler)), 1 ether);
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.OPEN));
     assertEq(uint256(orderType), uint256(Settler.OrderType.SELL));
     assertEq(uint256(expectedAmount), 250_000_000);
@@ -543,29 +596,29 @@ contract SettlerTest is Test {
     assertEq(maxSlippage, 1500);
   }
 
-  function test_BurningCrypto40CanCancelOrder() public {
+  function test_SellOrderCanBeCancelled() public {
     fillOrder(INSTITUTION, MARKET_MAKER, 250_000_000);
     vm.prank(MARKET_MAKER);
     settler.completeOrder(1);
     vm.startPrank(INSTITUTION);
-    MockERC20(address(CRYPTO40)).approve(address(settler), 1 ether);
+    MockERC20(address(TOKEN_INDEX)).approve(address(settler), 1 ether);
     settler.createOrder(1 ether, uint256(Settler.OrderType.SELL), 1500);
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderCancelled(2, INSTITUTION, 1);
     settler.cancelOrder(2);
     vm.stopPrank();
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.CANCELLED));
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 1 ether);
-    assertEq(CRYPTO40.balanceOf(address(settler)), 0);
+    assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
+    assertEq(TOKEN_INDEX.balanceOf(address(settler)), 0);
   }
 
-  // Test: Market Makers can take burn orders
-  function test_MarketMakersCanTakeBurnOrders() public {
+  // Test: Market Makers can take Sell Orders
+  function test_MarketMakersCanTakeSellOrders() public {
     fillOrder(INSTITUTION, MARKET_MAKER, 250_000_000);
     vm.prank(MARKET_MAKER);
     settler.completeOrder(1);
     vm.startPrank(INSTITUTION);
-    MockERC20(address(CRYPTO40)).approve(address(settler), 1 ether);
+    MockERC20(address(TOKEN_INDEX)).approve(address(settler), 1 ether);
     settler.createOrder(1 ether, uint256(Settler.OrderType.SELL), 1500);
     vm.stopPrank();
     vm.warp(block.timestamp + 1 hours); // 1 hour after order is created
@@ -577,16 +630,16 @@ contract SettlerTest is Test {
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.FILLING));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
-    assertEq(CRYPTO40.balanceOf(address(settler)), 0); // Crypto40 should burn on take order
+    assertEq(TOKEN_INDEX.balanceOf(address(settler)), 0); // TOKEN_INDEX should burn on take order
   }
 
-  // Test: Market Makers can fulfill burn orders
-  function test_MarketMakersCanFulfillBurnOrders() public {
+  // Test: Market Makers can fulfill Sell Orders
+  function test_MarketMakersCanFulfillSellOrders() public {
     fillOrder(INSTITUTION, MARKET_MAKER, 250_000_000);
     vm.prank(MARKET_MAKER);
     settler.completeOrder(1);
     vm.startPrank(INSTITUTION);
-    MockERC20(address(CRYPTO40)).approve(address(settler), 1 ether);
+    MockERC20(address(TOKEN_INDEX)).approve(address(settler), 1 ether);
     settler.createOrder(1 ether, uint256(Settler.OrderType.SELL), 1500);
     vm.stopPrank();
     vm.warp(block.timestamp + 1 hours); // 1 hour after order is created
@@ -600,18 +653,8 @@ contract SettlerTest is Test {
     vm.prank(MARKET_MAKER);
     settler.completeOrder(2);
     assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.COMPLETED));
-    assertEq(CRYPTO40.balanceOf(INSTITUTION), 0);
+    assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 0);
     assertEq(USDC.balanceOf(INSTITUTION), 250_000_000);
-  }
-
-  // Test: Only admin can update the emergency signer
-  function test_OnlyAdminCanUpdateEmergencySigner() public {
-    // revert("Not implemented");
-  }
-
-  // Test: Only admin can claim ETH or ERC20 Tokens
-  function test_OnlyAdminCanClaimETHOrERC20Tokens() public {
-    // revert("Not implemented");
   }
 
   // Test: Create order should fail if paused
@@ -663,7 +706,7 @@ contract SettlerTest is Test {
       MockERC20(address(USDC)).approve(address(settler), _amount);
     } else {
       vm.prank(_institution);
-      MockERC20(address(CRYPTO40)).approve(address(settler), _amount);
+      MockERC20(address(TOKEN_INDEX)).approve(address(settler), _amount);
     }
     vm.startPrank(ADMIN);
     settler.addInstitution(_institution, CUSTODY);
@@ -685,4 +728,3 @@ contract SettlerTest is Test {
 }
 
 // Mark and complete an order could be done in one function
-// Should the fee go directly to the dao or to the contract? - create a new contract to hold fees
