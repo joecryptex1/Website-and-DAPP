@@ -201,6 +201,5 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
     </div>
   );
 
-  // Render modal using portal to avoid parent container padding/positioning issues
   return typeof document !== "undefined" ? createPortal(modalContent, document.body) : null;
 };

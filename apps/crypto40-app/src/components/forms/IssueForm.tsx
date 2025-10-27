@@ -625,7 +625,7 @@ export const IssueForm = ({
                         quotedToken={quotedToken}
                         quotedTokenAmount={quotedTokenAmountBI}
                         isIssuing={currentAction === TradeActions.issue}
-                        hasAllowance={false}
+                        hasAllowance={hasAllowance}
                         disabled={
                           !!indexErrorMsg ||
                           !!tokenErrorMsg ||
@@ -642,6 +642,9 @@ export const IssueForm = ({
                             priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
                             action: currentAction,
                           });
+                        }}
+                        onApprovalSuccess={() => {
+                          console.log("Token approval successful");
                         }}
                       />
                     </>

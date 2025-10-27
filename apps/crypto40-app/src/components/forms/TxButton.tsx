@@ -47,15 +47,13 @@ export const TxButton = ({
   const { address: userAddress } = useAccount();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const { writeContract, data: approvalHash, isPending: isApprovePending } = useWriteContract();
+  const { writeContract, data: approvalHash, isPending: isApprovePending, error: approvalError } = useWriteContract();
   const { isLoading: isApprovalConfirming, isSuccess: isApprovalSuccess } = useWaitForTransactionReceipt({
     hash: approvalHash,
   });
 
-  // Handle token approval success
   useEffect(() => {
     if (isApprovalSuccess && writingTx && userAddress) {
-      // Save approval to storage
       if (isIssuing) {
         saveTokenApproval(userAddress, TokenMetadata[quotedToken].address);
       } else {
@@ -67,6 +65,12 @@ export const TxButton = ({
       onApprovalSuccess();
     }
   }, [isApprovalSuccess, writingTx, userAddress, isIssuing, quotedToken, selectedSetToken, onApprovalSuccess]);
+
+  useEffect(() => {
+    if (approvalError && writingTx) {
+      setWritingTx(false);
+    }
+  }, [approvalError, writingTx]);
 
   const handleTransaction = async () => {
     setWritingTx(true);
@@ -92,53 +96,62 @@ export const TxButton = ({
       } else {
         await approvalOnChain(userAddress, isUnlimited);
       }
-    } catch (error) {
-      console.error("Approval failed:", error);
+    } catch (error: unknown) {
+      // User rejected the transaction or it failed
+      const errorMessage =
+        error && typeof error === "object" && "message" in error ? String(error.message).toLowerCase() : "";
+      const isUserRejection =
+        errorMessage.includes("user rejected") ||
+        errorMessage.includes("user denied") ||
+        errorMessage.includes("user cancelled") ||
+        errorMessage.includes("user canceled");
+
+      if (isUserRejection) {
+        console.log("Transaction cancelled by user");
+      } else {
+        const shortMessage =
+          error && typeof error === "object" && "shortMessage" in error ? error.shortMessage : undefined;
+        const message = error && typeof error === "object" && "message" in error ? error.message : undefined;
+        console.warn("Approval transaction failed:", shortMessage || message || error);
+      }
       setWritingTx(false);
     }
   };
 
   const approvalOnChain = async (userAddress: string, isUnlimited: boolean) => {
-    try {
-      // Get the Settler contract address (spender)
-      const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
-      if (!settlerAddress) {
-        throw new Error("Settler contract address not configured");
-      }
-
-      // Determine the token contract address based on whether we're issuing or redeeming
-      const tokenAddress = isIssuing
-        ? (TokenMetadata[quotedToken].address as `0x${string}`)
-        : (SetTokenMetadata[selectedSetToken].token as `0x${string}`);
-
-      if (!tokenAddress) {
-        throw new Error("Token contract address not found");
-      }
-
-      // Determine approval amount: unlimited (max uint256) or exact amount needed
-      // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
-      const approvalAmount = isUnlimited
-        ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
-        : quotedTokenAmount;
-
-      console.log("Approving token:", {
-        tokenAddress,
-        spender: settlerAddress,
-        amount: approvalAmount.toString(),
-        isUnlimited,
-      });
-
-      // Call the approve function on the ERC20 token contract
-      writeContract({
-        address: tokenAddress,
-        abi: ERC20_ABI,
-        functionName: "approve",
-        args: [settlerAddress, approvalAmount],
-      });
-    } catch (error) {
-      console.error("Error executing approval:", error);
-      throw error;
+    const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
+    if (!settlerAddress) {
+      throw new Error("Settler contract address not configured");
     }
+
+    // Determine the token contract address based on whether we're issuing or redeeming
+    const tokenAddress = isIssuing
+      ? (TokenMetadata[quotedToken].address as `0x${string}`)
+      : (SetTokenMetadata[selectedSetToken].token as `0x${string}`);
+
+    if (!tokenAddress) {
+      throw new Error("Token contract address not found");
+    }
+
+    // Determine approval amount: unlimited (max uint256) or exact amount needed
+    // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
+    const approvalAmount = isUnlimited
+      ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+      : quotedTokenAmount;
+
+    console.log("Approving token:", {
+      tokenAddress,
+      spender: settlerAddress,
+      amount: approvalAmount.toString(),
+      isUnlimited,
+    });
+
+    await writeContract({
+      address: tokenAddress,
+      abi: ERC20_ABI,
+      functionName: "approve",
+      args: [settlerAddress, approvalAmount],
+    });
   };
 
   const approvalInDemoMode = async (userAddress: string) => {
@@ -155,6 +168,13 @@ export const TxButton = ({
 
   const handleApproveButtonClick = () => {
     setShowApprovalModal(true);
+  };
+
+  const handleModalBack = () => {
+    setShowApprovalModal(false);
+    if (writingTx) {
+      setWritingTx(false);
+    }
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
@@ -179,7 +199,7 @@ export const TxButton = ({
             chainName="Ethereum"
             isApproving={isApproving}
             onApprove={handleApprove}
-            onBack={() => setShowApprovalModal(false)}
+            onBack={handleModalBack}
           />
         )}
       </>
