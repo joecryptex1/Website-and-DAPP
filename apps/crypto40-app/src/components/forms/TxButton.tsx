@@ -43,7 +43,6 @@ export const TxButton = ({
 }: TxButtonProps) => {
   const [writingTx, setWritingTx] = useState(false);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
-  const [isUnlimitedApproval, setIsUnlimitedApproval] = useState(false);
   const { address: userAddress } = useAccount();
   const chainId = useChainId();
   const config = useConfig();
@@ -79,7 +78,6 @@ export const TxButton = ({
       setWritingTx(false);
       onApprovalSuccess();
 
-      // Automatically proceed to the next transaction after approval
       handleTransaction();
     }
   }, [
@@ -101,9 +99,6 @@ export const TxButton = ({
 
   const handleApprove = async (isUnlimited: boolean) => {
     if (!userAddress) return;
-
-    setIsUnlimitedApproval(isUnlimited);
-    console.log("DBG:", isUnlimited, isUnlimitedApproval);
 
     setWritingTx(true);
     try {
@@ -155,13 +150,6 @@ export const TxButton = ({
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
       : quotedTokenAmount;
 
-    console.log("Approving token:", {
-      tokenAddress,
-      spender: settlerAddress,
-      amount: approvalAmount.toString(),
-      isUnlimited,
-    });
-
     await writeContract({
       address: tokenAddress,
       abi: ERC20_ABI,
@@ -178,6 +166,7 @@ export const TxButton = ({
     } else {
       saveTokenApproval(userAddress, SetTokenMetadata[selectedSetToken].token);
     }
+
     setShowApprovalModal(false);
     onApprovalSuccess();
   };

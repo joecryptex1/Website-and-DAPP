@@ -231,7 +231,9 @@ export const useOnChainBalances = () => {
     isLoading: crypto40.isLoading || usdc.isLoading,
     refetchAll: () => {
       crypto40.refetchBalance();
+      crypto40.refetchAllowance();
       usdc.refetchBalance();
+      usdc.refetchAllowance();
     },
   };
 };

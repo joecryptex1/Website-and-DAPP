@@ -150,6 +150,8 @@ export const IssueForm = ({
     };
   }, [quotedToken, selectedSetToken, tokensBalances]);
 
+  console.log("DBG:", tokenAllowance, isBalancesLoading);
+
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
 
@@ -160,8 +162,6 @@ export const IssueForm = ({
     if (currentInputType === InputTypes.other && !isPositiveNumber(quotedTokenAmount) && quotedTokenAmount !== "") {
       return { indexErrorMsg: undefined, tokenErrorMsg: "Please enter a valid value." };
     }
-
-    console.log("Issue Form dbg:", tokenAllowance, tokenBalance, isBalancesLoading);
 
     if (currentAction === TradeActions.issue) {
       // console.log("Balance validation debug:");
@@ -187,13 +187,6 @@ export const IssueForm = ({
     } else {
       // For redeem action
       const userBalance = isDemoMode ? setTokenBalance : userCurrentSetToken?.balance || BigInt(0);
-
-      console.log("Redeem balance check:", {
-        userBalance: userBalance.toString(),
-        indexAmountBI: indexAmountBI.toString(),
-        isDemoMode,
-        decimals: SetTokenMetadata[selectedSetToken].decimals,
-      });
 
       if (userBalance < indexAmountBI) {
         indexErrorMsg = `Not enough ${selectedSetToken.toUpperCase()} to redeem.`;
@@ -643,9 +636,14 @@ export const IssueForm = ({
                             action: currentAction,
                           });
                         }}
-                        onApprovalSuccess={() => {
-                          console.log("Token approval successful");
-                          refetchBalances();
+                        onApprovalSuccess={async () => {
+                          // Small delay to ensure blockchain state is updated
+                          await new Promise((resolve) => setTimeout(resolve, 500));
+
+                          // Refetch balances to update allowance state
+                          if (refetchBalances) {
+                            await refetchBalances();
+                          }
                         }}
                       />
                     </>
