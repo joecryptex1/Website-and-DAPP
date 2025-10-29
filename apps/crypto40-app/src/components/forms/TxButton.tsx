@@ -6,19 +6,7 @@ import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } from "../../constants/tokens";
 import { saveTokenApproval } from "../../utils/storage";
 import { ApproveTokenModal } from "./ApproveTokenModal";
-
-const ERC20_ABI = [
-  {
-    inputs: [
-      { name: "spender", type: "address" },
-      { name: "value", type: "uint256" },
-    ],
-    name: "approve",
-    outputs: [{ name: "", type: "bool" }],
-    stateMutability: "nonpayable",
-    type: "function",
-  },
-] as const;
+import { ERC20_ABI } from "../../lib/abis";
 
 interface TxButtonProps {
   selectedSetToken: SupportedSetTokens;
@@ -108,7 +96,6 @@ export const TxButton = ({
         await approvalOnChain(userAddress, isUnlimited);
       }
     } catch (error: unknown) {
-      // User rejected the transaction or it failed
       const errorMessage =
         error && typeof error === "object" && "message" in error ? String(error.message).toLowerCase() : "";
       const isUserRejection =
@@ -135,7 +122,6 @@ export const TxButton = ({
       throw new Error("Settler contract address not configured");
     }
 
-    // Determine the token contract address based on whether we're issuing or redeeming
     const tokenAddress = isIssuing
       ? (TokenMetadata[quotedToken].address as `0x${string}`)
       : (SetTokenMetadata[selectedSetToken].token as `0x${string}`);
@@ -144,7 +130,6 @@ export const TxButton = ({
       throw new Error("Token contract address not found");
     }
 
-    // Determine approval amount: unlimited (max uint256) or exact amount needed
     // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
     const approvalAmount = isUnlimited
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")

@@ -637,10 +637,7 @@ export const IssueForm = ({
                           });
                         }}
                         onApprovalSuccess={async () => {
-                          // Small delay to ensure blockchain state is updated
                           await new Promise((resolve) => setTimeout(resolve, 500));
-
-                          // Refetch balances to update allowance state
                           if (refetchBalances) {
                             await refetchBalances();
                           }

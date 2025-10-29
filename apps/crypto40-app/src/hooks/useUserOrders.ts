@@ -41,9 +41,6 @@ export const useUserOrders = () => {
     setError(null);
 
     try {
-      // Fetch orders using the appropriate data source based on NEXT_PUBLIC_DEMO_MODE
-      // - Demo mode (true): fetches from database via API
-      // - Production mode (false): fetches from subgraph via GraphQL
       const userOrders = await fetchOrders(address);
       setOrders(userOrders);
     } catch (err) {

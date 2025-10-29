@@ -73,7 +73,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       </div>
     );
 
-    // Render modal at document.body level using portal
+    // This form of Render fixes a bug where the modal is missing the top part
     return createPortal(modalContent, document.body);
   },
 );

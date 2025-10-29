@@ -17,7 +17,6 @@ export const useTokenBalance = () => {
   const bankBalances = useBankData();
   const onChainBalances = useOnChainBalances();
 
-  // Normalize on-chain balances to match the structure of bank balances
   const normalizedOnChainBalances = useMemo(() => {
     if (isDemoMode) return null;
 

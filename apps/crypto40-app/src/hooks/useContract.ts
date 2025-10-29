@@ -3,7 +3,7 @@
 import { useReadContract, useWriteContract, useTransaction } from "wagmi";
 import { useAccount } from "wagmi";
 import { parseEther, formatEther, formatUnits } from "viem";
-import { Crypto40ABI } from "@/lib/abis";
+import { Crypto40ABI, ERC20_ABI } from "@/lib/abis";
 import { useState, useEffect } from "react";
 import { TokenMetadata, SupportedTokens } from "@/constants/tokens";
 
@@ -11,48 +11,6 @@ const CONTRACT_ADDRESSES = {
   crypto40: process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS as `0x${string}`,
   usdc: process.env.NEXT_PUBLIC_USDC_ADDRESS as `0x${string}`,
 } as const;
-
-// Standard ERC20 ABI for basic token operations
-const ERC20_ABI = [
-  {
-    inputs: [{ name: "account", type: "address" }],
-    name: "balanceOf",
-    outputs: [{ name: "", type: "uint256" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [
-      { name: "owner", type: "address" },
-      { name: "spender", type: "address" },
-    ],
-    name: "allowance",
-    outputs: [{ name: "", type: "uint256" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [],
-    name: "decimals",
-    outputs: [{ name: "", type: "uint8" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [],
-    name: "symbol",
-    outputs: [{ name: "", type: "string" }],
-    stateMutability: "view",
-    type: "function",
-  },
-  {
-    inputs: [],
-    name: "name",
-    outputs: [{ name: "", type: "string" }],
-    stateMutability: "view",
-    type: "function",
-  },
-] as const;
 
 /**
  * Hook to interact with Crypto40 token contract
@@ -106,7 +64,6 @@ export const useCrypto40Balance = () => {
     },
   });
 
-  // Read Crypto40 allowance for Settler contract
   const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
     address: CONTRACT_ADDRESSES.crypto40,
@@ -172,7 +129,6 @@ export const useUSDCBalance = () => {
     setMounted(true);
   }, []);
 
-  // Read USDC balance
   const {
     data: balance,
     refetch: refetchBalance,
@@ -187,7 +143,6 @@ export const useUSDCBalance = () => {
     },
   });
 
-  // Read USDC allowance for Settler contract
   const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
   const { data: allowance, refetch: refetchAllowance } = useReadContract({
     address: CONTRACT_ADDRESSES.usdc,

@@ -19,7 +19,6 @@ export const useTokenHoldings = () => {
   const { address } = useAccount();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  // Get on-chain balances
   const onChainBalances = useOnChainBalances();
 
   // These are for demo mode, state vars for db queries
@@ -27,7 +26,6 @@ export const useTokenHoldings = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch holdings from database (demo mode)
   const fetchDatabaseHoldings = async () => {
     if (!address) {
       setHoldings([]);
@@ -55,7 +53,7 @@ export const useTokenHoldings = () => {
     }
   };
 
-  // Get on-chain holdings - returns raw BigInt strings
+  // returns raw BigInt strings
   const getOnChainHoldings = () => {
     if (!address) {
       setHoldings([]);
@@ -95,7 +93,6 @@ export const useTokenHoldings = () => {
     }
   };
 
-  // Effect for demo mode: fetch from database
   useEffect(() => {
     if (isDemoMode && address) {
       fetchDatabaseHoldings();
@@ -104,7 +101,6 @@ export const useTokenHoldings = () => {
     }
   }, [address, isDemoMode]);
 
-  // Effect for on-chain mode: update when balances change
   useEffect(() => {
     if (!isDemoMode && address) {
       getOnChainHoldings();

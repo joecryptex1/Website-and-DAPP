@@ -97,15 +97,12 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
       if (priceData?.priceUSD) {
         let balanceNumber: number;
 
-        // Check if balance contains a decimal point (from database in demo mode)
         const balanceStr = holding.balance || "0";
         const isDecimalString = balanceStr.includes(".");
 
         if (isDecimalString || isDemoMode) {
-          // Demo mode or already formatted: parse directly
           balanceNumber = parseFloat(balanceStr);
         } else {
-          // Production mode with raw BigInt string: convert with proper decimals
           const balanceBigInt = BigInt(balanceStr);
           const formattedBalance = SmartFormatter.formatForDisplay(balanceBigInt, holding.decimals, false);
           balanceNumber = parseFloat(formattedBalance) || 0;
@@ -135,7 +132,7 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
     if (!portfolioCalculation.isLoading && portfolioCalculation.totalValue > 0) {
       // For demo purposes, simulate previous day value (95-105% of current)
       if (previousValue === null) {
-        const randomMultiplier = 0.95 + Math.random() * 0.1; // 95% to 105%
+        const randomMultiplier = 0.95 + Math.random() * 0.1;
         setPreviousValue(portfolioCalculation.totalValue * randomMultiplier);
       }
     }
