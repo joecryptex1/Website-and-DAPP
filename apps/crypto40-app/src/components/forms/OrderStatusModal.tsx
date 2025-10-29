@@ -170,19 +170,40 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         ? SetTokenMetadata.crypto40.decimals
         : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
-    const formatted = isDemoMode
-      ? amount.toString()
-      : SmartFormatter.formatForDisplay(BigInt(amount.toString()), decimals, false);
+    let formatted: string;
+    const amountStr = amount.toString();
+    const isDecimalString = amountStr.includes(".");
 
-    // Add comma formatting
-    const num = parseFloat(formatted);
-    if (isNaN(num)) return formatted;
+    if (isDemoMode || isDecimalString) {
+      formatted = parseFloat(amountStr).toLocaleString(undefined, {
+        style: "decimal",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+    } else {
+      // On-chain mode (BigInt)
+      try {
+        const amountBigInt = BigInt(amountStr);
+        const rawFormatted = SmartFormatter.formatForDisplay(amountBigInt, decimals, false);
+        const num = parseFloat(rawFormatted);
+        formatted = isNaN(num)
+          ? rawFormatted
+          : num.toLocaleString(undefined, {
+              style: "decimal",
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 2,
+            });
+      } catch (error) {
+        console.error("Error converting to BigInt:", error);
+        formatted = parseFloat(amountStr).toLocaleString(undefined, {
+          style: "decimal",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        });
+      }
+    }
 
-    return num.toLocaleString(undefined, {
-      style: "decimal",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
+    return formatted;
   };
 
   const steps = useMemo((): StepInfo[] => {
