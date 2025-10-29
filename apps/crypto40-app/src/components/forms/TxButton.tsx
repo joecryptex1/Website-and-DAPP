@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useState, useEffect, useCallback } from "react";
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useChainId, useConfig } from "wagmi";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } from "../../constants/tokens";
 import { saveTokenApproval } from "../../utils/storage";
@@ -45,12 +45,27 @@ export const TxButton = ({
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [isUnlimitedApproval, setIsUnlimitedApproval] = useState(false);
   const { address: userAddress } = useAccount();
+  const chainId = useChainId();
+  const config = useConfig();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  const chainName = config.chains.find((chain) => chain.id === chainId)?.name || "Unknown";
 
   const { writeContract, data: approvalHash, isPending: isApprovePending, error: approvalError } = useWriteContract();
   const { isLoading: isApprovalConfirming, isSuccess: isApprovalSuccess } = useWaitForTransactionReceipt({
     hash: approvalHash,
   });
+
+  const handleTransaction = useCallback(async () => {
+    setWritingTx(true);
+    try {
+      onSuccess();
+    } catch (error) {
+      console.error("Transaction failed:", error);
+    } finally {
+      setWritingTx(false);
+    }
+  }, [onSuccess]);
 
   useEffect(() => {
     if (isApprovalSuccess && writingTx && userAddress) {
@@ -63,25 +78,26 @@ export const TxButton = ({
       setShowApprovalModal(false);
       setWritingTx(false);
       onApprovalSuccess();
+
+      // Automatically proceed to the next transaction after approval
+      handleTransaction();
     }
-  }, [isApprovalSuccess, writingTx, userAddress, isIssuing, quotedToken, selectedSetToken, onApprovalSuccess]);
+  }, [
+    isApprovalSuccess,
+    writingTx,
+    userAddress,
+    isIssuing,
+    quotedToken,
+    selectedSetToken,
+    onApprovalSuccess,
+    handleTransaction,
+  ]);
 
   useEffect(() => {
     if (approvalError && writingTx) {
       setWritingTx(false);
     }
   }, [approvalError, writingTx]);
-
-  const handleTransaction = async () => {
-    setWritingTx(true);
-    try {
-      onSuccess();
-    } catch (error) {
-      console.error("Transaction failed:", error);
-    } finally {
-      setWritingTx(false);
-    }
-  };
 
   const handleApprove = async (isUnlimited: boolean) => {
     if (!userAddress) return;
@@ -196,7 +212,7 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
-            chainName="Ethereum"
+            chainName={chainName}
             isApproving={isApproving}
             onApprove={handleApprove}
             onBack={handleModalBack}

@@ -135,7 +135,7 @@ export const IssueForm = ({
     }
   }, [shouldClearForm]);
 
-  const { data: tokensBalances, isLoading: isBalancesLoading } = useTokenBalance();
+  const { data: tokensBalances, isLoading: isBalancesLoading, refetch: refetchBalances } = useTokenBalance();
 
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
@@ -645,6 +645,7 @@ export const IssueForm = ({
                         }}
                         onApprovalSuccess={() => {
                           console.log("Token approval successful");
+                          refetchBalances();
                         }}
                       />
                     </>
