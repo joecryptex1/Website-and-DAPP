@@ -71,6 +71,28 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   };
 
+  const indexAmountDecimal =
+    isDemoMode && typeof indexAmount === "string"
+      ? parseFloat(indexAmount)
+      : parseFloat(
+          SmartFormatter.formatBalance(
+            typeof indexAmount === "string" ? BigInt(indexAmount) : indexAmount,
+            SetTokenMetadata[selectedSetToken].decimals,
+            false,
+          ),
+        );
+
+  const quotedTokenAmountDecimal =
+    isDemoMode && typeof quotedTokenAmount === "string"
+      ? parseFloat(quotedTokenAmount)
+      : parseFloat(
+          SmartFormatter.formatBalance(
+            typeof quotedTokenAmount === "string" ? BigInt(quotedTokenAmount) : quotedTokenAmount,
+            TokenMetadata[quotedToken].decimals,
+            false,
+          ),
+        );
+
   const rawIndexAmount =
     isDemoMode && typeof indexAmount === "string"
       ? indexAmount
@@ -79,15 +101,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           SetTokenMetadata[selectedSetToken].decimals,
           false,
         );
-
-  const formattedIndexAmount =
-    isDemoMode && typeof indexAmount === "string"
-      ? parseFloat(indexAmount).toLocaleString(undefined, {
-          style: "decimal",
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        })
-      : rawIndexAmount;
 
   const rawQuotedAmount =
     isDemoMode && typeof quotedTokenAmount === "string"
@@ -98,14 +111,17 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           false,
         );
 
-  const formattedQuotedAmount =
-    isDemoMode && typeof quotedTokenAmount === "string"
-      ? parseFloat(quotedTokenAmount).toLocaleString(undefined, {
-          style: "decimal",
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        })
-      : rawQuotedAmount;
+  const formattedIndexAmount = indexAmountDecimal.toLocaleString(undefined, {
+    style: "decimal",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
+  const formattedQuotedAmount = quotedTokenAmountDecimal.toLocaleString(undefined, {
+    style: "decimal",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
 
   const quotedUsdValue = quotedToken === SupportedTokens.usdc ? formattedQuotedAmount : "0.00";
   const indexUsdValue = formattedQuotedAmount;
@@ -128,9 +144,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     });
   };
 
-  const calculateUsdAllocation = (allocation: number, totalUsdAmount: string | bigint) => {
-    const amount = typeof totalUsdAmount === "string" ? parseFloat(totalUsdAmount) : Number(totalUsdAmount);
-    return (allocation / 100) * amount;
+  const calculateUsdAllocation = (allocation: number, totalUsdAmountDecimal: number) => {
+    return (allocation / 100) * totalUsdAmountDecimal;
   };
 
   const calculateTokenAmount = (usdAmount: number, tokenPrice: number) => {
@@ -139,19 +154,16 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
   const FEE_PERCENTAGE = 1.5;
 
-  const calculateFee = (amount: string | bigint) => {
-    const numAmount = typeof amount === "string" ? parseFloat(amount) : Number(amount);
-    return (numAmount * FEE_PERCENTAGE) / 100;
+  const calculateFee = (amountDecimal: number) => {
+    return (amountDecimal * FEE_PERCENTAGE) / 100;
   };
 
-  const calculateAmountAfterFee = (amount: string | bigint) => {
-    const numAmount = typeof amount === "string" ? parseFloat(amount) : Number(amount);
-    const fee = calculateFee(amount);
-    return numAmount - fee;
+  const calculateAmountAfterFee = (amountDecimal: number) => {
+    const fee = calculateFee(amountDecimal);
+    return amountDecimal - fee;
   };
 
-  // Calculate amounts after fee
-  const amountAfterFee = calculateAmountAfterFee(quotedTokenAmount);
+  const amountAfterFee = calculateAmountAfterFee(quotedTokenAmountDecimal);
   const expectedIndexAmount = amountAfterFee / priceOneSetToken;
 
   const handleConfirmOrder = async () => {
@@ -169,7 +181,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
         orderTo: address,
         type: isIssuing ? "ISSUE" : "REDEEM",
         marketMaker: generateRandomAddress(),
-        fee: calculateFee(quotedTokenAmount).toString(),
+        fee: calculateFee(quotedTokenAmountDecimal).toString(),
         tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
         tokenSentAddress: isIssuing
           ? TokenMetadata[SupportedTokens.usdc].address
@@ -294,7 +306,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                 <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded">{FEE_PERCENTAGE}%</span>
               </div>
               <div className="text-right text-gray-900">
-                ${formatNumber(calculateFee(quotedTokenAmount), 2)} {quotedToken.toUpperCase()}
+                ${formatNumber(calculateFee(quotedTokenAmountDecimal), 2)} {quotedToken.toUpperCase()}
               </div>
             </div>
 
@@ -332,7 +344,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
 
                     if (!assetData) return null;
 
-                    const usdValue = calculateUsdAllocation(assetData.allocation, quotedTokenAmount);
+                    const usdValue = calculateUsdAllocation(assetData.allocation, quotedTokenAmountDecimal);
                     const tokenAmount = calculateTokenAmount(usdValue, coin.current_price);
 
                     return (

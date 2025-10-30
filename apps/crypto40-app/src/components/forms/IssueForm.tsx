@@ -15,7 +15,6 @@ import { Big18Math, SmartFormatter } from "../../utils/bigint";
 import { useCrypto40Context } from "../../contexts/crypto40Context";
 import { useSetTokenPrice } from "../../hooks/useSetTokenPrice";
 import { useTokenBalance } from "../../hooks/useTokenBalance";
-import { useBankData } from "../../hooks/useBankData";
 import { SupportedTokens, TokenMetadata, SetTokenMetadata, SupportedSetTokens } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 import { isTokenApproved } from "../../utils/storage";
@@ -58,7 +57,6 @@ interface IssueFormProps {
   };
   initialAction?: TradeActions;
   shouldClearForm?: boolean;
-  shouldRefreshBalances?: boolean;
 }
 
 export const IssueForm = ({
@@ -67,11 +65,9 @@ export const IssueForm = ({
   initialValues,
   initialAction,
   shouldClearForm,
-  shouldRefreshBalances,
 }: IssueFormProps) => {
   const { address } = useAccount();
   const [mounted, setMounted] = useState(false);
-  const [approvalKey, setApprovalKey] = useState(0); // TODO: remove this after demo
   const isMobile = useMediaQuery({ query: "(max-width: 600px)" });
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
@@ -139,15 +135,7 @@ export const IssueForm = ({
     }
   }, [shouldClearForm]);
 
-  const { data: tokensBalances, isLoading: isBalancesLoading } = useTokenBalance();
-  const { refetch: refetchBankData } = useBankData();
-
-  useEffect(() => {
-    if (shouldRefreshBalances && isDemoMode && refetchBankData) {
-      console.log("Refreshing bank balances...");
-      refetchBankData();
-    }
-  }, [shouldRefreshBalances, isDemoMode, refetchBankData]);
+  const { data: tokensBalances, isLoading: isBalancesLoading, refetch: refetchBalances } = useTokenBalance();
 
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
   const { data: setTokenPriceData } = useSetTokenPrice(selectedSetToken);
@@ -162,6 +150,8 @@ export const IssueForm = ({
     };
   }, [quotedToken, selectedSetToken, tokensBalances]);
 
+  console.log("DBG:", tokenAllowance, isBalancesLoading);
+
   const { indexErrorMsg, tokenErrorMsg } = useMemo(() => {
     let indexErrorMsg, tokenErrorMsg;
 
@@ -172,8 +162,6 @@ export const IssueForm = ({
     if (currentInputType === InputTypes.other && !isPositiveNumber(quotedTokenAmount) && quotedTokenAmount !== "") {
       return { indexErrorMsg: undefined, tokenErrorMsg: "Please enter a valid value." };
     }
-
-    console.log("Issue Form dbg:", approvalKey, tokenAllowance, tokenBalance, isBalancesLoading);
 
     if (currentAction === TradeActions.issue) {
       // console.log("Balance validation debug:");
@@ -199,13 +187,6 @@ export const IssueForm = ({
     } else {
       // For redeem action
       const userBalance = isDemoMode ? setTokenBalance : userCurrentSetToken?.balance || BigInt(0);
-
-      console.log("Redeem balance check:", {
-        userBalance: userBalance.toString(),
-        indexAmountBI: indexAmountBI.toString(),
-        isDemoMode,
-        decimals: SetTokenMetadata[selectedSetToken].decimals,
-      });
 
       if (userBalance < indexAmountBI) {
         indexErrorMsg = `Not enough ${selectedSetToken.toUpperCase()} to redeem.`;
@@ -550,7 +531,7 @@ export const IssueForm = ({
                       onBlur={() => setCurrentInputType(InputTypes.index)}
                       onChange={handleIndexAmountChange}
                       onSetMaxAmount={handleIndexMaxAmount}
-                      isIssuing={currentAction === TradeActions.redeem}
+                      isIssuing={false}
                       inputClassName={
                         currentInputType === InputTypes.index && (fetchingTransferData || isCalculating)
                           ? "animate-pulse"
@@ -585,35 +566,86 @@ export const IssueForm = ({
                   </>
                 )}
 
-                {/* Action Button */}
-                <TxButton
-                  selectedSetToken={selectedSetToken}
-                  quotedToken={quotedToken}
-                  isIssuing={currentAction === TradeActions.issue}
-                  hasAllowance={
+                {/* Approval Info Message */}
+                {(() => {
+                  const hasAllowance =
                     currentAction === TradeActions.issue
-                      ? isTokenApproved(address || "", TokenMetadata[quotedToken].address, isDemoMode)
-                      : isTokenApproved(address || "", SetTokenMetadata[selectedSetToken].token, isDemoMode)
-                  }
-                  disabled={
-                    !!indexErrorMsg ||
-                    !!tokenErrorMsg ||
-                    fetchingTransferData ||
-                    indexAmountBI === BigInt(0) ||
-                    quotedTokenAmountBI === BigInt(0)
-                  }
-                  onSuccess={() => {
-                    onNavigateToConfirm({
-                      indexAmount: (isDemoMode ? indexAmountStr : indexAmountBI) as bigint,
-                      quotedTokenAmount: (isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI) as bigint,
-                      selectedSetToken,
-                      quotedToken,
-                      priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
-                      action: currentAction,
-                    });
-                  }}
-                  onApprovalSuccess={() => setApprovalKey((prev) => prev + 1)} // TODO: remove this after demo
-                />
+                      ? isTokenApproved(
+                          address || "",
+                          TokenMetadata[quotedToken].address,
+                          isDemoMode,
+                          typeof tokensBalances?.[quotedToken]?.allowance === "bigint"
+                            ? tokensBalances[quotedToken].allowance
+                            : undefined,
+                        )
+                      : isTokenApproved(
+                          address || "",
+                          SetTokenMetadata[selectedSetToken].token,
+                          isDemoMode,
+                          typeof tokensBalances?.[selectedSetToken]?.allowance === "bigint"
+                            ? tokensBalances[selectedSetToken].allowance
+                            : undefined,
+                        );
+
+                  const tokenToApprove =
+                    currentAction === TradeActions.issue ? quotedToken.toUpperCase() : selectedSetToken.toUpperCase();
+
+                  return (
+                    <>
+                      {!hasAllowance && (
+                        <div className="flex items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                          <svg
+                            className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                          <span className="text-sm text-blue-800 dark:text-blue-200">
+                            Approve {tokenToApprove} before you can swap it
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Action Button */}
+                      <TxButton
+                        selectedSetToken={selectedSetToken}
+                        quotedToken={quotedToken}
+                        quotedTokenAmount={quotedTokenAmountBI}
+                        isIssuing={currentAction === TradeActions.issue}
+                        hasAllowance={hasAllowance}
+                        disabled={
+                          !!indexErrorMsg ||
+                          !!tokenErrorMsg ||
+                          fetchingTransferData ||
+                          indexAmountBI === BigInt(0) ||
+                          quotedTokenAmountBI === BigInt(0)
+                        }
+                        onSuccess={() => {
+                          onNavigateToConfirm({
+                            indexAmount: (isDemoMode ? indexAmountStr : indexAmountBI) as bigint,
+                            quotedTokenAmount: (isDemoMode ? quotedTokenAmountStr : quotedTokenAmountBI) as bigint,
+                            selectedSetToken,
+                            quotedToken,
+                            priceOneSetToken: setTokenPriceData?.priceOneSetToken || 0,
+                            action: currentAction,
+                          });
+                        }}
+                        onApprovalSuccess={async () => {
+                          await new Promise((resolve) => setTimeout(resolve, 500));
+                          if (refetchBalances) {
+                            await refetchBalances();
+                          }
+                        }}
+                      />
+                    </>
+                  );
+                })()}
               </>
             ) : (
               <div className="flex justify-center items-center py-12">

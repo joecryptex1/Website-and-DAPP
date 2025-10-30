@@ -19,17 +19,27 @@ export const getTokenApprovals = (): TokenApproval[] => {
   }
 };
 
-export const isTokenApproved = (userAddress: string, tokenAddress: string, isDemoMode: boolean): boolean => {
-  if (isDemoMode) return true;
-  const approvals = getTokenApprovals();
+export const isTokenApproved = (
+  userAddress: string,
+  tokenAddress: string,
+  isDemoMode: boolean,
+  allowance?: bigint,
+): boolean => {
+  if (isDemoMode) {
+    // In demo mode, check the local storage approval list
+    const approvals = getTokenApprovals();
+    const isApproved = approvals.some(
+      (approval) =>
+        approval.userAddress.toLowerCase() === userAddress.toLowerCase() &&
+        approval.tokenAddress.toLowerCase() === tokenAddress.toLowerCase() &&
+        approval.approved,
+    );
+    return isApproved;
+  }
 
-  const isApproved = approvals.some(
-    (approval) =>
-      approval.userAddress.toLowerCase() === userAddress.toLowerCase() &&
-      approval.tokenAddress.toLowerCase() === tokenAddress.toLowerCase() &&
-      approval.approved,
-  );
-  return isApproved;
+  // In non-demo mode, check the actual on-chain allowance
+  // If allowance is not provided or is 0, the token is not approved
+  return allowance !== undefined && allowance > BigInt(0);
 };
 
 export const saveTokenApproval = (userAddress: string, tokenAddress: string, approved: boolean = true): void => {
