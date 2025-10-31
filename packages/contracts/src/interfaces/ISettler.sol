@@ -66,8 +66,8 @@ interface ISettler {
   /// @notice Error thrown when an order has expired
   error OrderExpired();
 
-  /// @notice Error thrown when an order is already being filled
-  error OrderIsFilling();
+  /// @notice Error thrown when an order is already taken
+  error OrderIsTaken();
 
   /// @notice Error thrown when an order has not been filled yet
   error OrderNotFilled();
@@ -78,8 +78,8 @@ interface ISettler {
   /// @notice Error thrown when an order is not open or expired
   error OrderNotOpenOrExpired();
 
-  /// @notice Error thrown when an order is not in filling state
-  error OrderNotFilling();
+  /// @notice Error thrown when an order is not taken yet
+  error OrderNotTaken();
 
   /// @notice Error thrown when an order has not expired yet
   error OrderNotExpired();
@@ -146,11 +146,11 @@ interface ISettler {
   /// @param _proposedAmount The amount proposed by the market maker
   function takeOrder(int256 _orderId, uint256 _proposedAmount) external;
 
-  /// @notice Completes a filled order and settles the tokens
-  /// @param _orderId The ID of the order to complete
-  function completeOrder(int256 _orderId) external;
-
   /// @notice Updates the status of an order to EXPIRED if deadlines have passed
   /// @param _orderId The ID of the order to update
   function updateOrderStatus(int256 _orderId) external;
+
+  /// @notice Marks an order as filled and completes it by the owner
+  /// @param _orderId The ID of the order to mark as filled and complete
+  function markOrderAsFilled(int256 _orderId) external;
 }

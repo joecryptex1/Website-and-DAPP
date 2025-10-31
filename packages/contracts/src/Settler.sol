@@ -15,11 +15,10 @@ import { ISettler } from "./interfaces/ISettler.sol";
 /// @author Cryptex Finance
 contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @notice Enum representing the possible states of an order
-  /// @dev Orders progress through these states: OPEN -> FILLING -> FILLED -> COMPLETED or CANCELLED/EXPIRED
+  /// @dev Orders progress through these states: OPEN -> TAKEN -> COMPLETED or CANCELLED/EXPIRED
   enum OrderStatus {
     OPEN, /// @notice Order is open and can be taken by market makers
-    FILLING, /// @notice Order has been taken and is being filled
-    FILLED, /// @notice Order has been filled by market maker
+    TAKEN, /// @notice Order has been taken and is being filled
     CANCELLED, /// @notice Order was cancelled by the user
     COMPLETED, /// @notice Order has been completed and settled
     EXPIRED
@@ -375,7 +374,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     uint256 _proposedAmount
   ) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
     if (orderStatus[_orderId] != OrderStatus.OPEN) revert OrderNotOpen();
-    orderStatus[_orderId] = OrderStatus.FILLING;
+    orderStatus[_orderId] = OrderStatus.TAKEN;
     orders[_orderId].fillDeadline = uint32(block.timestamp + fillDeadlineConfig);
     uint256 maxSlippageAmount = calculateMaxSlippageAmount(
       orders[_orderId].maxSlippage,
@@ -393,11 +392,29 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
-  /// @notice Completes a filled order and settles the tokens
-  /// @dev Only allowed market makers can complete orders, mints/burns tokens as needed
-  /// @param _orderId The ID of the order to complete
-  function completeOrder(int256 _orderId) external onlyAllowedMarketMakers notExpired(_orderId) whenNotPaused {
-    if (orderStatus[_orderId] != OrderStatus.FILLED) revert OrderNotFilled();
+  /// @notice Updates the status of an order to EXPIRED if deadlines have passed
+  /// @dev Can be called by anyone to update expired orders
+  /// @param _orderId The ID of the order to update
+  function updateOrderStatus(int256 _orderId) external whenNotPaused {
+    if (orderStatus[_orderId] != OrderStatus.OPEN && orderStatus[_orderId] != OrderStatus.TAKEN) {
+      revert OrderNotOpen();
+    }
+
+    if (orderStatus[_orderId] == OrderStatus.OPEN && block.timestamp < orders[_orderId].openDeadline) {
+      revert OrderNotExpired();
+    }
+
+    if (orderStatus[_orderId] == OrderStatus.TAKEN && block.timestamp < orders[_orderId].fillDeadline) {
+      revert OrderNotExpired();
+    }
+    orderStatus[_orderId] = OrderStatus.EXPIRED;
+  }
+
+  /// @notice Marks an order as filled and completes it by the owner
+  /// @dev Only callable by the contract owner, used to transition orders from TAKEN to COMPLETED
+  /// @param _orderId The ID of the order to mark as filled and complete
+  function markOrderAsFilled(int256 _orderId) external onlyOwner {
+    if (orderStatus[_orderId] != OrderStatus.TAKEN) revert OrderNotTaken();
     orderStatus[_orderId] = OrderStatus.COMPLETED;
     completedOrders[_orderId] = orders[_orderId];
     if (orders[_orderId].orderType == OrderType.BUY) {
@@ -406,31 +423,5 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       IERC20Metadata(USDC_TOKEN).transfer(orders[_orderId].user, orders[_orderId].expectedAmount);
     }
     emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
-  }
-
-  /// @notice Updates the status of an order to EXPIRED if deadlines have passed
-  /// @dev Can be called by anyone to update expired orders
-  /// @param _orderId The ID of the order to update
-  function updateOrderStatus(int256 _orderId) external whenNotPaused {
-    if (orderStatus[_orderId] != OrderStatus.OPEN && orderStatus[_orderId] != OrderStatus.FILLING) {
-      revert OrderNotOpen();
-    }
-
-    if (orderStatus[_orderId] == OrderStatus.OPEN && block.timestamp < orders[_orderId].openDeadline) {
-      revert OrderNotExpired();
-    }
-
-    if (orderStatus[_orderId] == OrderStatus.FILLING && block.timestamp < orders[_orderId].fillDeadline) {
-      revert OrderNotExpired();
-    }
-    orderStatus[_orderId] = OrderStatus.EXPIRED;
-  }
-
-  /// @notice Marks an order as filled by the owner
-  /// @dev Only callable by the contract owner, used to transition orders from FILLING to FILLED
-  /// @param _orderId The ID of the order to mark as filled
-  function markOrderAsFilled(int256 _orderId) external onlyOwner {
-    if (orderStatus[_orderId] != OrderStatus.FILLING) revert OrderNotFilling();
-    orderStatus[_orderId] = OrderStatus.FILLED;
   }
 }
