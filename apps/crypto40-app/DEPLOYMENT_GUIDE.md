@@ -111,6 +111,25 @@ pnpm run add-usdc-holdings <USER_ADDRESS>
 
 Note: This script only works in the demo environment and modifies the local database. The amount should be provided with the appropriate number of decimals (6 for USDC).
 
+### Mint Test Tokens
+
+For testing purposes, you can mint tokens to any wallet address using the cast send command:
+
+```bash
+# Mint tokens to a wallet address
+cast send <TOKEN_CONTRACT_ADDRESS> "mint(address,uint256)" <RECIPIENT_WALLET_ADDRESS> <AMOUNT> --rpc-url http://localhost:8545 --private-key <TOKEN_DEPLOYER_PRIVATE_KEY>
+
+# Example:
+cast send 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512 "mint(address,uint256)" 0xC13f18c0C179152cAC1d6952967d695A8F49C6C6 1000000000000 --rpc-url http://localhost:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+```
+
+Parameters:
+
+- `<TOKEN_CONTRACT_ADDRESS>`: The address of the token contract you want to mint from
+- `<RECIPIENT_WALLET_ADDRESS>`: The wallet address that will receive the tokens
+- `<AMOUNT>`: The amount of tokens to mint (include appropriate decimals)
+- `<TOKEN_DEPLOYER_PRIVATE_KEY>`: The private key of the account that deployed the token contract
+
 ## Step 5: Test the Integration
 
 1. Start your Next.js application
