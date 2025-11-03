@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } from "../../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../../constants/styles";
@@ -27,7 +27,7 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
   onApprove,
   onBack,
 }) => {
-  const [isUnlimited, setIsUnlimited] = useState(false);
+  //const [isUnlimited, setIsUnlimited] = useState(false);
 
   const getTokenMetadata = (): { symbol: string; icon: string } => {
     if (token in SupportedTokens) {
@@ -41,12 +41,12 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
 
   const tokenMetadata = getTokenMetadata();
 
-  const handleToggleUnlimited = () => {
-    setIsUnlimited((prev) => !prev);
-  };
+  // const handleToggleUnlimited = () => {
+  //   setIsUnlimited((prev) => !prev);
+  // };
 
   const handleApproveClick = () => {
-    onApprove(isUnlimited);
+    onApprove(false);
   };
 
   const handleBackClick = () => {
@@ -103,7 +103,7 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
                 </div>
               </div>
 
-              {/* Unlimited Toggle */}
+              {/* Unlimited Toggle
               <div className="flex items-center gap-3">
                 <span className={`${TYPOGRAPHY_STYLES.bodyMedium} text-gray-700 dark:text-gray-300`}>Unlimited</span>
                 <button
@@ -121,7 +121,7 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
                     }`}
                   />
                 </button>
-              </div>
+              </div> */}
             </div>
           </div>
 
