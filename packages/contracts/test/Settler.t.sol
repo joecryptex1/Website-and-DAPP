@@ -280,7 +280,7 @@ contract SettlerTest is Test {
     assertEq(openDeadline, uint32(block.timestamp + openDeadlineConfig));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertEq(settler.usedNonces(INSTITUTION, nonce), true);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.OPEN));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.OPEN));
     assertEq(uint256(orderType), uint256(Settler.OrderType.BUY));
     assertEq(maxSlippage, 1500);
   }
@@ -302,7 +302,7 @@ contract SettlerTest is Test {
     emit ISettler.OrderCancelled(1, INSTITUTION, 0);
     vm.prank(INSTITUTION);
     settler.cancelOrder(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.CANCELLED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.CANCELLED));
     (
       int256 orderId,
       uint256 minReceived,
@@ -341,15 +341,17 @@ contract SettlerTest is Test {
     createOrder(INSTITUTION, MARKET_MAKER, 250_000_000, uint256(Settler.OrderType.BUY));
     vm.expectRevert(ISettler.OrderNotExpired.selector);
     settler.updateOrderStatus(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.OPEN));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.OPEN));
   }
 
   // Test: Anyone can update order status based on time
   function test_AnyoneCanUpdateOrderStatusBasedOnTime() public {
     createOrder(INSTITUTION, MARKET_MAKER, 250_000_000, uint256(Settler.OrderType.BUY));
     vm.warp(block.timestamp + openDeadlineConfig + 1);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.OrderStatusUpdated(1, ISettler.OrderStatus.EXPIRED);
     settler.updateOrderStatus(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.EXPIRED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.EXPIRED));
   }
 
   // Test: Test update order for filling deadlines
@@ -359,7 +361,7 @@ contract SettlerTest is Test {
     settler.takeOrder(1, 1 ether);
     vm.warp(block.timestamp + fillDeadlineConfig + 1);
     settler.updateOrderStatus(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.EXPIRED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.EXPIRED));
   }
 
   // Test: An expired BUY order should be able to be cancelled
@@ -369,7 +371,7 @@ contract SettlerTest is Test {
     settler.updateOrderStatus(1);
     vm.prank(INSTITUTION);
     settler.cancelOrder(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.CANCELLED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.CANCELLED));
     assertEq(USDC.balanceOf(INSTITUTION), 250_000_000);
   }
 
@@ -381,7 +383,7 @@ contract SettlerTest is Test {
     settler.updateOrderStatus(2);
     vm.prank(INSTITUTION);
     settler.cancelOrder(2);
-    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.CANCELLED));
+    assertEq(uint256(settler.orderStatus(2)), uint256(ISettler.OrderStatus.CANCELLED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
     assertEq(USDC.balanceOf(INSTITUTION), 0);
   }
@@ -423,7 +425,7 @@ contract SettlerTest is Test {
     settler.takeOrder(1, 1 ether);
     vm.stopPrank();
     (, , , , , , uint32 openDeadline, uint32 fillDeadline, ) = settler.orders(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.TAKEN));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.TAKEN));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
     assertEq(USDC.balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
@@ -473,7 +475,7 @@ contract SettlerTest is Test {
     settler.takeOrder(1, 1 ether);
     vm.prank(ADMIN);
     settler.markOrderAsFilled(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.COMPLETED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.COMPLETED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
   }
 
@@ -486,7 +488,7 @@ contract SettlerTest is Test {
     vm.expectEmit(true, true, true, true);
     emit ISettler.OrderFilled(1, ADMIN, 0);
     settler.markOrderAsFilled(1);
-    assertEq(uint256(settler.orderStatus(1)), uint256(Settler.OrderStatus.COMPLETED));
+    assertEq(uint256(settler.orderStatus(1)), uint256(ISettler.OrderStatus.COMPLETED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
     (
       int256 orderId,
@@ -566,7 +568,7 @@ contract SettlerTest is Test {
     assertEq(orderId, 2);
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 0);
     assertEq(TOKEN_INDEX.balanceOf(address(settler)), 1 ether);
-    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.OPEN));
+    assertEq(uint256(settler.orderStatus(2)), uint256(ISettler.OrderStatus.OPEN));
     assertEq(uint256(orderType), uint256(Settler.OrderType.SELL));
     assertEq(uint256(expectedAmount), 250_000_000);
     assertEq(uint256(nonce), 1);
@@ -587,7 +589,7 @@ contract SettlerTest is Test {
     emit ISettler.OrderCancelled(2, INSTITUTION, 1);
     settler.cancelOrder(2);
     vm.stopPrank();
-    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.CANCELLED));
+    assertEq(uint256(settler.orderStatus(2)), uint256(ISettler.OrderStatus.CANCELLED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 1 ether);
     assertEq(TOKEN_INDEX.balanceOf(address(settler)), 0);
   }
@@ -605,7 +607,7 @@ contract SettlerTest is Test {
     vm.prank(MARKET_MAKER);
     settler.takeOrder(2, 250_000_000);
     (, , , , , , uint32 openDeadline, uint32 fillDeadline, ) = settler.orders(2);
-    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.TAKEN));
+    assertEq(uint256(settler.orderStatus(2)), uint256(ISettler.OrderStatus.TAKEN));
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
     assertEq(TOKEN_INDEX.balanceOf(address(settler)), 0); // TOKEN_INDEX should burn on take order
@@ -626,7 +628,7 @@ contract SettlerTest is Test {
     vm.stopPrank();
     vm.prank(ADMIN);
     settler.markOrderAsFilled(2);
-    assertEq(uint256(settler.orderStatus(2)), uint256(Settler.OrderStatus.COMPLETED));
+    assertEq(uint256(settler.orderStatus(2)), uint256(ISettler.OrderStatus.COMPLETED));
     assertEq(TOKEN_INDEX.balanceOf(INSTITUTION), 0);
     assertEq(USDC.balanceOf(INSTITUTION), 250_000_000);
   }

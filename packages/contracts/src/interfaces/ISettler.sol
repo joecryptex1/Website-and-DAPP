@@ -8,6 +8,16 @@ pragma solidity 0.8.29;
  * @dev This interface defines the core functionality for the Settler contract
  */
 interface ISettler {
+  /// @notice Enum representing the possible states of an order
+  /// @dev Orders progress through these states: OPEN -> TAKEN -> COMPLETED or CANCELLED/EXPIRED
+  enum OrderStatus {
+    OPEN, /// @notice Order is open and can be taken by market makers
+    TAKEN, /// @notice Order has been taken and is being filled
+    CANCELLED, /// @notice Order was cancelled by the user
+    COMPLETED, /// @notice Order has been completed and settled
+    EXPIRED
+  } /// @notice Order has expired due to deadline
+
   /// @notice Emitted when a new order is created
   /// @param orderId Unique identifier for the order
   /// @param user Address of the order creator
@@ -47,6 +57,11 @@ interface ISettler {
   /// @param marketMaker Address of the market maker who filled the order
   /// @param nonce Nonce used for the order
   event OrderFilled(int256 orderId, address marketMaker, uint256 nonce);
+
+  /// @notice Emitted when updateOrderStatus is called
+  /// @param orderId Unique identifier for the order
+  /// @param status New status of the order
+  event OrderStatusUpdated(int256 orderId, OrderStatus status);
 
   /// @notice Error thrown when slippage exceeds the maximum allowed amount
   error SlippageTooHigh();

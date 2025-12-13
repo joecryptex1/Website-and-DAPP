@@ -14,16 +14,6 @@ import { ISettler } from "./interfaces/ISettler.sol";
 /// @dev This contract manages the lifecycle of buy/sell orders with slippage protection and oracle-based pricing
 /// @author Cryptex Finance
 contract Settler is Ownable, Pausable, Nonces, ISettler {
-  /// @notice Enum representing the possible states of an order
-  /// @dev Orders progress through these states: OPEN -> TAKEN -> COMPLETED or CANCELLED/EXPIRED
-  enum OrderStatus {
-    OPEN, /// @notice Order is open and can be taken by market makers
-    TAKEN, /// @notice Order has been taken and is being filled
-    CANCELLED, /// @notice Order was cancelled by the user
-    COMPLETED, /// @notice Order has been completed and settled
-    EXPIRED
-  } /// @notice Order has expired due to deadline
-
   /// @notice Enum representing the type of order
   enum OrderType {
     BUY, /// @notice Order to buy tokens with USDC
@@ -408,6 +398,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
       revert OrderNotExpired();
     }
     orderStatus[_orderId] = OrderStatus.EXPIRED;
+    emit OrderStatusUpdated(_orderId, OrderStatus.EXPIRED);
   }
 
   /// @notice Marks an order as filled and completes it by the owner
