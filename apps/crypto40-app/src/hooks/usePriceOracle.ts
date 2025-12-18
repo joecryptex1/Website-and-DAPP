@@ -13,6 +13,13 @@ interface PriceOracleError {
   timestamp: number;
 }
 
+// Get chain ID from environment
+const getConfiguredChainId = (): number => {
+  const chainIdStr = process.env.NEXT_PUBLIC_CHAIN_ID;
+  // Default to Arbitrum Sepolia (421614)
+  return chainIdStr ? parseInt(chainIdStr, 10) : 421614;
+};
+
 export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   const [data, setData] = useState<PriceOracleData>();
   const [isLoading, setIsLoading] = useState(true);
@@ -24,7 +31,8 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   const currentDataRef = useRef<PriceOracleData>();
   currentDataRef.current = data;
 
-  // Read the latest price data
+  const configuredChainId = getConfiguredChainId();
+
   const {
     data: priceData,
     isLoading: isPriceLoading,
@@ -34,6 +42,10 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
     address: oracleAddress,
     abi: MockPriceOracleABI,
     functionName: "getLatestRoundData",
+    chainId: configuredChainId,
+    query: {
+      enabled: !!oracleAddress,
+    },
   });
 
   // Read the decimals
@@ -46,6 +58,10 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
     address: oracleAddress,
     abi: MockPriceOracleABI,
     functionName: "decimals",
+    chainId: configuredChainId,
+    query: {
+      enabled: !!oracleAddress,
+    },
   });
 
   // Stable retry function
@@ -103,12 +119,31 @@ export const usePriceOracle = (oracleAddress?: `0x${string}`) => {
   useEffect(() => {
     if (priceError || decimalsError) {
       const errorMessage = priceError?.message || decimalsError?.message || "Oracle request failed";
+
+      console.error("[usePriceOracle] Oracle error detected:", {
+        oracleAddress,
+        priceError: priceError
+          ? {
+              message: priceError.message,
+              name: priceError.name,
+              cause: priceError.cause,
+            }
+          : null,
+        decimalsError: decimalsError
+          ? {
+              message: decimalsError.message,
+              name: decimalsError.name,
+              cause: decimalsError.cause,
+            }
+          : null,
+      });
+
       setError({
         message: errorMessage,
         timestamp: Date.now(),
       });
     }
-  }, [priceError, decimalsError]);
+  }, [priceError, decimalsError, oracleAddress]);
 
   const isLoadingOverall = isPriceLoading || isDecimalsLoading || isLoading;
 

@@ -18,6 +18,7 @@ export const useSetTokenPrice = (setToken: SupportedSetTokens) => {
   const [isLoading, setIsLoading] = useState(true);
 
   const oracleAddress = ORACLE_ADDRESSES[setToken];
+
   const {
     price: oraclePrice,
     isLoading: isOracleLoading,
@@ -34,7 +35,6 @@ export const useSetTokenPrice = (setToken: SupportedSetTokens) => {
           totalValueLocked: Math.random() * 10000000, // TODO: Get from reserves oracle
           marketCap: Math.random() * 50000000, // TODO: Calculate from price and supply
         };
-
         setData(realData);
         setIsLoading(false);
       } else if (oracleError) {
@@ -49,6 +49,7 @@ export const useSetTokenPrice = (setToken: SupportedSetTokens) => {
       }
     } else if (!oracleAddress) {
       // No oracle address configured, use mock data
+      console.warn("[useSetTokenPrice] No oracle address configured for:", setToken);
       const timer = setTimeout(() => {
         const mockData: SetTokenPriceData = {
           priceOneSetToken: setToken === SupportedSetTokens.crypto40 ? 125.5 : 89.75,

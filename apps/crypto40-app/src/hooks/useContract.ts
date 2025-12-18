@@ -12,12 +12,20 @@ const CONTRACT_ADDRESSES = {
   usdc: process.env.NEXT_PUBLIC_USDC_ADDRESS as `0x${string}`,
 } as const;
 
+// Get chain ID from environment - same as usePriceOracle
+const getConfiguredChainId = (): number => {
+  const chainIdStr = process.env.NEXT_PUBLIC_CHAIN_ID;
+  // Default to Arbitrum Sepolia (421614)
+  return chainIdStr ? parseInt(chainIdStr, 10) : 421614;
+};
+
 /**
  * Hook to interact with Crypto40 token contract
  */
 export const useCrypto40Balance = () => {
   const [mounted, setMounted] = useState(false);
   const { address } = useAccount();
+  const configuredChainId = getConfiguredChainId();
 
   useEffect(() => {
     setMounted(true);
@@ -32,6 +40,7 @@ export const useCrypto40Balance = () => {
     abi: Crypto40ABI,
     functionName: "balanceOf",
     args: mounted && address ? [address] : undefined,
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!address && !!CONTRACT_ADDRESSES.crypto40,
     },
@@ -41,6 +50,7 @@ export const useCrypto40Balance = () => {
     address: CONTRACT_ADDRESSES.crypto40,
     abi: Crypto40ABI,
     functionName: "totalSupply",
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
@@ -50,6 +60,7 @@ export const useCrypto40Balance = () => {
     address: CONTRACT_ADDRESSES.crypto40,
     abi: Crypto40ABI,
     functionName: "name",
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
@@ -59,6 +70,7 @@ export const useCrypto40Balance = () => {
     address: CONTRACT_ADDRESSES.crypto40,
     abi: Crypto40ABI,
     functionName: "symbol",
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!CONTRACT_ADDRESSES.crypto40,
     },
@@ -70,6 +82,7 @@ export const useCrypto40Balance = () => {
     abi: ERC20_ABI,
     functionName: "allowance",
     args: mounted && address ? [address, settlerAddress] : undefined,
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!address && !!CONTRACT_ADDRESSES.crypto40 && !!settlerAddress,
     },
@@ -124,6 +137,7 @@ export const useUSDCBalance = () => {
   const [mounted, setMounted] = useState(false);
   const { address } = useAccount();
   const usdcDecimals = TokenMetadata[SupportedTokens.usdc].decimals;
+  const configuredChainId = getConfiguredChainId();
 
   useEffect(() => {
     setMounted(true);
@@ -133,26 +147,35 @@ export const useUSDCBalance = () => {
     data: balance,
     refetch: refetchBalance,
     isLoading,
+    error: balanceError,
   } = useReadContract({
     address: CONTRACT_ADDRESSES.usdc,
     abi: ERC20_ABI,
     functionName: "balanceOf",
     args: mounted && address ? [address] : undefined,
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!address && !!CONTRACT_ADDRESSES.usdc,
     },
   });
 
   const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
-  const { data: allowance, refetch: refetchAllowance } = useReadContract({
+  const {
+    data: allowance,
+    refetch: refetchAllowance,
+    error: allowanceError,
+  } = useReadContract({
     address: CONTRACT_ADDRESSES.usdc,
     abi: ERC20_ABI,
     functionName: "allowance",
     args: mounted && address ? [address, settlerAddress] : undefined,
+    chainId: configuredChainId,
     query: {
       enabled: mounted && !!address && !!CONTRACT_ADDRESSES.usdc && !!settlerAddress,
     },
   });
+
+  console.log("USDC errors:", allowanceError, balanceError);
 
   const formatBalance = (balance: bigint | undefined) => {
     if (!balance) return "0";
