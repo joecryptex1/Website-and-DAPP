@@ -58,11 +58,10 @@ export type OrderStatusCallback = (status: OrderStatus, order?: OrderResult) => 
  */
 export interface IOrderService {
   /**
-   * Creates a new order.
-   * @param input - Order creation parameters
-   * @returns Promise resolving to the created order result
+   * Creates a new order (demo mode only).
+   * For on-chain mode, use getCreateOrderParams() and wagmi hooks.
    */
-  createOrder(input: CreateOrderInput): Promise<OrderResult>;
+  createOrder?(input: CreateOrderInput): Promise<OrderResult>;
 
   /**
    * Gets the current status of an order.
