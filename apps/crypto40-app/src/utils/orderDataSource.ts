@@ -57,6 +57,10 @@ interface SubgraphOrder {
   cancelledAt: string | null;
 }
 
+interface GetUserOrdersResponse {
+  orders: SubgraphOrder[];
+}
+
 const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
   // Determine order type based on inputToken
   // If inputToken is USDC/stablecoin, it's a BUY order (buying Crypto40)
@@ -122,17 +126,19 @@ export const fetchOrdersFromSubgraph = async (userAddress: string): Promise<User
   try {
     const client = createApolloClient();
 
-    const { data } = await client.query({
+    const result = await client.query<GetUserOrdersResponse>({
       query: GET_USER_ORDERS,
       variables: { userAddress: userAddress.toLowerCase() },
       fetchPolicy: "network-only",
     });
 
+    const data = result.data as GetUserOrdersResponse | undefined;
+
     if (!data?.orders) {
       return [];
     }
 
-    return data.orders.map((order: SubgraphOrder) => transformSubgraphOrder(order));
+    return data.orders.map(transformSubgraphOrder);
   } catch (error) {
     console.error("Error fetching orders from subgraph:", error);
     throw error;

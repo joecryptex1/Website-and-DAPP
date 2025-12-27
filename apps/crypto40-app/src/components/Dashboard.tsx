@@ -178,7 +178,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                     name={token.name}
                     symbol={token.symbol}
                     balance={token.balance}
-                    decimals={2}
+                    decimals={token.decimals}
                     isLoading={false}
                   />
                 ))
