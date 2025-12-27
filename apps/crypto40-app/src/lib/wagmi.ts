@@ -35,7 +35,6 @@ const anvil: Chain = {
   },
 };
 
-// Use the standard arbitrumSepolia chain with custom RPC if provided
 const customArbitrumSepolia: Chain = {
   ...arbitrumSepolia,
   rpcUrls: {
@@ -93,7 +92,6 @@ const createEnvironmentConfig = () => {
         ? [arbitrum, customArbitrumSepolia, anvil]
         : [anvil, customArbitrumSepolia, arbitrum];
 
-  // Create transports for all chains
   const transports: Record<number, ReturnType<typeof http>> = {
     [customArbitrumSepolia.id]: http(arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"),
     [arbitrum.id]: http(),

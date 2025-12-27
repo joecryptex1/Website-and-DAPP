@@ -13,8 +13,7 @@ packages/subgraph/
 ├── abis/
 │   └── Settler.json    # Contract ABI
 ├── docker-compose.yml  # Local Graph Node setup
-├── GOLDSKY.md          # Goldsky deployment guide
-└── QUICKSTART.md       # Quick start guide
+└── GOLDSKY.md          # Goldsky deployment guide
 ```
 
 ## Deployment Options
@@ -129,6 +128,21 @@ NEXT_PUBLIC_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/crypto40-settler
 | `npm run docker:down`            | Stop Docker services                  |
 | `npm run docker:logs`            | View Docker logs                      |
 | `npm run docker:clean`           | Clean restart Docker                  |
+| `npm run test:connection`        | Verify Docker setup is working        |
+
+---
+
+## Ports Reference
+
+| Service    | Port | Purpose              |
+| ---------- | ---- | -------------------- |
+| Graph Node | 8000 | GraphQL HTTP queries |
+| Graph Node | 8001 | GraphQL WebSocket    |
+| Graph Node | 8020 | JSON-RPC admin       |
+| Graph Node | 8030 | Indexing status      |
+| Graph Node | 8040 | Prometheus metrics   |
+| IPFS       | 5001 | IPFS API             |
+| PostgreSQL | 5432 | Database             |
 
 ---
 
@@ -170,17 +184,3 @@ query {
 - Verify contract address in `subgraph.yaml` matches deployed address
 - Check `startBlock` is 0 or before your first transaction
 - Ensure events are being emitted (check Anvil logs)
-
-### Port conflicts
-
-- Graph Node: 8000, 8001, 8020, 8030, 8040
-- IPFS: 5001
-- Postgres: 5432
-
----
-
-## Documentation
-
-- [GOLDSKY.md](./GOLDSKY.md) - Goldsky deployment guide
-- [QUICKSTART.md](./QUICKSTART.md) - Quick start for local development
-- [SUBGRAPH_INTEGRATION.md](../../apps/crypto40-app/SUBGRAPH_INTEGRATION.md) - Full integration guide

@@ -35,7 +35,6 @@ const GET_USER_ORDERS = gql`
   }
 `;
 
-// Subgraph Order type from GraphQL response
 interface SubgraphOrder {
   id: string;
   orderId: string;
@@ -63,12 +62,13 @@ const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
   // If inputToken is USDC/stablecoin, it's a BUY order (buying Crypto40)
   // If inputToken is Crypto40, it's a SELL order (selling Crypto40)
   // For now, we'll mark as BUY - this can be refined when we have token addresses
+  // Price value calculated from minReceived/deposit if needed, for now we'll use 0
   const orderType = "BUY";
 
   return {
     id: order.id,
     status: order.status,
-    price: "0", // Price calculated from minReceived/deposit if needed
+    price: "0",
     amount: order.deposit,
     date: new Date(Number(order.createdAt) * 1000).toISOString(),
     orderTo: order.user,
