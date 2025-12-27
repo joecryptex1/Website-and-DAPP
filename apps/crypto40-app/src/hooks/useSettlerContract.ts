@@ -55,6 +55,26 @@ export const useSettlerContract = () => {
     },
   });
 
+  const { data: isAllowedInstitution, refetch: refetchInstitutionStatus } = useReadContract({
+    address: CONTRACT_ADDRESSES.settler,
+    abi: SettlerABI,
+    functionName: "allowedInstitutions",
+    args: address ? [address] : undefined,
+    query: {
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler && !!address,
+    },
+  });
+
+  const { data: isAllowedMarketMaker, refetch: refetchMarketMakerStatus } = useReadContract({
+    address: CONTRACT_ADDRESSES.settler,
+    abi: SettlerABI,
+    functionName: "allowedMarketMakers",
+    args: address ? [address] : undefined,
+    query: {
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler && !!address,
+    },
+  });
+
   const { writeContract, data: transactionData, isPending: isTransactionPending } = useWriteContract();
 
   const { isSuccess: isTransactionSuccess } = useTransaction({
@@ -104,6 +124,8 @@ export const useSettlerContract = () => {
     owner,
     guardian,
     token,
+    isAllowedInstitution: isAllowedInstitution ?? false,
+    isAllowedMarketMaker: isAllowedMarketMaker ?? false,
 
     pauseContract,
     unpauseContract,
@@ -114,6 +136,8 @@ export const useSettlerContract = () => {
     isTransactionSuccess,
 
     refetchPaused,
+    refetchInstitutionStatus,
+    refetchMarketMakerStatus,
 
     contractAddress: CONTRACT_ADDRESSES.settler,
   };
