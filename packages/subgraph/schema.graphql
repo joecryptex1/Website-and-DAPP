@@ -1,0 +1,95 @@
+"""
+Order entity representing a buy/sell order in the Settler contract.
+"""
+type Order @entity {
+  "Unique identifier - orderId as string"
+  id: ID!
+
+  "Order ID from the contract (int256)"
+  orderId: BigInt!
+
+  "Address of the order creator"
+  user: Bytes!
+
+  "Nonce used for the order"
+  nonce: BigInt!
+
+  "Current order status"
+  status: OrderStatus!
+
+  "Minimum amount expected to be received"
+  minReceived: BigInt!
+
+  "Input token address (token being deposited)"
+  inputToken: Bytes!
+
+  "Amount of tokens deposited"
+  deposit: BigInt!
+
+  "Deadline for order to be taken (timestamp)"
+  openDeadline: BigInt!
+
+  "Deadline for order to be filled (timestamp)"
+  fillDeadline: BigInt!
+
+  "Address of market maker (null until taken)"
+  marketMaker: Bytes
+
+  "Transaction hash where order was created"
+  transactionHash: Bytes!
+
+  "Block number where order was created"
+  blockNumber: BigInt!
+
+  "Block timestamp"
+  blockTimestamp: BigInt!
+
+  "Timestamp when order was created"
+  createdAt: BigInt!
+
+  "Timestamp when order was last updated"
+  updatedAt: BigInt!
+
+  "Timestamp when order was taken"
+  takenAt: BigInt
+
+  "Timestamp when order was filled"
+  filledAt: BigInt
+
+  "Timestamp when order was cancelled"
+  cancelledAt: BigInt
+}
+
+"""
+Order status enum
+"""
+enum OrderStatus {
+  "Order created and waiting to be taken"
+  OPEN
+  "Order taken by market maker, waiting to be filled"
+  TAKEN
+  "Order filled and completed"
+  FILLED
+  "Order cancelled by user"
+  CANCELLED
+}
+
+"""
+Global statistics for the protocol
+"""
+type ProtocolStats @entity {
+  "Singleton ID - always '1'"
+  id: ID!
+
+  "Total number of orders created"
+  totalOrders: BigInt!
+
+  "Total number of open orders"
+  openOrders: BigInt!
+
+  "Total number of filled orders"
+  filledOrders: BigInt!
+
+  "Total number of cancelled orders"
+  cancelledOrders: BigInt!
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt, useChainId, useConfig } from "wagmi";
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useChainId, useChains } from "wagmi";
 import { Button } from "@cryptex/ui";
 import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } from "../../constants/tokens";
 import { saveTokenApproval } from "../../utils/storage";
@@ -31,12 +31,15 @@ export const TxButton = ({
 }: TxButtonProps) => {
   const [writingTx, setWritingTx] = useState(false);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
-  const { address: userAddress } = useAccount();
-  const chainId = useChainId();
-  const config = useConfig();
+  const { address: userAddress, chainId: connectedChainId } = useAccount();
+  const configChainId = useChainId();
+  const chains = useChains();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const chainName = config.chains.find((chain) => chain.id === chainId)?.name || "Unknown";
+  // Use connected wallet's chainId, fallback to config chainId
+  const chainId = connectedChainId ?? configChainId;
+  // Find chain name from configured chains
+  const chainName = chains.find((c) => c.id === chainId)?.name || "Unsupported Network";
 
   const { writeContract, data: approvalHash, isPending: isApprovePending, error: approvalError } = useWriteContract();
   const { isLoading: isApprovalConfirming, isSuccess: isApprovalSuccess } = useWaitForTransactionReceipt({
@@ -122,6 +125,10 @@ export const TxButton = ({
       throw new Error("Settler contract address not configured");
     }
 
+    if (!chainId) {
+      throw new Error("No chain connected");
+    }
+
     const tokenAddress = isIssuing
       ? (TokenMetadata[quotedToken].address as `0x${string}`)
       : (SetTokenMetadata[selectedSetToken].token as `0x${string}`);
@@ -135,7 +142,8 @@ export const TxButton = ({
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
       : quotedTokenAmount;
 
-    await writeContract({
+    writeContract({
+      chainId,
       address: tokenAddress,
       abi: ERC20_ABI,
       functionName: "approve",

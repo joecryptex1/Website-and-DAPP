@@ -21,7 +21,7 @@ const getChainIcon = (chainId: number) => {
       return "🔷";
     case 137: // Polygon
       return "🟣";
-    case 1337: // Anvil/Local
+    case 31337: // Anvil/Local
       return "⚒️";
     default:
       return "🔗";
@@ -38,7 +38,7 @@ const getChainColor = (chainId: number) => {
       return "bg-purple-deep";
     case 137: // Polygon
       return "bg-purple-deep";
-    case 1337: // Anvil/Local
+    case 31337: // Anvil/Local
       return "bg-gray-500";
     default:
       return "bg-gray-400";

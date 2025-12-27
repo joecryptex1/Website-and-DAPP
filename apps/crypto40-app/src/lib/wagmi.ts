@@ -19,10 +19,9 @@ if (!chainName || !chainId) {
 console.log("Wagmi Config - Chain Name:", chainName, "Chain ID:", chainId, "RPC URL:", arbitrumRpcUrl);
 
 // Chain Configurations
-// Note: Default Anvil uses chainId 31337, but some setups use 1337
-// Check your anvil config with `cast chain-id`
+// Anvil local development chain (default chainId is 31337)
 const anvil: Chain = {
-  id: 1337,
+  id: 31337,
   name: "Anvil",
   nativeCurrency: {
     decimals: 18,

@@ -77,7 +77,7 @@ NEXT_PUBLIC_CRYPTO40_RESERVES_ORACLE_ADDRESS=0x... # Replace with actual address
 
 # Chain Configuration
 NEXT_PUBLIC_CHAIN_NAME=anvil # or arbitrum-sepolia for staging
-NEXT_PUBLIC_CHAIN_ID=1337 # or 421614 for arbitrum-sepolia
+NEXT_PUBLIC_CHAIN_ID=31337 # or 421614 for arbitrum-sepolia
 ```
 
 ## Step 3: Verify Deployment

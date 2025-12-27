@@ -58,10 +58,6 @@ interface SubgraphOrder {
   cancelledAt: string | null;
 }
 
-/**
- * Transform subgraph order to UserOrder format
- * Maps subgraph fields to the existing UserOrder interface
- */
 const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
   // Determine order type based on inputToken
   // If inputToken is USDC/stablecoin, it's a BUY order (buying Crypto40)
@@ -79,11 +75,11 @@ const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
     transactionId: order.transactionHash,
     type: orderType,
     marketMaker: order.marketMaker || "",
-    fee: "0", // Fee not tracked in subgraph currently
+    fee: "0",
     tokenSent: order.inputToken,
     tokenSentAddress: order.inputToken,
     tokenSentAmount: order.deposit,
-    tokenReceived: "", // Output token address
+    tokenReceived: "",
     tokenReceivedAddress: "",
     tokenReceivedAmount: order.minReceived,
     createdAt: new Date(Number(order.createdAt) * 1000).toISOString(),

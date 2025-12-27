@@ -13,3 +13,6 @@ CODEOWNERS
 **/deployed-contracts.json
 **/deploy-config.json
 **/typedoc
+
+# Subgraph files use Mustache templates that Prettier breaks
+packages/subgraph/subgraph.yaml

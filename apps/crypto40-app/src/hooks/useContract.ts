@@ -175,7 +175,18 @@ export const useUSDCBalance = () => {
     },
   });
 
-  console.log("USDC errors:", allowanceError, balanceError);
+  // Log errors for debugging
+  useEffect(() => {
+    if (balanceError) {
+      console.error("[useUSDCBalance] Balance fetch error:", balanceError);
+    }
+  }, [balanceError]);
+
+  useEffect(() => {
+    if (allowanceError) {
+      console.error("[useUSDCBalance] Allowance fetch error:", allowanceError);
+    }
+  }, [allowanceError]);
 
   const formatBalance = (balance: bigint | undefined) => {
     if (!balance) return "0";

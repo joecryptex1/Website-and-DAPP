@@ -7,9 +7,8 @@ const chainName = rawChainName?.replace(/['"]/g, "").trim();
 const arbitrumRpcUrl = process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL;
 
 // Chain Configurations
-// Note: Default Anvil uses chainId 31337, but some setups use 1337
 const anvil = {
-  id: 1337,
+  id: 31337,
   name: "Anvil",
   nativeCurrency: {
     decimals: 18,

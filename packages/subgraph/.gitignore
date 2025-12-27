@@ -1,0 +1,21 @@
+# Data directories
+data/
+
+# Build artifacts
+build/
+generated/
+
+# Node modules
+node_modules/
+
+# Environment
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
