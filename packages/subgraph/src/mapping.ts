@@ -39,10 +39,7 @@ export function handleOrderCreated(event: OrderCreated): void {
   order.createdAt = event.block.timestamp;
   order.updatedAt = event.block.timestamp;
 
-  order.marketMaker = null;
-  order.takenAt = null;
-  order.filledAt = null;
-  order.cancelledAt = null;
+  // Note: nullable fields (marketMaker, takenAt, filledAt, cancelledAt) are null by default
 
   order.save();
 
