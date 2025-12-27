@@ -58,20 +58,28 @@ type Order @entity {
 
   "Timestamp when order was cancelled"
   cancelledAt: BigInt
+
+  "Timestamp when order was completed"
+  completedAt: BigInt
+
+  "Timestamp when order expired"
+  expiredAt: BigInt
 }
 
 """
-Order status enum
+Order status enum - matches contract ISettler.OrderStatus
 """
 enum OrderStatus {
   "Order created and waiting to be taken"
   OPEN
   "Order taken by market maker, waiting to be filled"
   TAKEN
-  "Order filled and completed"
-  FILLED
   "Order cancelled by user"
   CANCELLED
+  "Order completed and settled"
+  COMPLETED
+  "Order expired due to deadline"
+  EXPIRED
 }
 
 """
@@ -87,9 +95,12 @@ type ProtocolStats @entity {
   "Total number of open orders"
   openOrders: BigInt!
 
-  "Total number of filled orders"
-  filledOrders: BigInt!
+  "Total number of completed orders"
+  completedOrders: BigInt!
 
   "Total number of cancelled orders"
   cancelledOrders: BigInt!
+
+  "Total number of expired orders"
+  expiredOrders: BigInt!
 }

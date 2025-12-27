@@ -130,6 +130,25 @@
     "anonymous": false
   },
   {
+    "type": "event",
+    "name": "OrderStatusUpdated",
+    "inputs": [
+      {
+        "name": "orderId",
+        "type": "int256",
+        "indexed": false,
+        "internalType": "int256"
+      },
+      {
+        "name": "status",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "enum ISettler.OrderStatus"
+      }
+    ],
+    "anonymous": false
+  },
+  {
     "type": "function",
     "name": "orders",
     "inputs": [

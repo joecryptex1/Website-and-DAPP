@@ -28,4 +28,6 @@ dataSources:
           handler: handleOrderTaken
         - event: OrderFilled(int256,address,uint256)
           handler: handleOrderFilled
+        - event: OrderStatusUpdated(int256,uint8)
+          handler: handleOrderStatusUpdated
       file: ./src/mapping.ts

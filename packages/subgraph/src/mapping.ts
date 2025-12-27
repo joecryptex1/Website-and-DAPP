@@ -1,6 +1,12 @@
 import { BigInt } from "@graphprotocol/graph-ts";
 import { Order, ProtocolStats } from "../generated/schema";
-import { OrderCreated, OrderCancelled, OrderTaken, OrderFilled } from "../generated/Settler/Settler";
+import {
+  OrderCreated,
+  OrderCancelled,
+  OrderTaken,
+  OrderFilled,
+  OrderStatusUpdated,
+} from "../generated/Settler/Settler";
 
 const PROTOCOL_STATS_ID = "1";
 
@@ -11,8 +17,9 @@ function getOrCreateProtocolStats(): ProtocolStats {
     stats = new ProtocolStats(PROTOCOL_STATS_ID);
     stats.totalOrders = BigInt.fromI32(0);
     stats.openOrders = BigInt.fromI32(0);
-    stats.filledOrders = BigInt.fromI32(0);
+    stats.completedOrders = BigInt.fromI32(0);
     stats.cancelledOrders = BigInt.fromI32(0);
+    stats.expiredOrders = BigInt.fromI32(0);
     stats.save();
   }
 
@@ -97,14 +104,43 @@ export function handleOrderFilled(event: OrderFilled): void {
   const order = Order.load(orderId);
 
   if (order != null) {
-    order.status = "FILLED";
+    order.status = "COMPLETED";
     order.marketMaker = event.params.marketMaker;
     order.updatedAt = event.block.timestamp;
-    order.filledAt = event.block.timestamp;
+    order.completedAt = event.block.timestamp;
     order.save();
 
     const stats = getOrCreateProtocolStats();
-    stats.filledOrders = stats.filledOrders.plus(BigInt.fromI32(1));
+    stats.completedOrders = stats.completedOrders.plus(BigInt.fromI32(1));
     stats.save();
+  }
+}
+
+export function handleOrderStatusUpdated(event: OrderStatusUpdated): void {
+  const orderId = event.params.orderId.toString();
+  const order = Order.load(orderId);
+
+  if (order != null) {
+    // The OrderStatusUpdated event is emitted when status changes to EXPIRED
+    // Contract enum: OPEN=0, TAKEN=1, CANCELLED=2, COMPLETED=3, EXPIRED=4
+    const statusValue = event.params.status;
+
+    if (statusValue == 4) {
+      // EXPIRED
+      const wasOpen = order.status == "OPEN";
+      const wasTaken = order.status == "TAKEN";
+
+      order.status = "EXPIRED";
+      order.updatedAt = event.block.timestamp;
+      order.expiredAt = event.block.timestamp;
+      order.save();
+
+      const stats = getOrCreateProtocolStats();
+      stats.expiredOrders = stats.expiredOrders.plus(BigInt.fromI32(1));
+      if (wasOpen || wasTaken) {
+        stats.openOrders = stats.openOrders.minus(BigInt.fromI32(1));
+      }
+      stats.save();
+    }
   }
 }

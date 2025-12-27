@@ -194,6 +194,8 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
+            amount={quotedTokenAmount}
+            isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}
             onApprove={handleApprove}
