@@ -1,14 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import {
-  getOrderService,
-  getOnChainOrderService,
-  isInDemoMode,
-  type CreateOrderInput,
-  type OrderResult,
-} from "@/services/orders";
+import { SettlerABI } from "@/lib/abis";
+import { getOrderService, isInDemoMode, type CreateOrderInput, type OrderResult } from "@/services/orders";
 
 interface UseCreateOrderReturn {
   createOrder: (input: Omit<CreateOrderInput, "userAddress">) => Promise<OrderResult | null>;
@@ -25,6 +20,7 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [orderResult, setOrderResult] = useState<OrderResult | null>(null);
+  const pendingInputRef = useRef<CreateOrderInput | null>(null);
 
   const { writeContract, data: txHash, isPending, error: writeError, reset: resetWrite } = useWriteContract();
 
@@ -59,24 +55,37 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
           setIsLoading(false);
           return result;
         } else {
-          // On-chain mode
-          const onChainService = getOnChainOrderService();
-          const params = onChainService.getCreateOrderParams(fullInput);
+          // On-chain mode - store input for later use when tx confirms
+          pendingInputRef.current = fullInput;
 
-          writeContract(params, {
-            onSuccess: async (hash) => {
-              // Wait for transaction to be indexed, then parse the event
-              // The actual result will be set after confirmation
-              console.log("Transaction submitted:", hash);
-            },
-            onError: (err) => {
-              setError(err);
-              setIsLoading(false);
-            },
-          });
+          const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
+          if (!settlerAddress) {
+            throw new Error("NEXT_PUBLIC_SETTLER_ADDRESS not set");
+          }
 
-          // Return null for now - the result will be available after confirmation
-          // The component should watch isConfirmed and txHash
+          const amount = BigInt(fullInput.amount);
+          const orderType = BigInt(fullInput.orderType === "BUY" ? 0 : 1);
+          const maxSlippage = BigInt(Math.round(fullInput.maxSlippage * 100)); // Convert percentage to basis points
+
+          writeContract(
+            {
+              address: settlerAddress,
+              abi: SettlerABI,
+              functionName: "createOrder",
+              args: [amount, orderType, maxSlippage],
+            },
+            {
+              onSuccess: (hash) => {
+                console.log("Transaction submitted:", hash);
+              },
+              onError: (err) => {
+                setError(err);
+                setIsLoading(false);
+                pendingInputRef.current = null;
+              },
+            },
+          );
+
           return null;
         }
       } catch (err) {
@@ -94,25 +103,26 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
   }
 
   if (isConfirmed && txHash && !orderResult && !isInDemoMode()) {
-    // Note: We'd need the logs to parse the orderId, but for now create a placeholder
+    const pendingInput = pendingInputRef.current;
     const result: OrderResult = {
       orderId: "",
       transactionHash: txHash,
       status: "OPEN",
-      type: "BUY",
+      type: pendingInput?.orderType || "BUY",
       userAddress: address || "",
-      tokenSent: "",
-      tokenSentAddress: "",
-      tokenSentAmount: "0",
-      tokenReceived: "",
-      tokenReceivedAddress: "",
-      tokenReceivedAmount: "0",
-      fee: "0",
+      tokenSent: pendingInput?.tokenSent || "",
+      tokenSentAddress: pendingInput?.tokenSentAddress || "",
+      tokenSentAmount: pendingInput?.tokenSentAmount || "0",
+      tokenReceived: pendingInput?.tokenReceived || "",
+      tokenReceivedAddress: pendingInput?.tokenReceivedAddress || "",
+      tokenReceivedAmount: pendingInput?.tokenReceivedAmount || "0",
+      fee: pendingInput?.fee || "0",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     setOrderResult(result);
     setIsLoading(false);
+    pendingInputRef.current = null;
   }
 
   const reset = useCallback(() => {

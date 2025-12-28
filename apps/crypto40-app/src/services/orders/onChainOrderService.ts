@@ -125,8 +125,8 @@ export class OnChainOrderService implements IOrderService {
     }
 
     const amount = BigInt(input.amount);
-    const orderType = input.orderType === "BUY" ? BigInt(0) : BigInt(1);
-    const maxSlippage = BigInt(input.maxSlippage);
+    const orderType = BigInt(input.orderType === "BUY" ? 0 : 1);
+    const maxSlippage = BigInt(Math.round(input.maxSlippage * 100)); // Convert percentage to basis points
 
     return {
       address: settlerAddress,

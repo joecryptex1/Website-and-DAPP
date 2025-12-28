@@ -1,117 +1,54 @@
-// Auto-generated from compiled contract: Settler.sol
+// Auto-generated from Settler.sol - DO NOT EDIT MANUALLY
 export const SettlerABI = [
   {
     type: "constructor",
     inputs: [
-      {
-        name: "_ADMIN",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_GUARDIAN",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_TOKEN",
-        type: "address",
-        internalType: "contract Crypto40",
-      },
-      {
-        name: "_TOKEN_PRICE_ORACLE",
-        type: "address",
-        internalType: "contract AggregatorV3Interface",
-      },
-      {
-        name: "_PROOF_OF_RESERVES_ORACLE",
-        type: "address",
-        internalType: "contract AggregatorV3Interface",
-      },
-      {
-        name: "_openDeadlineConfig",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "_fillDeadlineConfig",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "_deviation",
-        type: "uint256",
-        internalType: "uint256",
-      },
+      { name: "_owner", type: "address", internalType: "address" },
+      { name: "_guardian", type: "address", internalType: "address" },
+      { name: "_TOKEN", type: "address", internalType: "contract ITokenIndex" },
+      { name: "_USDC_TOKEN", type: "address", internalType: "contract IERC20Metadata" },
+      { name: "_TOKEN_PRICE_ORACLE", type: "address", internalType: "contract AggregatorV3Interface" },
+      { name: "_PROOF_OF_RESERVES_ORACLE", type: "address", internalType: "contract AggregatorV3Interface" },
+      { name: "_openDeadlineConfig", type: "uint256", internalType: "uint256" },
+      { name: "_fillDeadlineConfig", type: "uint256", internalType: "uint256" },
+      { name: "_slippageTolerance", type: "uint256", internalType: "uint256" },
     ],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
-    name: "GUARDIAN",
-    inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
     name: "PROOF_OF_RESERVES_ORACLE",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "contract AggregatorV3Interface",
-      },
-    ],
+    outputs: [{ name: "", type: "address", internalType: "contract AggregatorV3Interface" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "TOKEN",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "contract Crypto40",
-      },
-    ],
+    outputs: [{ name: "", type: "address", internalType: "contract ITokenIndex" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "TOKEN_PRICE_ORACLE",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "contract AggregatorV3Interface",
-      },
-    ],
+    outputs: [{ name: "", type: "address", internalType: "contract AggregatorV3Interface" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "USDC_TOKEN",
+    inputs: [],
+    outputs: [{ name: "", type: "address", internalType: "contract IERC20Metadata" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "addInstitution",
     inputs: [
-      {
-        name: "_institution",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_custody",
-        type: "address",
-        internalType: "address",
-      },
+      { name: "_institution", type: "address", internalType: "address" },
+      { name: "_custody", type: "address", internalType: "address" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -119,129 +56,79 @@ export const SettlerABI = [
   {
     type: "function",
     name: "allowedInstitutions",
-    inputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    outputs: [
-      {
-        name: "",
-        type: "bool",
-        internalType: "bool",
-      },
-    ],
+    inputs: [{ name: "", type: "address", internalType: "address" }],
+    outputs: [{ name: "", type: "bool", internalType: "bool" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "allowedMarketMakers",
-    inputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    outputs: [
-      {
-        name: "",
-        type: "bool",
-        internalType: "bool",
-      },
-    ],
+    inputs: [{ name: "", type: "address", internalType: "address" }],
+    outputs: [{ name: "", type: "bool", internalType: "bool" }],
     stateMutability: "view",
   },
   {
     type: "function",
-    name: "calculateCrypto40Amount",
+    name: "calculateIndexAmount",
+    inputs: [{ name: "_amount", type: "uint256", internalType: "uint256" }],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "calculateMaxSlippageAmount",
     inputs: [
-      {
-        name: "_inputToken",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_amount",
-        type: "uint256",
-        internalType: "uint256",
-      },
+      { name: "_slippage", type: "uint256", internalType: "uint256" },
+      { name: "_amount", type: "uint256", internalType: "uint256" },
     ],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    stateMutability: "pure",
+  },
+  {
+    type: "function",
+    name: "calculateUSDAmount",
+    inputs: [{ name: "_indexAmount", type: "uint256", internalType: "uint256" }],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "cancelOrder",
-    inputs: [
-      {
-        name: "_orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
+    inputs: [{ name: "_orderId", type: "int256", internalType: "int256" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
     name: "cancelledOrders",
-    inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
+    inputs: [{ name: "orderId", type: "int256", internalType: "int256" }],
     outputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-      {
-        name: "minReceived",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "user",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "inputToken",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "deposit",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "openDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
-      {
-        name: "fillDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
+      { name: "orderId", type: "int256", internalType: "int256" },
+      { name: "expectedAmount", type: "uint256", internalType: "uint256" },
+      { name: "nonce", type: "uint256", internalType: "uint256" },
+      { name: "deposit", type: "uint256", internalType: "uint256" },
+      { name: "maxSlippage", type: "uint256", internalType: "uint256" },
+      { name: "user", type: "address", internalType: "address" },
+      { name: "openDeadline", type: "uint32", internalType: "uint32" },
+      { name: "fillDeadline", type: "uint32", internalType: "uint32" },
+      { name: "orderType", type: "uint8", internalType: "enum Settler.OrderType" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "completedOrders",
+    inputs: [{ name: "orderId", type: "int256", internalType: "int256" }],
+    outputs: [
+      { name: "orderId", type: "int256", internalType: "int256" },
+      { name: "expectedAmount", type: "uint256", internalType: "uint256" },
+      { name: "nonce", type: "uint256", internalType: "uint256" },
+      { name: "deposit", type: "uint256", internalType: "uint256" },
+      { name: "maxSlippage", type: "uint256", internalType: "uint256" },
+      { name: "user", type: "address", internalType: "address" },
+      { name: "openDeadline", type: "uint32", internalType: "uint32" },
+      { name: "fillDeadline", type: "uint32", internalType: "uint32" },
+      { name: "orderType", type: "uint8", internalType: "enum Settler.OrderType" },
     ],
     stateMutability: "view",
   },
@@ -249,16 +136,9 @@ export const SettlerABI = [
     type: "function",
     name: "createOrder",
     inputs: [
-      {
-        name: "_inputToken",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_amount",
-        type: "uint256",
-        internalType: "uint256",
-      },
+      { name: "_amount", type: "uint256", internalType: "uint256" },
+      { name: "_orderType", type: "uint256", internalType: "uint256" },
+      { name: "_maxSlippage", type: "uint256", internalType: "uint256" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -267,242 +147,72 @@ export const SettlerABI = [
     type: "function",
     name: "currentOrderId",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
-    name: "deviation",
-    inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    outputs: [{ name: "", type: "int256", internalType: "int256" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "fillDeadlineConfig",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
     type: "function",
-    name: "fillOrder",
-    inputs: [
-      {
-        name: "_orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
-  {
-    type: "function",
-    name: "filledOrders",
-    inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
-    outputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-      {
-        name: "minReceived",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "user",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "inputToken",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "deposit",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "openDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
-      {
-        name: "fillDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
-    ],
+    name: "guardian",
+    inputs: [],
+    outputs: [{ name: "", type: "address", internalType: "address" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "institutionToCustody",
-    inputs: [
-      {
-        name: "institution",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    outputs: [
-      {
-        name: "custody",
-        type: "address",
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "institution", type: "address", internalType: "address" }],
+    outputs: [{ name: "custody", type: "address", internalType: "address" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "markOrderAsFilled",
-    inputs: [
-      {
-        name: "_orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
+    inputs: [{ name: "_orderId", type: "int256", internalType: "int256" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
     name: "nonces",
-    inputs: [
-      {
-        name: "owner",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    inputs: [{ name: "owner", type: "address", internalType: "address" }],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "openDeadlineConfig",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "orderStatus",
-    inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
-    outputs: [
-      {
-        name: "status",
-        type: "uint8",
-        internalType: "enum Settler.OrderStatus",
-      },
-    ],
+    inputs: [{ name: "orderId", type: "int256", internalType: "int256" }],
+    outputs: [{ name: "status", type: "uint8", internalType: "enum ISettler.OrderStatus" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "orders",
-    inputs: [
-      {
-        name: "",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
+    inputs: [{ name: "", type: "int256", internalType: "int256" }],
     outputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-      {
-        name: "minReceived",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "user",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "inputToken",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "deposit",
-        type: "uint256",
-        internalType: "uint256",
-      },
-      {
-        name: "openDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
-      {
-        name: "fillDeadline",
-        type: "uint32",
-        internalType: "uint32",
-      },
+      { name: "orderId", type: "int256", internalType: "int256" },
+      { name: "expectedAmount", type: "uint256", internalType: "uint256" },
+      { name: "nonce", type: "uint256", internalType: "uint256" },
+      { name: "deposit", type: "uint256", internalType: "uint256" },
+      { name: "maxSlippage", type: "uint256", internalType: "uint256" },
+      { name: "user", type: "address", internalType: "address" },
+      { name: "openDeadline", type: "uint32", internalType: "uint32" },
+      { name: "fillDeadline", type: "uint32", internalType: "uint32" },
+      { name: "orderType", type: "uint8", internalType: "enum Settler.OrderType" },
     ],
     stateMutability: "view",
   },
@@ -510,78 +220,36 @@ export const SettlerABI = [
     type: "function",
     name: "owner",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "address",
-      },
-    ],
+    outputs: [{ name: "", type: "address", internalType: "address" }],
     stateMutability: "view",
   },
-  {
-    type: "function",
-    name: "pause",
-    inputs: [],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
+  { type: "function", name: "pause", inputs: [], outputs: [], stateMutability: "nonpayable" },
   {
     type: "function",
     name: "paused",
     inputs: [],
-    outputs: [
-      {
-        name: "",
-        type: "bool",
-        internalType: "bool",
-      },
-    ],
+    outputs: [{ name: "", type: "bool", internalType: "bool" }],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "removeInstitution",
-    inputs: [
-      {
-        name: "_institution",
-        type: "address",
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "_institution", type: "address", internalType: "address" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
-  {
-    type: "function",
-    name: "renounceOwnership",
-    inputs: [],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
-  {
-    type: "function",
-    name: "setDeviation",
-    inputs: [
-      {
-        name: "_deviation",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
+  { type: "function", name: "renounceOwnership", inputs: [], outputs: [], stateMutability: "nonpayable" },
   {
     type: "function",
     name: "setFillDeadlineConfig",
-    inputs: [
-      {
-        name: "_fillDeadlineConfig",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    inputs: [{ name: "_fillDeadlineConfig", type: "uint256", internalType: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "setGuardian",
+    inputs: [{ name: "_guardian", type: "address", internalType: "address" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
@@ -589,16 +257,8 @@ export const SettlerABI = [
     type: "function",
     name: "setMarketMakerStatus",
     inputs: [
-      {
-        name: "_marketMaker",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "_allowed",
-        type: "bool",
-        internalType: "bool",
-      },
+      { name: "_marketMaker", type: "address", internalType: "address" },
+      { name: "_allowed", type: "bool", internalType: "bool" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -606,25 +266,30 @@ export const SettlerABI = [
   {
     type: "function",
     name: "setOpenDeadlineConfig",
-    inputs: [
-      {
-        name: "_openDeadlineConfig",
-        type: "uint256",
-        internalType: "uint256",
-      },
-    ],
+    inputs: [{ name: "_openDeadlineConfig", type: "uint256", internalType: "uint256" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
+    name: "setSlippageTolerance",
+    inputs: [{ name: "_slippageTolerance", type: "uint256", internalType: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "slippageTolerance",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "takeOrder",
     inputs: [
-      {
-        name: "_orderId",
-        type: "int256",
-        internalType: "int256",
-      },
+      { name: "_orderId", type: "int256", internalType: "int256" },
+      { name: "_proposedAmount", type: "uint256", internalType: "uint256" },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -632,33 +297,15 @@ export const SettlerABI = [
   {
     type: "function",
     name: "transferOwnership",
-    inputs: [
-      {
-        name: "newOwner",
-        type: "address",
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "newOwner", type: "address", internalType: "address" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
-  {
-    type: "function",
-    name: "unpause",
-    inputs: [],
-    outputs: [],
-    stateMutability: "nonpayable",
-  },
+  { type: "function", name: "unpause", inputs: [], outputs: [], stateMutability: "nonpayable" },
   {
     type: "function",
     name: "updateOrderStatus",
-    inputs: [
-      {
-        name: "_orderId",
-        type: "int256",
-        internalType: "int256",
-      },
-    ],
+    inputs: [{ name: "_orderId", type: "int256", internalType: "int256" }],
     outputs: [],
     stateMutability: "nonpayable",
   },
@@ -666,48 +313,19 @@ export const SettlerABI = [
     type: "function",
     name: "usedNonces",
     inputs: [
-      {
-        name: "",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "",
-        type: "uint256",
-        internalType: "uint256",
-      },
+      { name: "", type: "address", internalType: "address" },
+      { name: "", type: "uint256", internalType: "uint256" },
     ],
-    outputs: [
-      {
-        name: "",
-        type: "bool",
-        internalType: "bool",
-      },
-    ],
+    outputs: [{ name: "", type: "bool", internalType: "bool" }],
     stateMutability: "view",
   },
   {
     type: "event",
     name: "OrderCancelled",
     inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        indexed: false,
-        internalType: "int256",
-      },
-      {
-        name: "user",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
+      { name: "orderId", type: "int256", indexed: false, internalType: "int256" },
+      { name: "user", type: "address", indexed: false, internalType: "address" },
+      { name: "nonce", type: "uint256", indexed: false, internalType: "uint256" },
     ],
     anonymous: false,
   },
@@ -715,54 +333,15 @@ export const SettlerABI = [
     type: "event",
     name: "OrderCreated",
     inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        indexed: false,
-        internalType: "int256",
-      },
-      {
-        name: "user",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
-      {
-        name: "minReceived",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
-      {
-        name: "inputToken",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-      {
-        name: "amount",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
-      {
-        name: "openDeadline",
-        type: "uint32",
-        indexed: false,
-        internalType: "uint32",
-      },
-      {
-        name: "fillDeadline",
-        type: "uint32",
-        indexed: false,
-        internalType: "uint32",
-      },
+      { name: "orderId", type: "int256", indexed: false, internalType: "int256" },
+      { name: "user", type: "address", indexed: false, internalType: "address" },
+      { name: "nonce", type: "uint256", indexed: false, internalType: "uint256" },
+      { name: "expectedAmount", type: "uint256", indexed: false, internalType: "uint256" },
+      { name: "amount", type: "uint256", indexed: false, internalType: "uint256" },
+      { name: "openDeadline", type: "uint32", indexed: false, internalType: "uint32" },
+      { name: "fillDeadline", type: "uint32", indexed: false, internalType: "uint32" },
+      { name: "orderType", type: "uint256", indexed: false, internalType: "uint256" },
+      { name: "maxSlippage", type: "uint256", indexed: false, internalType: "uint256" },
     ],
     anonymous: false,
   },
@@ -770,24 +349,18 @@ export const SettlerABI = [
     type: "event",
     name: "OrderFilled",
     inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        indexed: false,
-        internalType: "int256",
-      },
-      {
-        name: "marketMaker",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
+      { name: "orderId", type: "int256", indexed: false, internalType: "int256" },
+      { name: "marketMaker", type: "address", indexed: false, internalType: "address" },
+      { name: "nonce", type: "uint256", indexed: false, internalType: "uint256" },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "OrderStatusUpdated",
+    inputs: [
+      { name: "orderId", type: "int256", indexed: false, internalType: "int256" },
+      { name: "status", type: "uint8", indexed: false, internalType: "enum ISettler.OrderStatus" },
     ],
     anonymous: false,
   },
@@ -795,24 +368,9 @@ export const SettlerABI = [
     type: "event",
     name: "OrderTaken",
     inputs: [
-      {
-        name: "orderId",
-        type: "int256",
-        indexed: false,
-        internalType: "int256",
-      },
-      {
-        name: "user",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-      {
-        name: "nonce",
-        type: "uint256",
-        indexed: false,
-        internalType: "uint256",
-      },
+      { name: "orderId", type: "int256", indexed: false, internalType: "int256" },
+      { name: "user", type: "address", indexed: false, internalType: "address" },
+      { name: "nonce", type: "uint256", indexed: false, internalType: "uint256" },
     ],
     anonymous: false,
   },
@@ -820,150 +378,62 @@ export const SettlerABI = [
     type: "event",
     name: "OwnershipTransferred",
     inputs: [
-      {
-        name: "previousOwner",
-        type: "address",
-        indexed: true,
-        internalType: "address",
-      },
-      {
-        name: "newOwner",
-        type: "address",
-        indexed: true,
-        internalType: "address",
-      },
+      { name: "previousOwner", type: "address", indexed: true, internalType: "address" },
+      { name: "newOwner", type: "address", indexed: true, internalType: "address" },
     ],
     anonymous: false,
   },
   {
     type: "event",
     name: "Paused",
-    inputs: [
-      {
-        name: "account",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "account", type: "address", indexed: false, internalType: "address" }],
     anonymous: false,
   },
   {
     type: "event",
     name: "Unpaused",
-    inputs: [
-      {
-        name: "account",
-        type: "address",
-        indexed: false,
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "account", type: "address", indexed: false, internalType: "address" }],
     anonymous: false,
   },
-  {
-    type: "error",
-    name: "DeviationTooHigh",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "EnforcedPause",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "ExpectedPause",
-    inputs: [],
-  },
+  { type: "error", name: "EnforcedPause", inputs: [] },
+  { type: "error", name: "ExpectedPause", inputs: [] },
+  { type: "error", name: "InsufficientBalance", inputs: [] },
   {
     type: "error",
     name: "InvalidAccountNonce",
     inputs: [
-      {
-        name: "account",
-        type: "address",
-        internalType: "address",
-      },
-      {
-        name: "currentNonce",
-        type: "uint256",
-        internalType: "uint256",
-      },
+      { name: "account", type: "address", internalType: "address" },
+      { name: "currentNonce", type: "uint256", internalType: "uint256" },
     ],
   },
+  { type: "error", name: "InvalidCustody", inputs: [{ name: "custody", type: "address", internalType: "address" }] },
+  { type: "error", name: "InvalidGuardian", inputs: [{ name: "guardian", type: "address", internalType: "address" }] },
   {
     type: "error",
-    name: "NotOrderOwner",
-    inputs: [],
+    name: "InvalidInstitution",
+    inputs: [{ name: "institution", type: "address", internalType: "address" }],
   },
   {
     type: "error",
-    name: "OnlyAllowedInstitutions",
-    inputs: [],
+    name: "InvalidMarketMaker",
+    inputs: [{ name: "marketMaker", type: "address", internalType: "address" }],
   },
-  {
-    type: "error",
-    name: "OnlyAllowedMarketMakers",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OnlyGuardian",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderExpired",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderIsFilling",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderNotExpired",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderNotFilled",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderNotFilling",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OrderNotOpen",
-    inputs: [],
-  },
-  {
-    type: "error",
-    name: "OwnableInvalidOwner",
-    inputs: [
-      {
-        name: "owner",
-        type: "address",
-        internalType: "address",
-      },
-    ],
-  },
+  { type: "error", name: "NotOrderOwner", inputs: [] },
+  { type: "error", name: "OnlyAllowedInstitutions", inputs: [] },
+  { type: "error", name: "OnlyAllowedMarketMakers", inputs: [] },
+  { type: "error", name: "OnlyGuardian", inputs: [] },
+  { type: "error", name: "OrderExpired", inputs: [] },
+  { type: "error", name: "OrderIsTaken", inputs: [] },
+  { type: "error", name: "OrderNotExpired", inputs: [] },
+  { type: "error", name: "OrderNotFilled", inputs: [] },
+  { type: "error", name: "OrderNotOpen", inputs: [] },
+  { type: "error", name: "OrderNotOpenOrExpired", inputs: [] },
+  { type: "error", name: "OrderNotTaken", inputs: [] },
+  { type: "error", name: "OwnableInvalidOwner", inputs: [{ name: "owner", type: "address", internalType: "address" }] },
   {
     type: "error",
     name: "OwnableUnauthorizedAccount",
-    inputs: [
-      {
-        name: "account",
-        type: "address",
-        internalType: "address",
-      },
-    ],
+    inputs: [{ name: "account", type: "address", internalType: "address" }],
   },
+  { type: "error", name: "SlippageTooHigh", inputs: [] },
 ] as const;
-
-export type SettlerContract = typeof SettlerABI;
