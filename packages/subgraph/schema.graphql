@@ -17,11 +17,8 @@ type Order @entity {
   "Current order status"
   status: OrderStatus!
 
-  "Minimum amount expected to be received"
-  minReceived: BigInt!
-
-  "Input token address (token being deposited)"
-  inputToken: Bytes!
+  "Expected amount to be received"
+  expectedAmount: BigInt!
 
   "Amount of tokens deposited"
   deposit: BigInt!
@@ -31,6 +28,12 @@ type Order @entity {
 
   "Deadline for order to be filled (timestamp)"
   fillDeadline: BigInt!
+
+  "Order type (0=BUY, 1=SELL)"
+  orderType: BigInt!
+
+  "Maximum acceptable slippage in basis points"
+  maxSlippage: BigInt!
 
   "Address of market maker (null until taken)"
   marketMaker: Bytes

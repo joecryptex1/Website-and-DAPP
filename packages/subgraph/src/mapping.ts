@@ -34,11 +34,12 @@ export function handleOrderCreated(event: OrderCreated): void {
   order.user = event.params.user;
   order.nonce = event.params.nonce;
   order.status = "OPEN";
-  order.minReceived = event.params.minReceived;
-  order.inputToken = event.params.inputToken;
+  order.expectedAmount = event.params.expectedAmount;
   order.deposit = event.params.amount;
   order.openDeadline = event.params.openDeadline;
   order.fillDeadline = event.params.fillDeadline;
+  order.orderType = event.params.orderType;
+  order.maxSlippage = event.params.maxSlippage;
 
   order.transactionHash = event.transaction.hash;
   order.blockNumber = event.block.number;

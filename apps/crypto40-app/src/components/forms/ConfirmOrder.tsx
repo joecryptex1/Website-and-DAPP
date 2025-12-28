@@ -176,7 +176,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     }
 
     await createOrder({
-      amount: rawIndexAmount.toString(),
+      amount: isIssuing ? rawQuotedAmount.toString() : rawIndexAmount.toString(),
       orderType: isIssuing ? "BUY" : "SELL",
       maxSlippage: FEE_PERCENTAGE,
       tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
