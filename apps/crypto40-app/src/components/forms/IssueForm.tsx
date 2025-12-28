@@ -577,6 +577,7 @@ export const IssueForm = ({
                           typeof tokensBalances?.[quotedToken]?.allowance === "bigint"
                             ? tokensBalances[quotedToken].allowance
                             : undefined,
+                          quotedTokenAmountBI,
                         )
                       : isTokenApproved(
                           address || "",
@@ -585,6 +586,7 @@ export const IssueForm = ({
                           typeof tokensBalances?.[selectedSetToken]?.allowance === "bigint"
                             ? tokensBalances[selectedSetToken].allowance
                             : undefined,
+                          indexAmountBI,
                         );
 
                   const tokenToApprove =

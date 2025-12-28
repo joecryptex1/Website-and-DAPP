@@ -10,6 +10,7 @@ import { SmartFormatter } from "../../utils/bigint";
 import { useEffect } from "react";
 import { useCoinGeckoData } from "../../hooks/useCoinGeckoData";
 import { useCreateOrder } from "../../hooks/useCreateOrder";
+import { parseUnits } from "viem";
 import assetAllocation from "@/constants/assetAllocation.json";
 
 const TOP_ASSETS_COUNT = 40;
@@ -88,23 +89,19 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           ),
         );
 
-  const rawIndexAmount =
-    isDemoMode && typeof indexAmount === "string"
-      ? indexAmount
-      : SmartFormatter.formatForDisplay(
-          typeof indexAmount === "string" ? BigInt(indexAmount) : indexAmount,
-          SetTokenMetadata[selectedSetToken].decimals,
-          false,
-        );
+  const isDecimalString = (val: string | bigint): boolean => typeof val === "string" && val.includes(".");
 
-  const rawQuotedAmount =
-    isDemoMode && typeof quotedTokenAmount === "string"
+  const contractIndexAmount = isDecimalString(indexAmount)
+    ? parseUnits(indexAmount as string, SetTokenMetadata[selectedSetToken].decimals).toString()
+    : typeof indexAmount === "string"
+      ? indexAmount
+      : indexAmount.toString();
+
+  const contractQuotedAmount = isDecimalString(quotedTokenAmount)
+    ? parseUnits(quotedTokenAmount as string, TokenMetadata[quotedToken].decimals).toString()
+    : typeof quotedTokenAmount === "string"
       ? quotedTokenAmount
-      : SmartFormatter.formatForDisplay(
-          typeof quotedTokenAmount === "string" ? BigInt(quotedTokenAmount) : quotedTokenAmount,
-          TokenMetadata[quotedToken].decimals,
-          false,
-        );
+      : quotedTokenAmount.toString();
 
   const formattedIndexAmount = indexAmountDecimal.toLocaleString(undefined, {
     style: "decimal",
@@ -176,21 +173,21 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     }
 
     await createOrder({
-      amount: isIssuing ? rawQuotedAmount.toString() : rawIndexAmount.toString(),
+      amount: isIssuing ? contractQuotedAmount : contractIndexAmount,
       orderType: isIssuing ? "BUY" : "SELL",
       maxSlippage: FEE_PERCENTAGE,
       tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
       tokenSentAddress: isIssuing
         ? TokenMetadata[SupportedTokens.usdc].address
         : SetTokenMetadata[selectedSetToken].token,
-      tokenSentAmount: isIssuing ? rawQuotedAmount.toString() : rawIndexAmount.toString(),
+      tokenSentAmount: isIssuing ? contractQuotedAmount : contractIndexAmount,
       tokenReceived: isIssuing ? selectedSetToken : SupportedTokens.usdc,
       tokenReceivedAddress: isIssuing
         ? SetTokenMetadata[selectedSetToken].token
         : TokenMetadata[SupportedTokens.usdc].address,
       tokenReceivedAmount: isIssuing ? expectedIndexAmount.toString() : amountAfterFee.toString(),
       fee: calculateFee(quotedTokenAmountDecimal).toString(),
-      price: rawQuotedAmount.toString(),
+      price: contractQuotedAmount,
     });
   };
 
