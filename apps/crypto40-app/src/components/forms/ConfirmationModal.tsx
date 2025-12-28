@@ -3,6 +3,7 @@ import { Order as PrismaOrder, Prisma } from "@prisma/client";
 import { motion } from "framer-motion";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constants/tokens";
 import { SmartFormatter } from "../../utils/bigint";
+import { isInDemoMode } from "../../services/orders";
 
 interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenSent: string;
@@ -18,7 +19,7 @@ interface ConfirmationModalProps {
 }
 
 const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) => {
-  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const isDemoMode = isInDemoMode();
 
   const formatTokenAmount = (amount: Prisma.Decimal, tokenSymbol: string) => {
     const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40";

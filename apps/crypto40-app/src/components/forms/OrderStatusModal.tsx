@@ -1,6 +1,6 @@
 import { Modal } from "@cryptex/ui";
 import { Order as PrismaOrder, OrderType, Prisma } from "@prisma/client";
-import { useMemo, useEffect, useState } from "react";
+import { useMemo, useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens } from "../../constants/tokens";
 import { SmartFormatter } from "../../utils/bigint";
@@ -8,6 +8,8 @@ import CircularProgress from "../CircularProgress";
 import ConfirmationModal from "./ConfirmationModal";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
+import { useOrderStatus } from "../../hooks/useOrderStatus";
+import { isInDemoMode, type OrderStatus } from "../../services/orders";
 
 interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenSent: string;
@@ -34,9 +36,11 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [currentStepProgress, setCurrentStepProgress] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const isDemoMode = isInDemoMode();
   const queryClient = useQueryClient();
   const { address } = useAccount();
+
+  const { status: onChainStatus } = useOrderStatus(!isDemoMode && isOpen ? order.id : null, !isDemoMode);
 
   const stepData: StepInfo[] = useMemo(
     () => [
@@ -52,20 +56,56 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         description: "Market makers have taken your order",
         status: "upcoming",
         delay: 2,
-        contractStatus: "FILLING",
+        contractStatus: "TAKEN",
       },
       {
         title: "Order Completed",
         description: "Order has been successfully executed and settled",
         status: "upcoming",
         delay: 2,
-        contractStatus: "COMPLETED, FILLED",
+        contractStatus: "COMPLETED",
       },
     ],
     [],
   );
 
+  // Map on-chain status to step index
+  const getStepIndexFromStatus = useCallback((status: OrderStatus | null): number => {
+    if (!status) return 0;
+    switch (status) {
+      case "OPEN":
+        return 0;
+      case "TAKEN":
+      case "FILLING":
+        return 1;
+      case "COMPLETED":
+        return 3;
+      case "CANCELLED":
+      case "EXPIRED":
+        return -1;
+      default:
+        return 0;
+    }
+  }, []);
+
+  // On-chain mode: Update step based on real status
   useEffect(() => {
+    if (!isDemoMode && onChainStatus) {
+      const stepIndex = getStepIndexFromStatus(onChainStatus);
+      if (stepIndex >= 0) {
+        setCurrentStepIndex(stepIndex);
+        setCurrentStepProgress(stepIndex > 0 ? 100 : 0);
+      }
+      if (onChainStatus === "COMPLETED") {
+        setTimeout(() => setShowConfirmation(true), 1000);
+      }
+    }
+  }, [isDemoMode, onChainStatus, getStepIndexFromStatus]);
+
+  // Demo mode: Simulated progress
+  useEffect(() => {
+    if (!isDemoMode) return;
+
     if (!isOpen) {
       setCurrentStepIndex(0);
       setCurrentStepProgress(0);
@@ -102,7 +142,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
           completionTimer = setTimeout(() => {
             setCurrentStepIndex((prev) => prev + 1);
             setCurrentStepProgress(0);
-            updateOrderStatus(currentStepIndex === 0 ? "FILLING" : "FILLED");
+            updateOrderStatus(currentStepIndex === 0 ? "TAKEN" : "COMPLETED");
           }, 500);
         }
       } else {
@@ -114,9 +154,12 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
       clearInterval(interval);
       if (completionTimer) clearTimeout(completionTimer);
     };
-  }, [isOpen, currentStepIndex, stepData.length, order.id]);
+  }, [isOpen, currentStepIndex, stepData.length, order.id, isDemoMode]);
 
+  // Demo mode only: Update order status via API
   const updateOrderStatus = async (newStatus: string) => {
+    if (!isDemoMode) return;
+
     try {
       const response = await fetch(`/api/orders/${order.id}`, {
         method: "PATCH",
@@ -150,12 +193,9 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         if (!bankResponse.ok) {
           console.error("Failed to update bank holdings");
         } else {
-          // Invalidate the bank balance query to trigger refetch in all components
-          // This will automatically update all balance displays across the app
           await queryClient.invalidateQueries({
             queryKey: ["bankBalances", address],
           });
-          console.log("Balance cache invalidated - all balance displays will update");
         }
       }
     } catch (error) {
