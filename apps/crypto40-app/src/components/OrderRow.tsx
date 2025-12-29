@@ -96,7 +96,7 @@ export default function OrderRow({ order, isLoading = false, onClick }: OrderRow
         }
       })();
 
-  const isClickable = order.status.toLowerCase() === "completed" && onClick;
+  const isClickable = !!onClick;
 
   const handleClick = () => {
     if (isClickable && onClick) {

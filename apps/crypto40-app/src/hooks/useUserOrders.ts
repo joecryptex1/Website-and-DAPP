@@ -6,6 +6,7 @@ import { fetchOrders } from "../utils/orderDataSource";
 
 export interface UserOrder {
   id: string;
+  orderId?: string;
   status: string;
   price: string;
   amount: string;

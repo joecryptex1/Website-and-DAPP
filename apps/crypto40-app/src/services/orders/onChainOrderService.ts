@@ -12,11 +12,12 @@ const GET_ORDER_BY_ID = gql`
       user
       nonce
       status
-      minReceived
-      inputToken
+      expectedAmount
       deposit
       openDeadline
       fillDeadline
+      orderType
+      maxSlippage
       marketMaker
       transactionHash
       blockNumber
@@ -40,11 +41,12 @@ const GET_ORDERS_BY_USER = gql`
       user
       nonce
       status
-      minReceived
-      inputToken
+      expectedAmount
       deposit
       openDeadline
       fillDeadline
+      orderType
+      maxSlippage
       marketMaker
       transactionHash
       blockNumber
@@ -66,11 +68,12 @@ interface SubgraphOrder {
   user: string;
   nonce: string;
   status: "OPEN" | "TAKEN" | "CANCELLED" | "COMPLETED" | "EXPIRED";
-  minReceived: string;
-  inputToken: string;
+  expectedAmount: string;
   deposit: string;
   openDeadline: string;
   fillDeadline: string;
+  orderType: string;
+  maxSlippage: string;
   marketMaker: string | null;
   transactionHash: string;
   blockNumber: string;
@@ -93,12 +96,12 @@ interface GetOrdersResponse {
 }
 
 export class OnChainOrderService implements IOrderService {
-  private apolloClient: ReturnType<typeof this.createApolloClient> | null = null;
+  private apolloClient: ApolloClient | null = null;
 
   private createApolloClient() {
     const subgraphUrl = process.env.NEXT_PUBLIC_SUBGRAPH_URL;
     if (!subgraphUrl) {
-      throw new Error("NEXT_PUBLIC_SUBGRAPH_URL environment variable is not set");
+      return null;
     }
     return new ApolloClient({
       link: new HttpLink({ uri: subgraphUrl }),
@@ -170,6 +173,10 @@ export class OnChainOrderService implements IOrderService {
   async getOrder(orderId: string): Promise<OrderResult | null> {
     try {
       const client = this.getApolloClient();
+      if (!client) {
+        return null;
+      }
+
       const result = await client.query<GetOrderResponse>({
         query: GET_ORDER_BY_ID,
         variables: { orderId },
@@ -190,6 +197,10 @@ export class OnChainOrderService implements IOrderService {
   async getOrdersByUser(userAddress: string): Promise<OrderResult[]> {
     try {
       const client = this.getApolloClient();
+      if (!client) {
+        return [];
+      }
+
       const result = await client.query<GetOrdersResponse>({
         query: GET_ORDERS_BY_USER,
         variables: { userAddress: userAddress.toLowerCase() },
@@ -200,7 +211,7 @@ export class OnChainOrderService implements IOrderService {
         return [];
       }
 
-      return result.data.orders.map((order) => this.transformSubgraphOrder(order));
+      return result.data.orders.map((order: SubgraphOrder) => this.transformSubgraphOrder(order));
     } catch (error) {
       console.error("Error fetching orders from subgraph:", error);
       return [];
@@ -288,9 +299,8 @@ export class OnChainOrderService implements IOrderService {
   }
 
   private transformSubgraphOrder(order: SubgraphOrder): OrderResult {
-    // Determine order type based on inputToken
-    const usdcAddress = process.env.NEXT_PUBLIC_USDC_ADDRESS?.toLowerCase();
-    const orderType = order.inputToken.toLowerCase() === usdcAddress ? "BUY" : "SELL";
+    // Determine order type based on orderType field (0 = BUY/Issue, 1 = SELL/Redeem)
+    const orderType = order.orderType === "0" ? "BUY" : "SELL";
 
     return {
       orderId: order.orderId,
@@ -298,12 +308,12 @@ export class OnChainOrderService implements IOrderService {
       status: mapSubgraphStatus(order.status),
       type: orderType,
       userAddress: order.user,
-      tokenSent: order.inputToken,
-      tokenSentAddress: order.inputToken,
+      tokenSent: orderType === "BUY" ? "USDC" : "CRYPTO40",
+      tokenSentAddress: "",
       tokenSentAmount: order.deposit,
-      tokenReceived: "",
+      tokenReceived: orderType === "BUY" ? "CRYPTO40" : "USDC",
       tokenReceivedAddress: "",
-      tokenReceivedAmount: order.minReceived,
+      tokenReceivedAmount: order.expectedAmount,
       fee: "0",
       marketMaker: order.marketMaker || undefined,
       createdAt: new Date(Number(order.createdAt) * 1000).toISOString(),

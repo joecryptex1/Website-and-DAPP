@@ -7,6 +7,7 @@ import TokenCard from "./TokenCard";
 import OrderRow from "./OrderRow";
 import PortfolioSummaryCard from "./PortfolioSummaryCard";
 import ConfirmationModal from "./forms/ConfirmationModal";
+import OrderStatusModal from "./forms/OrderStatusModal";
 import { useTokenHoldings } from "../hooks/useTokenHoldings";
 import { useUserOrders, UserOrder } from "../hooks/useUserOrders";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
@@ -20,6 +21,7 @@ type OrderFilter = "all" | "issue" | "redeem";
 interface ConfirmationOrder extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenSent: string;
   tokenReceived: string;
+  orderId?: string;
 }
 
 const DASHBOARD_TOKENS = [
@@ -42,6 +44,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   const { orders, isLoading: ordersLoading, error: ordersError, refreshOrders } = useUserOrders();
   const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const [isOrderStatusModalOpen, setIsOrderStatusModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<ConfirmationOrder | null>(null);
 
   const tokenHoldings = useMemo(() => {
@@ -73,6 +76,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   const convertToConfirmationOrder = (order: UserOrder): ConfirmationOrder => {
     return {
       id: order.id,
+      orderId: order.orderId,
       type: order.type.toUpperCase() as "ISSUE" | "REDEEM",
       status: order.status.toUpperCase() as "OPEN" | "FILLING" | "FILLED" | "CANCELLED" | "COMPLETED" | "EXPIRED",
       price: new Prisma.Decimal(order.price),
@@ -94,15 +98,23 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
   };
 
   const handleOrderClick = (order: UserOrder) => {
+    const confirmationOrder = convertToConfirmationOrder(order);
+    setSelectedOrder(confirmationOrder);
+
     if (order.status.toLowerCase() === "completed") {
-      const confirmationOrder = convertToConfirmationOrder(order);
-      setSelectedOrder(confirmationOrder);
       setIsConfirmationModalOpen(true);
+    } else {
+      setIsOrderStatusModalOpen(true);
     }
   };
 
   const handleCloseConfirmationModal = () => {
     setIsConfirmationModalOpen(false);
+    setSelectedOrder(null);
+  };
+
+  const handleCloseOrderStatusModal = () => {
+    setIsOrderStatusModalOpen(false);
     setSelectedOrder(null);
   };
 
@@ -364,13 +376,16 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
         )}
       </div>
 
-      {/* Confirmation Modal */}
       {selectedOrder && (
         <ConfirmationModal
           isOpen={isConfirmationModalOpen}
           onClose={handleCloseConfirmationModal}
           order={selectedOrder}
         />
+      )}
+
+      {selectedOrder && (
+        <OrderStatusModal isOpen={isOrderStatusModalOpen} onClose={handleCloseOrderStatusModal} order={selectedOrder} />
       )}
     </div>
   );

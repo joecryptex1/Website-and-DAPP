@@ -74,6 +74,7 @@ const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
 
   return {
     id: order.id,
+    orderId: order.orderId,
     status: order.status,
     price: "0",
     amount: order.deposit,

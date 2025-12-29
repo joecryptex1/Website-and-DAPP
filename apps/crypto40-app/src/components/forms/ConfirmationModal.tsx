@@ -121,9 +121,9 @@ const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) =
               <div className="flex items-center space-x-2">
                 <img
                   src={
-                    order.tokenSent === "crypto40"
+                    order.tokenSent.toLowerCase() === "crypto40"
                       ? SetTokenMetadata.crypto40.icon
-                      : TokenMetadata[order.tokenSent as SupportedTokens]?.icon
+                      : TokenMetadata[order.tokenSent.toLowerCase() as SupportedTokens]?.icon
                   }
                   alt={order.tokenSent}
                   className="w-6 h-6 rounded-full"
@@ -139,9 +139,9 @@ const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) =
               <div className="flex items-center space-x-2">
                 <img
                   src={
-                    order.tokenReceived === "crypto40"
+                    order.tokenReceived.toLowerCase() === "crypto40"
                       ? SetTokenMetadata.crypto40.icon
-                      : TokenMetadata[order.tokenReceived as SupportedTokens]?.icon
+                      : TokenMetadata[order.tokenReceived.toLowerCase() as SupportedTokens]?.icon
                   }
                   alt={order.tokenReceived}
                   className="w-6 h-6 rounded-full"

@@ -16,6 +16,7 @@ interface Order extends Omit<PrismaOrder, "tokenSent" | "tokenReceived"> {
   tokenReceived: string;
   tokenReceivedAmount: Prisma.Decimal;
   tokenReceivedAddress: string;
+  orderId?: string;
 }
 
 interface OrderStatusModalProps {
@@ -40,7 +41,10 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   const queryClient = useQueryClient();
   const { address } = useAccount();
 
-  const { status: onChainStatus } = useOrderStatus(!isDemoMode && isOpen ? order.id : null, !isDemoMode);
+  // Demo mode: use database UUID (order.id)
+  // Non-demo mode: use on-chain orderId (order.orderId)
+  const statusOrderId = isDemoMode ? order.id : order.orderId;
+  const { status: onChainStatus } = useOrderStatus(isOpen && statusOrderId ? statusOrderId : null, !isDemoMode);
 
   const stepData: StepInfo[] = useMemo(
     () => [
@@ -292,9 +296,9 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     <div className="flex items-center space-x-1">
                       <img
                         src={
-                          order.tokenReceived === "crypto40"
+                          order.tokenReceived.toLowerCase() === "crypto40"
                             ? SetTokenMetadata.crypto40.icon
-                            : TokenMetadata[order.tokenReceived as SupportedTokens]?.icon
+                            : TokenMetadata[order.tokenReceived.toLowerCase() as SupportedTokens]?.icon
                         }
                         alt={order.tokenReceived}
                         className="w-4 h-4 rounded-full"
@@ -308,9 +312,9 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     <div className="flex items-center space-x-1">
                       <img
                         src={
-                          order.tokenSent === "crypto40"
+                          order.tokenSent.toLowerCase() === "crypto40"
                             ? SetTokenMetadata.crypto40.icon
-                            : TokenMetadata[order.tokenSent as SupportedTokens]?.icon
+                            : TokenMetadata[order.tokenSent.toLowerCase() as SupportedTokens]?.icon
                         }
                         alt={order.tokenSent}
                         className="w-4 h-4 rounded-full"
@@ -330,7 +334,6 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                     <button
                       className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 underline cursor-pointer font-mono"
                       onClick={() => {
-                        // You can add functionality to copy to clipboard or open in explorer
                         navigator.clipboard?.writeText(order.transactionId);
                       }}
                     >
@@ -394,7 +397,7 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
                             />
                           </motion.svg>
                         ) : step.status === "current" ? (
-                          <CircularProgress progress={step.progress || 0} />
+                          <CircularProgress progress={step.progress || 0} animated />
                         ) : (
                           <motion.div
                             className="h-2.5 w-2.5 rounded-full bg-gray-400 dark:bg-gray-600"
