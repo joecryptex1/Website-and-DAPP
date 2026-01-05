@@ -92,13 +92,16 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     }
   }, []);
 
+  // Check if order is expired or cancelled
+  const isTerminalFailure = onChainStatus === "EXPIRED" || onChainStatus === "CANCELLED";
+
   // On-chain mode: Update step based on real status
   useEffect(() => {
     if (!isDemoMode && onChainStatus) {
       const stepIndex = getStepIndexFromStatus(onChainStatus);
       if (stepIndex >= 0) {
         setCurrentStepIndex(stepIndex);
-        setCurrentStepProgress(stepIndex > 0 ? 100 : 0);
+        setCurrentStepProgress(0);
       }
       if (onChainStatus === "COMPLETED") {
         setTimeout(() => setShowConfirmation(true), 1000);
@@ -274,7 +277,90 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     <>
       <Modal isOpen={isOpen && !showConfirmation} onClose={onClose} title="Order Status" size="md">
         <AnimatePresence mode="wait">
-          {isOpen && !showConfirmation && (
+          {isOpen && !showConfirmation && isTerminalFailure && (
+            <motion.div
+              className="space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <motion.div
+                className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 }}
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="flex-shrink-0">
+                    <svg className="h-6 w-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-medium text-red-800 dark:text-red-200">
+                      Order {onChainStatus === "EXPIRED" ? "Expired" : "Cancelled"}
+                    </h3>
+                    <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+                      {onChainStatus === "EXPIRED"
+                        ? "This order has expired because it was not taken by a market maker before the deadline."
+                        : "This order has been cancelled."}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              <motion.div
+                className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 }}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">
+                      {order.type === OrderType.ISSUE ? "Issuing" : "Redeeming"}
+                    </span>
+                    <div className="flex items-center space-x-1">
+                      <img
+                        src={
+                          order.tokenReceived.toLowerCase() === "crypto40"
+                            ? SetTokenMetadata.crypto40.icon
+                            : TokenMetadata[order.tokenReceived.toLowerCase() as SupportedTokens]?.icon
+                        }
+                        alt={order.tokenReceived}
+                        className="w-4 h-4 rounded-full"
+                      />
+                      <span className="font-medium line-through text-gray-500">
+                        {formatTokenAmount(order.tokenReceivedAmount, order.tokenReceived)}{" "}
+                        {order.tokenReceived.toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    Your deposited funds will be returned to your wallet.
+                  </p>
+                </div>
+              </motion.div>
+
+              <motion.button
+                className="w-full py-3 px-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white rounded-lg font-medium transition-colors"
+                onClick={onClose}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+              >
+                Close
+              </motion.button>
+            </motion.div>
+          )}
+
+          {isOpen && !showConfirmation && !isTerminalFailure && (
             <motion.div
               className="space-y-6"
               initial={{ opacity: 0, y: 20 }}

@@ -298,6 +298,35 @@ export class OnChainOrderService implements IOrderService {
     };
   }
 
+  /**
+   * Derive effective status considering deadline expiration.
+   * An order may be stored as OPEN but is effectively EXPIRED if the deadline has passed.
+   */
+  private deriveEffectiveStatus(order: SubgraphOrder): OrderStatus {
+    const storedStatus = mapSubgraphStatus(order.status);
+
+    // Only check expiration for OPEN or TAKEN orders
+    if (storedStatus !== "OPEN" && storedStatus !== "TAKEN") {
+      return storedStatus;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const openDeadline = Number(order.openDeadline);
+    const fillDeadline = Number(order.fillDeadline);
+
+    // OPEN orders expire when openDeadline passes
+    if (storedStatus === "OPEN" && now > openDeadline) {
+      return "EXPIRED";
+    }
+
+    // TAKEN orders expire when fillDeadline passes
+    if (storedStatus === "TAKEN" && now > fillDeadline) {
+      return "EXPIRED";
+    }
+
+    return storedStatus;
+  }
+
   private transformSubgraphOrder(order: SubgraphOrder): OrderResult {
     // Determine order type based on orderType field (0 = BUY/Issue, 1 = SELL/Redeem)
     const orderType = order.orderType === "0" ? "BUY" : "SELL";
@@ -305,7 +334,7 @@ export class OnChainOrderService implements IOrderService {
     return {
       orderId: order.orderId,
       transactionHash: order.transactionHash,
-      status: mapSubgraphStatus(order.status),
+      status: this.deriveEffectiveStatus(order),
       type: orderType,
       userAddress: order.user,
       tokenSent: orderType === "BUY" ? "USDC" : "CRYPTO40",
