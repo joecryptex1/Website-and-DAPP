@@ -16,17 +16,9 @@ packages/subgraph/
 └── GOLDSKY.md          # Goldsky deployment guide
 ```
 
-## Deployment Options
-
-| Provider    | Best For                                 | Setup Time |
-| ----------- | ---------------------------------------- | ---------- |
-| **Goldsky** | Production, fastest setup                | 2 minutes  |
-| **Alchemy** | Production with existing Alchemy account | 5 minutes  |
-| **Local**   | Development and testing                  | 10 minutes |
-
 ---
 
-## Option 1: Deploy to Goldsky (Recommended)
+## Option 1: Deploy to Goldsky
 
 Goldsky is the fastest way to deploy a production subgraph.
 
@@ -166,19 +158,3 @@ query {
   }
 }
 ```
-
----
-
-## Troubleshooting
-
-### Graph Node can't connect to Anvil
-
-- Ensure Anvil is running on port 8545
-- Check `host.docker.internal` works (Mac/Windows)
-- On Linux, use your machine's IP address instead
-
-### No events being indexed
-
-- Verify contract address in `subgraph.yaml` matches deployed address
-- Check `startBlock` is 0 or before your first transaction
-- Ensure events are being emitted (check Anvil logs)
