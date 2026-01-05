@@ -138,9 +138,11 @@ export const TxButton = ({
     }
 
     // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
+    // Add 2% buffer to approval amount to account for price fluctuations
+    const approvalWithBuffer = quotedTokenAmount + (quotedTokenAmount * BigInt(2)) / BigInt(100);
     const approvalAmount = isUnlimited
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
-      : quotedTokenAmount;
+      : approvalWithBuffer;
 
     writeContract({
       chainId,
@@ -194,6 +196,8 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
+            amount={quotedTokenAmount}
+            isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}
             onApprove={handleApprove}

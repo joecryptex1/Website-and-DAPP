@@ -17,11 +17,12 @@ const GET_USER_ORDERS = gql`
       user
       nonce
       status
-      minReceived
-      inputToken
+      expectedAmount
       deposit
       openDeadline
       fillDeadline
+      orderType
+      maxSlippage
       marketMaker
       transactionHash
       blockNumber
@@ -31,6 +32,8 @@ const GET_USER_ORDERS = gql`
       takenAt
       filledAt
       cancelledAt
+      completedAt
+      expiredAt
     }
   }
 `;
@@ -40,12 +43,13 @@ interface SubgraphOrder {
   orderId: string;
   user: string;
   nonce: string;
-  status: "OPEN" | "TAKEN" | "FILLED" | "CANCELLED";
-  minReceived: string;
-  inputToken: string;
+  status: "OPEN" | "TAKEN" | "CANCELLED" | "COMPLETED" | "EXPIRED";
+  expectedAmount: string;
   deposit: string;
   openDeadline: string;
   fillDeadline: string;
+  orderType: string;
+  maxSlippage: string;
   marketMaker: string | null;
   transactionHash: string;
   blockNumber: string;
@@ -55,6 +59,8 @@ interface SubgraphOrder {
   takenAt: string | null;
   filledAt: string | null;
   cancelledAt: string | null;
+  completedAt: string | null;
+  expiredAt: string | null;
 }
 
 interface GetUserOrdersResponse {
@@ -62,30 +68,28 @@ interface GetUserOrdersResponse {
 }
 
 const transformSubgraphOrder = (order: SubgraphOrder): UserOrder => {
-  // Determine order type based on inputToken
-  // If inputToken is USDC/stablecoin, it's a BUY order (buying Crypto40)
-  // If inputToken is Crypto40, it's a SELL order (selling Crypto40)
-  // For now, we'll mark as BUY - this can be refined when we have token addresses
-  // Price value calculated from minReceived/deposit if needed, for now we'll use 0
-  const orderType = "BUY";
+  // Determine order type based on orderType field from subgraph
+  // orderType: 0 = BUY (Issue), 1 = SELL (Redeem)
+  const type = order.orderType === "0" ? "ISSUE" : "REDEEM";
 
   return {
     id: order.id,
+    orderId: order.orderId,
     status: order.status,
     price: "0",
     amount: order.deposit,
     date: new Date(Number(order.createdAt) * 1000).toISOString(),
     orderTo: order.user,
     transactionId: order.transactionHash,
-    type: orderType,
+    type,
     marketMaker: order.marketMaker || "",
     fee: "0",
-    tokenSent: order.inputToken,
-    tokenSentAddress: order.inputToken,
+    tokenSent: type === "ISSUE" ? "USDC" : "CRYPTO40",
+    tokenSentAddress: "",
     tokenSentAmount: order.deposit,
-    tokenReceived: "",
+    tokenReceived: type === "ISSUE" ? "CRYPTO40" : "USDC",
     tokenReceivedAddress: "",
-    tokenReceivedAmount: order.minReceived,
+    tokenReceivedAmount: order.expectedAmount,
     createdAt: new Date(Number(order.createdAt) * 1000).toISOString(),
     updatedAt: new Date(Number(order.updatedAt) * 1000).toISOString(),
   };

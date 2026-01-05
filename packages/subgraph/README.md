@@ -40,8 +40,6 @@ npm run deploy:goldsky:testnet  # For testnet
 npm run deploy:goldsky          # For mainnet
 ```
 
-See [GOLDSKY.md](./GOLDSKY.md) for detailed instructions.
-
 ---
 
 ## Option 2: Deploy Locally (Development)

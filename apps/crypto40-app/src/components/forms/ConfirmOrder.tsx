@@ -7,8 +7,10 @@ import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } 
 import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
 import { SmartFormatter } from "../../utils/bigint";
-import { useState } from "react";
+import { useEffect } from "react";
 import { useCoinGeckoData } from "../../hooks/useCoinGeckoData";
+import { useCreateOrder } from "../../hooks/useCreateOrder";
+import { parseUnits } from "viem";
 import assetAllocation from "@/constants/assetAllocation.json";
 
 const TOP_ASSETS_COUNT = 40;
@@ -38,8 +40,8 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const { showOrderStatus } = useOrderStatus();
   const { address, isConnected } = useAccount();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { createOrder, isLoading: isSubmitting, error: orderError, orderResult, reset: resetOrder } = useCreateOrder();
 
   const {
     data: coinData,
@@ -65,12 +67,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
   };
 
-  const generateRandomAddress = (): string => {
-    const randomBytes = new Uint8Array(20);
-    crypto.getRandomValues(randomBytes);
-    return "0x" + Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  };
-
   const indexAmountDecimal =
     isDemoMode && typeof indexAmount === "string"
       ? parseFloat(indexAmount)
@@ -93,23 +89,19 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           ),
         );
 
-  const rawIndexAmount =
-    isDemoMode && typeof indexAmount === "string"
-      ? indexAmount
-      : SmartFormatter.formatForDisplay(
-          typeof indexAmount === "string" ? BigInt(indexAmount) : indexAmount,
-          SetTokenMetadata[selectedSetToken].decimals,
-          false,
-        );
+  const isDecimalString = (val: string | bigint): boolean => typeof val === "string" && val.includes(".");
 
-  const rawQuotedAmount =
-    isDemoMode && typeof quotedTokenAmount === "string"
+  const contractIndexAmount = isDecimalString(indexAmount)
+    ? parseUnits(indexAmount as string, SetTokenMetadata[selectedSetToken].decimals).toString()
+    : typeof indexAmount === "string"
+      ? indexAmount
+      : indexAmount.toString();
+
+  const contractQuotedAmount = isDecimalString(quotedTokenAmount)
+    ? parseUnits(quotedTokenAmount as string, TokenMetadata[quotedToken].decimals).toString()
+    : typeof quotedTokenAmount === "string"
       ? quotedTokenAmount
-      : SmartFormatter.formatForDisplay(
-          typeof quotedTokenAmount === "string" ? BigInt(quotedTokenAmount) : quotedTokenAmount,
-          TokenMetadata[quotedToken].decimals,
-          false,
-        );
+      : quotedTokenAmount.toString();
 
   const formattedIndexAmount = indexAmountDecimal.toLocaleString(undefined, {
     style: "decimal",
@@ -166,63 +158,40 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const amountAfterFee = calculateAmountAfterFee(quotedTokenAmountDecimal);
   const expectedIndexAmount = amountAfterFee / priceOneSetToken;
 
-  const handleConfirmOrder = async () => {
-    try {
-      setError(null);
-      setIsSubmitting(true);
-
-      if (!isConnected || !address) {
-        throw new Error("Please connect your wallet to continue");
-      }
-
-      const orderData = {
-        price: rawQuotedAmount.toString(),
-        amount: rawIndexAmount.toString(),
-        orderTo: address,
-        type: isIssuing ? "ISSUE" : "REDEEM",
-        marketMaker: generateRandomAddress(),
-        fee: calculateFee(quotedTokenAmountDecimal).toString(),
-        tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
-        tokenSentAddress: isIssuing
-          ? TokenMetadata[SupportedTokens.usdc].address
-          : SetTokenMetadata[selectedSetToken].token,
-        tokenSentAmount: isIssuing ? rawQuotedAmount.toString() : rawIndexAmount.toString(),
-
-        tokenReceived: isIssuing ? selectedSetToken : SupportedTokens.usdc,
-        tokenReceivedAddress: isIssuing
-          ? SetTokenMetadata[selectedSetToken].token
-          : TokenMetadata[SupportedTokens.usdc].address,
-        tokenReceivedAmount: isIssuing ? expectedIndexAmount.toString() : amountAfterFee.toString(),
-      };
-
-      console.log("Submitting order:", orderData);
-
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(orderData),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        console.error("API Error Response:", data);
-        throw new Error(
-          data.details ? `Validation errors: ${data.details.join(", ")}` : data.error || "Failed to create order",
-        );
-      }
-
-      showOrderStatus(data);
+  // Handle successful order creation
+  useEffect(() => {
+    if (orderResult) {
+      showOrderStatus(orderResult);
       onBack(true, action);
-    } catch (error) {
-      console.error("Error creating order:", error);
-      setError(error instanceof Error ? error.message : "An unexpected error occurred");
-    } finally {
-      setIsSubmitting(false);
+      resetOrder();
     }
+  }, [orderResult, showOrderStatus, onBack, action, resetOrder]);
+
+  const handleConfirmOrder = async () => {
+    if (!isConnected || !address) {
+      return;
+    }
+
+    await createOrder({
+      amount: isIssuing ? contractQuotedAmount : contractIndexAmount,
+      orderType: isIssuing ? "BUY" : "SELL",
+      maxSlippage: FEE_PERCENTAGE,
+      tokenSent: isIssuing ? SupportedTokens.usdc : selectedSetToken,
+      tokenSentAddress: isIssuing
+        ? TokenMetadata[SupportedTokens.usdc].address
+        : SetTokenMetadata[selectedSetToken].token,
+      tokenSentAmount: isIssuing ? contractQuotedAmount : contractIndexAmount,
+      tokenReceived: isIssuing ? selectedSetToken : SupportedTokens.usdc,
+      tokenReceivedAddress: isIssuing
+        ? SetTokenMetadata[selectedSetToken].token
+        : TokenMetadata[SupportedTokens.usdc].address,
+      tokenReceivedAmount: isIssuing ? expectedIndexAmount.toString() : amountAfterFee.toString(),
+      fee: calculateFee(quotedTokenAmountDecimal).toString(),
+      price: contractQuotedAmount,
+    });
   };
+
+  const error = orderError?.message ?? null;
 
   return (
     <div className="flex justify-center">

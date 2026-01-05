@@ -24,6 +24,7 @@ export const isTokenApproved = (
   tokenAddress: string,
   isDemoMode: boolean,
   allowance?: bigint,
+  requiredAmount?: bigint,
 ): boolean => {
   if (isDemoMode) {
     // In demo mode, check the local storage approval list
@@ -37,9 +38,11 @@ export const isTokenApproved = (
     return isApproved;
   }
 
-  // In non-demo mode, check the actual on-chain allowance
-  // If allowance is not provided or is 0, the token is not approved
-  return allowance !== undefined && allowance > BigInt(0);
+  if (allowance === undefined) return false;
+  if (requiredAmount !== undefined) {
+    return allowance >= requiredAmount;
+  }
+  return allowance > BigInt(0);
 };
 
 export const saveTokenApproval = (userAddress: string, tokenAddress: string, approved: boolean = true): void => {

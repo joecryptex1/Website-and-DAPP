@@ -7,6 +7,8 @@ import { TYPOGRAPHY_STYLES } from "../../constants/styles";
 
 interface ApproveTokenModalProps {
   token: SupportedTokens | SupportedSetTokens;
+  amount: bigint;
+  isDemoMode?: boolean;
   chainName?: string;
   providerName?: string;
   providerIcon?: string;
@@ -20,6 +22,8 @@ interface ApproveTokenModalProps {
 //TODO: Calculate network fee for transaction
 export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
   token,
+  amount,
+  isDemoMode = false,
   chainName = "Ethereum",
   networkFeeUSD = 0.41,
   networkFeeETH = 0.00010095,
@@ -29,17 +33,37 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
 }) => {
   //const [isUnlimited, setIsUnlimited] = useState(false);
 
-  const getTokenMetadata = (): { symbol: string; icon: string } => {
+  const getTokenMetadata = (): { symbol: string; icon: string; decimals: number } => {
     if (token in SupportedTokens) {
       const metadata = TokenMetadata[token as SupportedTokens];
-      return { symbol: metadata.symbol, icon: metadata.icon };
+      return { symbol: metadata.symbol, icon: metadata.icon, decimals: metadata.decimals };
     } else {
       const metadata = SetTokenMetadata[token as SupportedSetTokens];
-      return { symbol: metadata.symbol, icon: metadata.icon };
+      return { symbol: metadata.symbol, icon: metadata.icon, decimals: metadata.decimals };
     }
   };
 
   const tokenMetadata = getTokenMetadata();
+
+  const formatAmount = (amt: bigint, decimals: number): string => {
+    // In demo mode, amount is already a human-readable integer (no decimals encoding)
+    // In real mode, amount is encoded with full decimals (e.g., 100500000n for 100.5 USDC)
+    if (isDemoMode) {
+      return amt.toLocaleString();
+    }
+
+    const divisor = BigInt(10 ** decimals);
+    const wholePart = amt / divisor;
+    const fractionalPart = amt % divisor;
+    const fractionalStr = fractionalPart.toString().padStart(decimals, "0").slice(0, 6).replace(/0+$/, "");
+
+    if (fractionalStr === "") {
+      return wholePart.toLocaleString();
+    }
+    return `${wholePart.toLocaleString()}.${fractionalStr}`;
+  };
+
+  const formattedAmount = formatAmount(amount, tokenMetadata.decimals);
 
   // const handleToggleUnlimited = () => {
   //   setIsUnlimited((prev) => !prev);
@@ -97,7 +121,7 @@ export const ApproveTokenModal: React.FC<ApproveTokenModalProps> = ({
                 {/* Token Info */}
                 <div>
                   <div className={`${TYPOGRAPHY_STYLES.bodyLarge} text-gray-900 dark:text-white`}>
-                    {tokenMetadata.symbol}
+                    {formattedAmount} {tokenMetadata.symbol}
                   </div>
                   <div className={`${TYPOGRAPHY_STYLES.bodySmall} text-gray-500 dark:text-gray-400`}>{chainName}</div>
                 </div>

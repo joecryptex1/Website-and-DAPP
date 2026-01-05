@@ -17,11 +17,8 @@ type Order @entity {
   "Current order status"
   status: OrderStatus!
 
-  "Minimum amount expected to be received"
-  minReceived: BigInt!
-
-  "Input token address (token being deposited)"
-  inputToken: Bytes!
+  "Expected amount to be received"
+  expectedAmount: BigInt!
 
   "Amount of tokens deposited"
   deposit: BigInt!
@@ -31,6 +28,12 @@ type Order @entity {
 
   "Deadline for order to be filled (timestamp)"
   fillDeadline: BigInt!
+
+  "Order type (0=BUY, 1=SELL)"
+  orderType: BigInt!
+
+  "Maximum acceptable slippage in basis points"
+  maxSlippage: BigInt!
 
   "Address of market maker (null until taken)"
   marketMaker: Bytes
@@ -58,20 +61,28 @@ type Order @entity {
 
   "Timestamp when order was cancelled"
   cancelledAt: BigInt
+
+  "Timestamp when order was completed"
+  completedAt: BigInt
+
+  "Timestamp when order expired"
+  expiredAt: BigInt
 }
 
 """
-Order status enum
+Order status enum - matches contract ISettler.OrderStatus
 """
 enum OrderStatus {
   "Order created and waiting to be taken"
   OPEN
   "Order taken by market maker, waiting to be filled"
   TAKEN
-  "Order filled and completed"
-  FILLED
   "Order cancelled by user"
   CANCELLED
+  "Order completed and settled"
+  COMPLETED
+  "Order expired due to deadline"
+  EXPIRED
 }
 
 """
@@ -87,9 +98,12 @@ type ProtocolStats @entity {
   "Total number of open orders"
   openOrders: BigInt!
 
-  "Total number of filled orders"
-  filledOrders: BigInt!
+  "Total number of completed orders"
+  completedOrders: BigInt!
 
   "Total number of cancelled orders"
   cancelledOrders: BigInt!
+
+  "Total number of expired orders"
+  expiredOrders: BigInt!
 }

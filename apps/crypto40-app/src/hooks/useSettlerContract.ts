@@ -40,7 +40,7 @@ export const useSettlerContract = () => {
   const { data: guardian } = useReadContract({
     address: CONTRACT_ADDRESSES.settler,
     abi: SettlerABI,
-    functionName: "GUARDIAN",
+    functionName: "guardian",
     query: {
       enabled: mounted && !!CONTRACT_ADDRESSES.settler,
     },
@@ -52,6 +52,26 @@ export const useSettlerContract = () => {
     functionName: "TOKEN",
     query: {
       enabled: mounted && !!CONTRACT_ADDRESSES.settler,
+    },
+  });
+
+  const { data: isAllowedInstitution, refetch: refetchInstitutionStatus } = useReadContract({
+    address: CONTRACT_ADDRESSES.settler,
+    abi: SettlerABI,
+    functionName: "allowedInstitutions",
+    args: address ? [address] : undefined,
+    query: {
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler && !!address,
+    },
+  });
+
+  const { data: isAllowedMarketMaker, refetch: refetchMarketMakerStatus } = useReadContract({
+    address: CONTRACT_ADDRESSES.settler,
+    abi: SettlerABI,
+    functionName: "allowedMarketMakers",
+    args: address ? [address] : undefined,
+    query: {
+      enabled: mounted && !!CONTRACT_ADDRESSES.settler && !!address,
     },
   });
 
@@ -79,13 +99,13 @@ export const useSettlerContract = () => {
     });
   };
 
-  const setDeviation = (deviation: bigint) => {
+  const setSlippageTolerance = (tolerance: bigint) => {
     if (!CONTRACT_ADDRESSES.settler) return;
     writeContract({
       address: CONTRACT_ADDRESSES.settler,
       abi: SettlerABI,
-      functionName: "setDeviation",
-      args: [deviation],
+      functionName: "setSlippageTolerance",
+      args: [tolerance],
     });
   };
 
@@ -104,16 +124,20 @@ export const useSettlerContract = () => {
     owner,
     guardian,
     token,
+    isAllowedInstitution: isAllowedInstitution ?? false,
+    isAllowedMarketMaker: isAllowedMarketMaker ?? false,
 
     pauseContract,
     unpauseContract,
-    setDeviation,
+    setSlippageTolerance,
     setMarketMakerStatus,
     writeContract,
     isTransactionPending,
     isTransactionSuccess,
 
     refetchPaused,
+    refetchInstitutionStatus,
+    refetchMarketMakerStatus,
 
     contractAddress: CONTRACT_ADDRESSES.settler,
   };
