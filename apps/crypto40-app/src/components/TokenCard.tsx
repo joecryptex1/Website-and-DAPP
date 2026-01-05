@@ -14,7 +14,7 @@ interface TokenCardProps {
 
 export default function TokenCard({ icon, name, symbol, balance, decimals, isLoading = false }: TokenCardProps) {
   const { priceUSD, isLoading: priceLoading } = useTokenPrice(symbol);
-  console.log("dbg decimals:", decimals);
+
   if (isLoading) {
     return (
       <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600">
@@ -34,7 +34,13 @@ export default function TokenCard({ icon, name, symbol, balance, decimals, isLoa
       </div>
     );
   }
-  const balanceNumber = parseFloat(balance || "0");
+  const rawBalance = BigInt(balance || "0");
+  const divisor = BigInt(10 ** decimals);
+  const wholePart = rawBalance / divisor;
+  const fractionalPart = rawBalance % divisor;
+
+  const balanceNumber = Number(wholePart) + Number(fractionalPart) / Number(divisor);
+
   const formattedBalance = balanceNumber.toLocaleString(undefined, {
     style: "decimal",
     minimumFractionDigits: 0,

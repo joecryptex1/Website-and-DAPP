@@ -66,7 +66,7 @@ npx hardhat run scripts/deploy-mock.js --network localhost
 
 ## Step 2: Update Environment Variables
 
-After deployment, add the contract addresses to your `.env.local` file:
+After deployment, add the contract addresses to your `.env` file:
 
 ```bash
 # Price Oracle for Crypto40

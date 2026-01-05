@@ -87,7 +87,8 @@ export const useTotalPortfolioValue = (): PortfolioValue => {
     let anyPriceLoading = false;
 
     for (const holding of tokenHoldings) {
-      const priceData = tokenPrices[holding.symbol.toLowerCase() as keyof typeof tokenPrices];
+      const priceKey = holding.symbol.toLowerCase();
+      const priceData = tokenPrices[priceKey as keyof typeof tokenPrices];
 
       if (priceData?.isLoading) {
         anyPriceLoading = true;

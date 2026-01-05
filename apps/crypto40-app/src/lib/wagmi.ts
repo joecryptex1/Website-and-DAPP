@@ -1,5 +1,5 @@
 import { http, createConfig } from "wagmi";
-import { arbitrum, arbitrumSepolia, mainnet, sepolia } from "wagmi/chains";
+import { arbitrum, arbitrumSepolia, type Chain } from "wagmi/chains";
 import { metaMask, coinbaseWallet, injected, walletConnect } from "wagmi/connectors";
 
 const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
@@ -16,10 +16,11 @@ if (!chainName || !chainId) {
   console.warn("Chain configuration not set. Please set NEXT_PUBLIC_CHAIN_NAME and NEXT_PUBLIC_CHAIN_ID.");
 }
 
-console.log("Wagmi Config - Chain Name:", chainName, "Chain ID:", chainId);
+console.log("Wagmi Config - Chain Name:", chainName, "Chain ID:", chainId, "RPC URL:", arbitrumRpcUrl);
 
 // Chain Configurations
-const anvil = {
+// Anvil local development chain (default chainId is 31337)
+const anvil: Chain = {
   id: 31337,
   name: "Anvil",
   nativeCurrency: {
@@ -31,39 +32,32 @@ const anvil = {
     default: {
       http: ["http://localhost:8545"],
     },
-    public: {
-      http: ["http://localhost:8545"],
-    },
   },
-} as const;
+};
 
-const customArbitrumSepolia = {
+const customArbitrumSepolia: Chain = {
   ...arbitrumSepolia,
-  id: 421614,
-  name: "Arbitrum Sepolia",
   rpcUrls: {
+    ...arbitrumSepolia.rpcUrls,
     default: {
       http: [arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"],
     },
-    public: {
-      http: [arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"],
-    },
   },
-} as const;
+};
 
-// All supported chains
-const chains = {
+// All supported chains mapped by name
+const chainsByName: Record<string, Chain> = {
   arbitrum: arbitrum,
   "arbitrum-sepolia": customArbitrumSepolia,
   anvil: anvil,
-} as const;
+};
 
 // Get the active chain based on environment
-const getActiveChain = () => {
-  const chain = chains[chainName as keyof typeof chains];
+const getActiveChain = (): Chain => {
+  const chain = chainsByName[chainName || ""];
   if (!chain) {
     console.warn(`Unknown chain name: "${chainName}". Defaulting to arbitrum-sepolia.`);
-    return chains["arbitrum-sepolia"];
+    return customArbitrumSepolia;
   }
   return chain;
 };
@@ -87,22 +81,25 @@ const createEnvironmentConfig = () => {
         ]
       : [];
 
-  // Create transports for all chains
-  const transports = {
-    [arbitrum.id]: http(arbitrumRpcUrl),
-    [customArbitrumSepolia.id]: http(customArbitrumSepolia.rpcUrls.default.http[0]),
-    [anvil.id]: http(anvil.rpcUrls.default.http[0]),
+  const activeChain = getActiveChain();
+
+  // Include all supported chains so wagmi can read contracts on any of them
+  // The active chain is listed first (default)
+  const allChains: [Chain, ...Chain[]] =
+    activeChain.id === customArbitrumSepolia.id
+      ? [customArbitrumSepolia, arbitrum, anvil]
+      : activeChain.id === arbitrum.id
+        ? [arbitrum, customArbitrumSepolia, anvil]
+        : [anvil, customArbitrumSepolia, arbitrum];
+
+  const transports: Record<number, ReturnType<typeof http>> = {
+    [customArbitrumSepolia.id]: http(arbitrumRpcUrl || "https://sepolia-rollup.arbitrum.io/rpc"),
+    [arbitrum.id]: http(),
+    [anvil.id]: http("http://localhost:8545"),
   };
 
-  const activeChain = getActiveChain();
-  console.log("Active chain configuration:", {
-    name: activeChain.name,
-    id: activeChain.id,
-    rpcUrl: activeChain.rpcUrls.default.http[0],
-  });
-
   return createConfig({
-    chains: [activeChain],
+    chains: allChains,
     connectors,
     transports,
   });

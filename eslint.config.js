@@ -13,7 +13,6 @@ export default defineConfig([
       "coverage",
       "**/public",
       "**/dist",
-      "**/lib/**",
       "**/node_modules/**",
       "pnpm-lock.yaml",
       "pnpm-workspace.yaml",

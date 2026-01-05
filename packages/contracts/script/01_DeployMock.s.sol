@@ -64,7 +64,7 @@ contract DeployMockScript is Script {
     console.log("MockPriceOracle:", address(mockPriceOracle));
     console.log("MockReservesOracle:", address(mockReservesOracle));
     console.log("Settler:", address(settler));
-    console.log("\nAdd these to your .env.local:");
+    console.log("\nAdd these to your .env:");
     console.log("NEXT_PUBLIC_CRYPTO40_ADDRESS=", address(tokenIndex));
     console.log("NEXT_PUBLIC_SETTLER_ADDRESS=", address(settler));
     console.log("NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS=", address(mockPriceOracle));

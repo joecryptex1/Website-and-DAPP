@@ -1,0 +1,32 @@
+{
+  "arbitrum-sepolia": {
+    "Settler": {
+      "address": "0x20bfd123b2b74c8ae5525e19422830e948de1a2b",
+      "startBlock": 171772815
+    }
+  },
+  "arbitrum-one": {
+    "Settler": {
+      "address": "0x0000000000000000000000000000000000000000",
+      "startBlock": 0
+    }
+  },
+  "mainnet": {
+    "Settler": {
+      "address": "0x0000000000000000000000000000000000000000",
+      "startBlock": 0
+    }
+  },
+  "sepolia": {
+    "Settler": {
+      "address": "0x0000000000000000000000000000000000000000",
+      "startBlock": 0
+    }
+  },
+  "anvil": {
+    "Settler": {
+      "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707",
+      "startBlock": 0
+    }
+  }
+}

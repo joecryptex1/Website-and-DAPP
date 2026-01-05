@@ -11,9 +11,9 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export type { Prisma };
-export type Order = Prisma.OrderGetPayload<{}>;
-export type Bank = Prisma.BankGetPayload<{}>;
-export type IndexTokenData = Prisma.IndexTokenDataGetPayload<{}>;
+export type Order = Prisma.OrderGetPayload<Record<string, never>>;
+export type Bank = Prisma.BankGetPayload<Record<string, never>>;
+export type IndexTokenData = Prisma.IndexTokenDataGetPayload<Record<string, never>>;
 
 export enum OrderStatus {
   OPEN = "OPEN",

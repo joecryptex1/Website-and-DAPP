@@ -93,6 +93,16 @@ import { Button, Card, Modal } from "@cryptex/ui";
 
 This requires the UI package to be built before the app can run.
 
+## Local Blockchain
+
+Start a local Anvil blockchain for development:
+
+```bash
+anvil --gas-price 0 --block-base-fee-per-gas 0
+```
+
+This starts a local Ethereum node with no gas fees for easier testing.
+
 ## Smart Contracts
 
 # From the root directory:

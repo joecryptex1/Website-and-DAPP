@@ -1,0 +1,31 @@
+specVersion: 0.0.5
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: Settler
+    network: anvil
+    source:
+      abi: Settler
+      address: "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
+      startBlock: 0
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Order
+        - ProtocolStats
+      abis:
+        - name: Settler
+          file: ./abis/Settler.json
+      eventHandlers:
+        - event: OrderCreated(int256,address,uint256,uint256,address,uint256,uint32,uint32)
+          handler: handleOrderCreated
+        - event: OrderCancelled(int256,address,uint256)
+          handler: handleOrderCancelled
+        - event: OrderTaken(int256,address,uint256)
+          handler: handleOrderTaken
+        - event: OrderFilled(int256,address,uint256)
+          handler: handleOrderFilled
+      file: ./src/mapping.ts

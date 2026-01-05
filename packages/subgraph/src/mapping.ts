@@ -1,0 +1,110 @@
+import { BigInt } from "@graphprotocol/graph-ts";
+import { Order, ProtocolStats } from "../generated/schema";
+import { OrderCreated, OrderCancelled, OrderTaken, OrderFilled } from "../generated/Settler/Settler";
+
+const PROTOCOL_STATS_ID = "1";
+
+function getOrCreateProtocolStats(): ProtocolStats {
+  let stats = ProtocolStats.load(PROTOCOL_STATS_ID);
+
+  if (stats == null) {
+    stats = new ProtocolStats(PROTOCOL_STATS_ID);
+    stats.totalOrders = BigInt.fromI32(0);
+    stats.openOrders = BigInt.fromI32(0);
+    stats.filledOrders = BigInt.fromI32(0);
+    stats.cancelledOrders = BigInt.fromI32(0);
+    stats.save();
+  }
+
+  return stats;
+}
+
+export function handleOrderCreated(event: OrderCreated): void {
+  const orderId = event.params.orderId.toString();
+  const order = new Order(orderId);
+
+  order.orderId = event.params.orderId;
+  order.user = event.params.user;
+  order.nonce = event.params.nonce;
+  order.status = "OPEN";
+  order.minReceived = event.params.minReceived;
+  order.inputToken = event.params.inputToken;
+  order.deposit = event.params.amount;
+  order.openDeadline = event.params.openDeadline;
+  order.fillDeadline = event.params.fillDeadline;
+
+  order.transactionHash = event.transaction.hash;
+  order.blockNumber = event.block.number;
+  order.blockTimestamp = event.block.timestamp;
+  order.createdAt = event.block.timestamp;
+  order.updatedAt = event.block.timestamp;
+
+  // Note: nullable fields (marketMaker, takenAt, filledAt, cancelledAt) are null by default
+
+  order.save();
+
+  const stats = getOrCreateProtocolStats();
+  stats.totalOrders = stats.totalOrders.plus(BigInt.fromI32(1));
+  stats.openOrders = stats.openOrders.plus(BigInt.fromI32(1));
+  stats.save();
+}
+
+export function handleOrderCancelled(event: OrderCancelled): void {
+  const orderId = event.params.orderId.toString();
+  const order = Order.load(orderId);
+
+  if (order != null) {
+    const wasOpen = order.status == "OPEN";
+
+    order.status = "CANCELLED";
+    order.updatedAt = event.block.timestamp;
+    order.cancelledAt = event.block.timestamp;
+    order.save();
+
+    const stats = getOrCreateProtocolStats();
+    stats.cancelledOrders = stats.cancelledOrders.plus(BigInt.fromI32(1));
+    if (wasOpen) {
+      stats.openOrders = stats.openOrders.minus(BigInt.fromI32(1));
+    }
+    stats.save();
+  }
+}
+
+export function handleOrderTaken(event: OrderTaken): void {
+  const orderId = event.params.orderId.toString();
+  const order = Order.load(orderId);
+
+  if (order != null) {
+    const wasOpen = order.status == "OPEN";
+
+    order.status = "TAKEN";
+    // The 'user' param in OrderTaken event is the market maker who took the order
+    order.marketMaker = event.params.user;
+    order.updatedAt = event.block.timestamp;
+    order.takenAt = event.block.timestamp;
+    order.save();
+
+    if (wasOpen) {
+      const stats = getOrCreateProtocolStats();
+      stats.openOrders = stats.openOrders.minus(BigInt.fromI32(1));
+      stats.save();
+    }
+  }
+}
+
+export function handleOrderFilled(event: OrderFilled): void {
+  const orderId = event.params.orderId.toString();
+  const order = Order.load(orderId);
+
+  if (order != null) {
+    order.status = "FILLED";
+    order.marketMaker = event.params.marketMaker;
+    order.updatedAt = event.block.timestamp;
+    order.filledAt = event.block.timestamp;
+    order.save();
+
+    const stats = getOrCreateProtocolStats();
+    stats.filledOrders = stats.filledOrders.plus(BigInt.fromI32(1));
+    stats.save();
+  }
+}
