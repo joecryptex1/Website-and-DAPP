@@ -55,7 +55,6 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
           setIsLoading(false);
           return result;
         } else {
-          // On-chain mode - store input for later use when tx confirms
           pendingInputRef.current = fullInput;
 
           const settlerAddress = process.env.NEXT_PUBLIC_SETTLER_ADDRESS as `0x${string}`;
@@ -65,7 +64,7 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
 
           const amount = BigInt(fullInput.amount);
           const orderType = BigInt(fullInput.orderType === "BUY" ? 0 : 1);
-          const maxSlippage = BigInt(Math.round(fullInput.maxSlippage * 100)); // Convert percentage to basis points
+          const maxSlippage = BigInt(Math.round(fullInput.maxSlippage * 100));
 
           writeContract(
             {

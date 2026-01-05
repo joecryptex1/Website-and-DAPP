@@ -92,7 +92,6 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     }
   }, []);
 
-  // Check if order is expired or cancelled
   const isTerminalFailure = onChainStatus === "EXPIRED" || onChainStatus === "CANCELLED";
 
   // On-chain mode: Update step based on real status
@@ -109,7 +108,6 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
     }
   }, [isDemoMode, onChainStatus, getStepIndexFromStatus]);
 
-  // Demo mode: Simulated progress
   useEffect(() => {
     if (!isDemoMode) return;
 
@@ -181,7 +179,6 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         return;
       }
 
-      // Updating user's balance (For demo only)
       if (newStatus === "COMPLETED") {
         const bankResponse = await fetch("/api/bank", {
           method: "PATCH",
@@ -228,7 +225,6 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
         maximumFractionDigits: 2,
       });
     } else {
-      // On-chain mode (BigInt)
       try {
         const amountBigInt = BigInt(amountStr);
         const rawFormatted = SmartFormatter.formatForDisplay(amountBigInt, decimals, false);

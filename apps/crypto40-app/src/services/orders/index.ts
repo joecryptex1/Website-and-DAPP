@@ -8,8 +8,8 @@ let demoService: DemoOrderService | null = null;
 let onChainService: OnChainOrderService | null = null;
 
 /**
- * Returns the appropriate order service based on environment mode.
- * Uses singleton pattern to reuse service instances.
+ * We are using order services to handle how we fetch Token Orders.
+ * This returns the appropriate order service based on environment mode.
  */
 export const getOrderService = (): IOrderService => {
   if (isDemoMode) {

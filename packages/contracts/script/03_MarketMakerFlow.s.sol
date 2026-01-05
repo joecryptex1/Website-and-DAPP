@@ -91,10 +91,6 @@ contract RemoveMarketMaker is Script {
   }
 }
 
-// ============================================
-// ORDER OPERATIONS
-// ============================================
-
 /**
  * @title TakeOrder
  * @notice Market maker takes an open order
@@ -115,7 +111,6 @@ contract TakeOrder is Script {
     console.log("Order ID:", uint256(orderId));
     console.log("Proposed Amount:", proposedAmount);
 
-    // Check order status
     ISettler.OrderStatus status = settler.orderStatus(orderId);
     console.log("Current Status:", uint8(status));
 
@@ -124,7 +119,6 @@ contract TakeOrder is Script {
       return;
     }
 
-    // Check if caller is allowed market maker
     bool isAllowed = settler.allowedMarketMakers(msg.sender);
     console.log("Caller is allowed MM:", isAllowed);
 
@@ -159,7 +153,6 @@ contract MarkOrderAsFilled is Script {
     console.log("Settler:", settlerAddress);
     console.log("Order ID:", uint256(orderId));
 
-    // Check order status
     ISettler.OrderStatus status = settler.orderStatus(orderId);
     console.log("Current Status:", uint8(status));
 
@@ -168,7 +161,6 @@ contract MarkOrderAsFilled is Script {
       return;
     }
 
-    // Check if caller is owner
     address owner = settler.owner();
     console.log("Contract Owner:", owner);
     console.log("Caller:", msg.sender);
@@ -180,10 +172,6 @@ contract MarkOrderAsFilled is Script {
     console.log("Status: Order marked as filled");
   }
 }
-
-// ============================================
-// VIEW HELPERS
-// ============================================
 
 /**
  * @title CheckOrderStatus
@@ -205,7 +193,6 @@ contract CheckOrderStatus is Script {
 
     ISettler.OrderStatus status = settler.orderStatus(orderId);
     (
-      , // orderId
       uint256 expectedAmount,
       uint256 nonce,
       uint256 deposit,
@@ -214,7 +201,7 @@ contract CheckOrderStatus is Script {
       uint32 openDeadline,
       uint32 fillDeadline,
 
-    ) = settler.orders(orderId); // orderType - skip to avoid type issues
+    ) = settler.orders(orderId);
 
     console.log("\n--- Order Details ---");
     console.log("Status:", _statusToString(status));
@@ -283,7 +270,6 @@ contract ListOpenOrders is Script {
       ISettler.OrderStatus status = settler.orderStatus(i);
       if (status == ISettler.OrderStatus.OPEN) {
         (
-          , // orderId
           uint256 expectedAmount,
           , // nonce
           uint256 deposit,
@@ -292,7 +278,7 @@ contract ListOpenOrders is Script {
           , // openDeadline
           , // fillDeadline
 
-        ) = settler.orders(i); // orderType - skipped
+        ) = settler.orders(i);
 
         console.log("---");
         console.log("Order ID:", uint256(i));

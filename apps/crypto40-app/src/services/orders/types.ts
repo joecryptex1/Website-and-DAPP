@@ -101,7 +101,7 @@ export const mapDemoStatus = (status: string): OrderStatus => {
     case "FILLING":
       return "FILLING";
     case "FILLED":
-      return "COMPLETED"; // Demo FILLED maps to COMPLETED
+      return "COMPLETED";
     case "CANCELLED":
       return "CANCELLED";
     case "COMPLETED":
@@ -113,10 +113,6 @@ export const mapDemoStatus = (status: string): OrderStatus => {
   }
 };
 
-/**
- * Maps on-chain contract status (uint8) to unified status
- * Contract enum: OPEN=0, TAKEN=1, CANCELLED=2, COMPLETED=3, EXPIRED=4
- */
 export const mapOnChainStatus = (statusValue: number): OrderStatus => {
   switch (statusValue) {
     case 0:

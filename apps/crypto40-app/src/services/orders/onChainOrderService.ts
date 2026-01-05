@@ -129,7 +129,7 @@ export class OnChainOrderService implements IOrderService {
 
     const amount = BigInt(input.amount);
     const orderType = BigInt(input.orderType === "BUY" ? 0 : 1);
-    const maxSlippage = BigInt(Math.round(input.maxSlippage * 100)); // Convert percentage to basis points
+    const maxSlippage = BigInt(Math.round(input.maxSlippage * 100));
 
     return {
       address: settlerAddress,
@@ -139,9 +139,6 @@ export class OnChainOrderService implements IOrderService {
     };
   }
 
-  /**
-   * Parse OrderCreated event from transaction logs to get orderId.
-   */
   parseOrderCreatedEvent(logs: Log[]): { orderId: string; transactionHash: string } | null {
     for (const log of logs) {
       try {
@@ -253,9 +250,6 @@ export class OnChainOrderService implements IOrderService {
     };
   }
 
-  /**
-   * Get contract call parameters for cancelOrder.
-   */
   getCancelOrderParams(orderId: string): {
     address: `0x${string}`;
     abi: typeof SettlerABI;
@@ -305,7 +299,6 @@ export class OnChainOrderService implements IOrderService {
   private deriveEffectiveStatus(order: SubgraphOrder): OrderStatus {
     const storedStatus = mapSubgraphStatus(order.status);
 
-    // Only check expiration for OPEN or TAKEN orders
     if (storedStatus !== "OPEN" && storedStatus !== "TAKEN") {
       return storedStatus;
     }
@@ -314,12 +307,10 @@ export class OnChainOrderService implements IOrderService {
     const openDeadline = Number(order.openDeadline);
     const fillDeadline = Number(order.fillDeadline);
 
-    // OPEN orders expire when openDeadline passes
     if (storedStatus === "OPEN" && now > openDeadline) {
       return "EXPIRED";
     }
 
-    // TAKEN orders expire when fillDeadline passes
     if (storedStatus === "TAKEN" && now > fillDeadline) {
       return "EXPIRED";
     }
@@ -328,7 +319,6 @@ export class OnChainOrderService implements IOrderService {
   }
 
   private transformSubgraphOrder(order: SubgraphOrder): OrderResult {
-    // Determine order type based on orderType field (0 = BUY/Issue, 1 = SELL/Redeem)
     const orderType = order.orderType === "0" ? "BUY" : "SELL";
 
     return {
