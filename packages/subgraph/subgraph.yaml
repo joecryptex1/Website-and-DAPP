@@ -4,11 +4,11 @@ schema:
 dataSources:
   - kind: ethereum
     name: Settler
-    network: anvil
+    network: arbitrum-sepolia
     source:
       abi: Settler
-      address: "0x0165878A594ca255338adfa4d48449f69242Eb8F"
-      startBlock: 0
+      address: "0x20bfd123b2b74c8ae5525e19422830e948de1a2b"
+      startBlock: 171772815
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7

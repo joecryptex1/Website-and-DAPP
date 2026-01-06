@@ -28,5 +28,11 @@
       "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
       "startBlock": 0
     }
+  },
+  "base-sepolia": {
+    "Settler": {
+      "address": "0xae246b0016ae7d35488633431b990e183f6e527e",
+      "startBlock": 35942395
+    }
   }
 }
