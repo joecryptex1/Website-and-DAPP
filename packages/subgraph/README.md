@@ -34,7 +34,7 @@ goldsky login
 # Configure contract address in subgraph.yaml, then:
 npm install
 npm run codegen
-npm run build
+npm run build #To define the network use: npm run build:arbitrum-sepolia for example.  See options on package.json
 npm run deploy:goldsky:testnet  # For testnet
 # or
 npm run deploy:goldsky          # For mainnet
