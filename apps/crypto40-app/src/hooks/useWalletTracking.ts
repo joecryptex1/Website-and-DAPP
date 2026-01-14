@@ -1,12 +1,16 @@
 import { useEffect, useRef } from "react";
 import { useAccount } from "wagmi";
 
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
 export const useWalletTracking = () => {
   const { address, isConnected } = useAccount();
   const previousAddress = useRef<string | undefined>();
   const hasTrackedConnection = useRef<boolean>(false);
 
   useEffect(() => {
+    if (!isDemoMode) return;
+
     const isNewConnection =
       isConnected && address && (previousAddress.current !== address || !hasTrackedConnection.current);
 
@@ -23,6 +27,8 @@ export const useWalletTracking = () => {
   }, [address, isConnected]);
 
   const trackWalletConnection = async (userAddress: string) => {
+    if (!isDemoMode) return;
+
     try {
       const response = await fetch("/api/bank", {
         method: "POST",
@@ -49,6 +55,6 @@ export const useWalletTracking = () => {
 
   return {
     trackWalletConnection,
-    isTracking: hasTrackedConnection.current,
+    isTracking: isDemoMode ? hasTrackedConnection.current : false,
   };
 };
