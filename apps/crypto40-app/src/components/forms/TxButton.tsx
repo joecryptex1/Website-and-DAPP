@@ -31,6 +31,7 @@ export const TxButton = ({
 }: TxButtonProps) => {
   const [writingTx, setWritingTx] = useState(false);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [approvalErrorMessage, setApprovalErrorMessage] = useState<string | null>(null);
   const { address: userAddress, chainId: connectedChainId } = useAccount();
   const configChainId = useChainId();
   const chains = useChains();
@@ -84,6 +85,18 @@ export const TxButton = ({
 
   useEffect(() => {
     if (approvalError && writingTx) {
+      const errorMessage = approvalError.message?.toLowerCase() || "";
+      const isUserRejection =
+        errorMessage.includes("user rejected") ||
+        errorMessage.includes("user denied") ||
+        errorMessage.includes("user cancelled") ||
+        errorMessage.includes("user canceled");
+
+      if (!isUserRejection) {
+        const shortMessage =
+          "shortMessage" in approvalError ? String(approvalError.shortMessage) : approvalError.message;
+        setApprovalErrorMessage(shortMessage || "Transaction failed. Please try again.");
+      }
       setWritingTx(false);
     }
   }, [approvalError, writingTx]);
@@ -92,6 +105,8 @@ export const TxButton = ({
     if (!userAddress) return;
 
     setWritingTx(true);
+    setApprovalErrorMessage(null); // Clear any previous error
+
     try {
       if (isDemoMode) {
         await approvalInDemoMode(userAddress);
@@ -111,9 +126,11 @@ export const TxButton = ({
         console.log("Transaction cancelled by user");
       } else {
         const shortMessage =
-          error && typeof error === "object" && "shortMessage" in error ? error.shortMessage : undefined;
-        const message = error && typeof error === "object" && "message" in error ? error.message : undefined;
-        console.warn("Approval transaction failed:", shortMessage || message || error);
+          error && typeof error === "object" && "shortMessage" in error ? String(error.shortMessage) : undefined;
+        const message = error && typeof error === "object" && "message" in error ? String(error.message) : undefined;
+        const displayMessage = shortMessage || message || "Transaction failed. Please try again.";
+        setApprovalErrorMessage(displayMessage);
+        console.warn("Approval transaction failed:", displayMessage);
       }
       setWritingTx(false);
     }
@@ -172,6 +189,7 @@ export const TxButton = ({
 
   const handleModalBack = () => {
     setShowApprovalModal(false);
+    setApprovalErrorMessage(null);
     if (writingTx) {
       setWritingTx(false);
     }
@@ -200,6 +218,7 @@ export const TxButton = ({
             isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}
+            error={approvalErrorMessage}
             onApprove={handleApprove}
             onBack={handleModalBack}
           />
