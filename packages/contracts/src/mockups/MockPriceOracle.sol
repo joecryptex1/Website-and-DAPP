@@ -4,7 +4,7 @@ pragma solidity 0.8.29;
 import { AggregatorV3Interface } from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 
 contract MockPriceOracle is AggregatorV3Interface {
-  int256 public price = 25000000000;
+  int256 public price = 1900000000;
 
   function getLatestRoundData() public view returns (int256) {
     return price;

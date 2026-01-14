@@ -12,7 +12,7 @@ import { MockERC20 } from "../src/mockups/MockToken.sol";
 contract Deploy is Script {
   TokenIndex public tokenIndex;
   Settler public settler;
-  MockERC20 public USDC = new MockERC20("USDC", "USDC", 6);
+  MockERC20 public USDC;
   uint256 public slippageTolerance = 10000;
   function run() public {
     if (block.chainid == 1) {
@@ -20,7 +20,7 @@ contract Deploy is Script {
       return;
     }
     vm.startBroadcast();
-    address admin = msg.sender;
+    address admin = 0x9af97130bA837A354FC72920B282Ca08d4175FEC;
     address guardian = msg.sender;
     uint256 openDeadlineConfig = 12 hours;
     uint256 fillDeadlineConfig = 12 hours;
@@ -31,6 +31,7 @@ contract Deploy is Script {
     // Deploy Oracles
     MockPriceOracle tokenPriceOracle = new MockPriceOracle();
     MockReservesOracle proofOfReservesOracle = new MockReservesOracle();
+    USDC = new MockERC20("USDC", "USDC", 6);
 
     // Deploy Settler
     settler = new Settler(
