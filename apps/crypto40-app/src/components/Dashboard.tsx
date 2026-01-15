@@ -89,7 +89,6 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
     return { startItem, endItem, totalItems: filteredOrders.length };
   }, [filteredOrders.length, currentPage]);
 
-  // Reset page when filter changes
   useEffect(() => {
     setCurrentPage(1);
   }, [orderFilter]);
@@ -110,24 +109,20 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
     setCurrentPage((prev) => Math.min(prev + 1, totalPages));
   };
 
-  // Generate page numbers to display
   const getPageNumbers = (): (number | "ellipsis")[] => {
     const pages: (number | "ellipsis")[] = [];
 
     if (totalPages <= 7) {
-      // Show all pages if 7 or less
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
     } else {
-      // Always show first page
       pages.push(1);
 
       if (currentPage > 3) {
         pages.push("ellipsis");
       }
 
-      // Show pages around current page
       const start = Math.max(2, currentPage - 1);
       const end = Math.min(totalPages - 1, currentPage + 1);
 
@@ -139,7 +134,6 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
         pages.push("ellipsis");
       }
 
-      // Always show last page
       pages.push(totalPages);
     }
 
@@ -350,7 +344,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
               </thead>
               <tbody>
                 {ordersLoading ? (
-                  // Loading state
+                  // Loading state - show skeleton rows
                   Array.from({ length: 3 }).map((_, index) => {
                     const loadingOrderPlaceholder: UserOrder = {
                       id: `loading-${index}`,
@@ -437,14 +431,11 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
             {/* Pagination */}
             {filteredOrders.length > 0 && totalPages > 1 && (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                {/* Pagination info */}
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   Showing {paginationInfo.startItem}-{paginationInfo.endItem} of {paginationInfo.totalItems} orders
                 </p>
 
-                {/* Pagination controls */}
                 <nav className="flex items-center gap-1" aria-label="Pagination">
-                  {/* Previous button */}
                   <button
                     onClick={handlePrevPage}
                     disabled={currentPage === 1}
@@ -457,7 +448,6 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                     </svg>
                   </button>
 
-                  {/* Page numbers */}
                   {getPageNumbers().map((page, index) =>
                     page === "ellipsis" ? (
                       <span
@@ -485,7 +475,6 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                     ),
                   )}
 
-                  {/* Next button */}
                   <button
                     onClick={handleNextPage}
                     disabled={currentPage === totalPages}
