@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAccount } from "wagmi";
-import { useOnChainBalances } from "./useContract";
+import { useMulticallData } from "./useMulticallData";
 import { TokenMetadata, SetTokenMetadata, SupportedTokens, SupportedSetTokens } from "../constants/tokens";
 
 interface TokenBalance {
@@ -19,7 +19,7 @@ export const useTokenHoldings = () => {
   const { address } = useAccount();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  const onChainBalances = useOnChainBalances();
+  const { crypto40, usdc, isLoading: multicallLoading, refetch } = useMulticallData();
 
   // These are for demo mode, state vars for db queries
   const [holdings, setHoldings] = useState<TokenBalance[]>([]);
@@ -53,46 +53,35 @@ export const useTokenHoldings = () => {
     }
   };
 
-  // returns raw BigInt strings
-  const getOnChainHoldings = () => {
+  // Get on-chain holdings from multicall data
+  const getOnChainHoldings = (): TokenBalance[] => {
     if (!address) {
-      setHoldings([]);
-      return;
+      return [];
     }
 
-    setIsLoading(onChainBalances.isLoading);
-
-    if (onChainBalances.isLoading) {
-      return;
-    }
-
-    // Use balanceRaw for raw BigInt values
-    const holdings: TokenBalance[] = [
+    return [
       {
         tokenAddress: SetTokenMetadata[SupportedSetTokens.crypto40].token,
-        balance: onChainBalances.crypto40.balanceRaw?.toString() || "0",
-        allowance: onChainBalances.crypto40.allowanceRaw?.toString() || "0",
+        balance: crypto40.balanceRaw?.toString() || "0",
+        allowance: crypto40.allowanceRaw?.toString() || "0",
       },
       {
         tokenAddress: TokenMetadata[SupportedTokens.usdc].address,
-        balance: onChainBalances.usdc.balanceRaw?.toString() || "0",
-        allowance: onChainBalances.usdc.allowanceRaw?.toString() || "0",
+        balance: usdc.balanceRaw?.toString() || "0",
+        allowance: usdc.allowanceRaw?.toString() || "0",
       },
     ];
-
-    console.log("Token holdings (on-chain):", holdings);
-    setHoldings(holdings);
-    setError(null);
   };
 
   const refreshHoldings = () => {
     if (isDemoMode) {
       fetchDatabaseHoldings();
     } else {
-      onChainBalances.refetchAll();
+      refetch();
     }
   };
 
+  // Fetch database holdings in demo mode
   useEffect(() => {
     if (isDemoMode && address) {
       fetchDatabaseHoldings();
@@ -101,21 +90,19 @@ export const useTokenHoldings = () => {
     }
   }, [address, isDemoMode]);
 
+  // Update holdings from multicall data in on-chain mode
   useEffect(() => {
-    if (!isDemoMode && address) {
-      getOnChainHoldings();
+    if (!isDemoMode && address && !multicallLoading) {
+      const onChainHoldings = getOnChainHoldings();
+      console.log("Token holdings (on-chain via multicall):", onChainHoldings);
+      setHoldings(onChainHoldings);
+      setError(null);
     }
-  }, [
-    address,
-    isDemoMode,
-    onChainBalances.crypto40.balanceRaw,
-    onChainBalances.usdc.balanceRaw,
-    onChainBalances.isLoading,
-  ]);
+  }, [address, isDemoMode, crypto40.balanceRaw, usdc.balanceRaw, multicallLoading]);
 
   return {
     holdings,
-    isLoading,
+    isLoading: isDemoMode ? isLoading : multicallLoading,
     error,
     refreshHoldings,
   };

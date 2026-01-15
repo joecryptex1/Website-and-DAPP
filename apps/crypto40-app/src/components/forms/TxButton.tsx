@@ -42,7 +42,13 @@ export const TxButton = ({
   // Find chain name from configured chains
   const chainName = chains.find((c) => c.id === chainId)?.name || "Unsupported Network";
 
-  const { writeContract, data: approvalHash, isPending: isApprovePending, error: approvalError } = useWriteContract();
+  const {
+    writeContract,
+    data: approvalHash,
+    isPending: isApprovePending,
+    error: approvalError,
+    reset: resetWriteContract,
+  } = useWriteContract();
   const { isLoading: isApprovalConfirming, isSuccess: isApprovalSuccess } = useWaitForTransactionReceipt({
     hash: approvalHash,
   });
@@ -68,6 +74,9 @@ export const TxButton = ({
 
       setShowApprovalModal(false);
       setWritingTx(false);
+      // Reset the writeContract state to clear stale transaction data
+      // This prevents issues with subsequent transactions
+      resetWriteContract();
       onApprovalSuccess();
 
       handleTransaction();
@@ -81,6 +90,7 @@ export const TxButton = ({
     selectedSetToken,
     onApprovalSuccess,
     handleTransaction,
+    resetWriteContract,
   ]);
 
   useEffect(() => {
@@ -98,8 +108,10 @@ export const TxButton = ({
         setApprovalErrorMessage(shortMessage || "Transaction failed. Please try again.");
       }
       setWritingTx(false);
+      // Reset the writeContract state to allow retry attempts
+      resetWriteContract();
     }
-  }, [approvalError, writingTx]);
+  }, [approvalError, writingTx, resetWriteContract]);
 
   const handleApprove = async (isUnlimited: boolean) => {
     if (!userAddress) return;
@@ -193,6 +205,8 @@ export const TxButton = ({
     if (writingTx) {
       setWritingTx(false);
     }
+    // Reset writeContract state when modal is closed to ensure clean state for next attempt
+    resetWriteContract();
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
