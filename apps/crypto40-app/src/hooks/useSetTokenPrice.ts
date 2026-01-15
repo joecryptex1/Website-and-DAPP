@@ -24,7 +24,7 @@ export const useSetTokenPrice = (setToken: SupportedSetTokens) => {
     isLoading: isOracleLoading,
     error: oracleError,
     isStale: isOracleStale,
-  } = usePriceOracle(oracleAddress);
+  } = usePriceOracle();
 
   useEffect(() => {
     if (oracleAddress && !isOracleLoading) {

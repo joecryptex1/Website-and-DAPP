@@ -21,7 +21,7 @@ export const useTokenData = ({ tokenAddress, enabled }: UseTokenDataProps) => {
   const [error, setError] = useState<string | null>(null);
 
   const oracleAddress = process.env.NEXT_PUBLIC_CRYPTO40_PRICE_ORACLE_ADDRESS as `0x${string}`;
-  const { price: oraclePrice, decimals: oracleDecimals, isLoading: isOracleLoading } = usePriceOracle(oracleAddress);
+  const { price: oraclePrice, decimals: oracleDecimals, isLoading: isOracleLoading } = usePriceOracle();
 
   const fetchTokenData = useCallback(async () => {
     if (!tokenAddress || !enabled) return;

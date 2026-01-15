@@ -22,12 +22,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [countdown, setCountdown] = useState(refreshInterval / 1000);
 
-  const {
-    price: oraclePrice,
-    isLoading: isOracleLoading,
-    error: oracleError,
-    retry: retryOracle,
-  } = usePriceOracle(isDemoMode ? undefined : oracleAddress);
+  const { price: oraclePrice, isLoading: isOracleLoading, error: oracleError, retry: retryOracle } = usePriceOracle();
 
   // This is only for demo mode
   const {
