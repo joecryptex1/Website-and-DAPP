@@ -93,6 +93,9 @@ const createEnvironmentConfig = () => {
     chains: allChains,
     connectors,
     transports,
+    batch: {
+      multicall: true,
+    },
   });
 };
 
