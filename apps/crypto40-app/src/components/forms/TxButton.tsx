@@ -180,13 +180,6 @@ export const TxButton = ({
       args: [settlerAddress, approvalAmount],
     });
 
-    console.log("[TxButton] Approval transaction params:", {
-      ...prepared.debug,
-      tokenAddress,
-      spender: settlerAddress,
-      amount: approvalAmount.toString(),
-    });
-
     writeContract({
       ...prepared.request,
       type: prepared.type,
