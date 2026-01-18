@@ -22,7 +22,7 @@ export const ERC20_ABI = [
       { name: "value", type: "uint256" },
     ],
     name: "approve",
-    outputs: [{ name: "", type: "bool" }],
+    outputs: [],
     stateMutability: "nonpayable",
     type: "function",
   },

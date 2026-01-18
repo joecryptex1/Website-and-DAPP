@@ -45,12 +45,9 @@ interface PreparedTransaction {
  *
  * This utility:
  * 1. Simulates the transaction to validate it will succeed
- * 2. Estimates gas using the configured RPC (not MetaMask's RPC)
+ * 2. Estimates gas using the configured RPC
  * 3. Estimates gas prices (maxFeePerGas, maxPriorityFeePerGas)
- * 4. Returns a fully prepared transaction that MetaMask can sign without re-estimating
- *
- * This prevents the intermittent "Internal JSON-RPC error" from MetaMask
- * when it tries to estimate gas using its own (potentially flaky) RPC connection.
+ * 4. Returns a fully prepared transaction
  */
 export const prepareContractWrite = async <TAbi extends Abi>({
   chainId,
@@ -62,7 +59,6 @@ export const prepareContractWrite = async <TAbi extends Abi>({
   gasBuffer = 20,
   gasPriceBuffer = 10,
 }: PrepareContractWriteParams<TAbi>): Promise<PreparedTransaction> => {
-  // Step 1: Simulate the transaction to validate it will succeed
   const { request } = await simulateContract(config, {
     chainId,
     address,
@@ -72,7 +68,6 @@ export const prepareContractWrite = async <TAbi extends Abi>({
     account,
   });
 
-  // Step 2: Estimate gas using our configured RPC
   const gasEstimate = await estimateGas(config, {
     chainId,
     account,
@@ -84,10 +79,8 @@ export const prepareContractWrite = async <TAbi extends Abi>({
     }),
   });
 
-  // Step 3: Estimate gas fees (EIP-1559)
   const fees = await estimateFeesPerGas(config, { chainId });
 
-  // Step 4: Apply buffers for safety
   const gasWithBuffer = (gasEstimate * BigInt(100 + gasBuffer)) / 100n;
   const maxFeePerGasWithBuffer = fees.maxFeePerGas
     ? (fees.maxFeePerGas * BigInt(100 + gasPriceBuffer)) / 100n
@@ -96,7 +89,6 @@ export const prepareContractWrite = async <TAbi extends Abi>({
     ? (fees.maxPriorityFeePerGas * BigInt(100 + gasPriceBuffer)) / 100n
     : undefined;
 
-  // Build debug info for logging
   const debug = {
     estimatedGas: gasEstimate.toString(),
     gasWithBuffer: gasWithBuffer.toString(),
@@ -106,7 +98,6 @@ export const prepareContractWrite = async <TAbi extends Abi>({
     maxPriorityFeePerGasWithBuffer: maxPriorityFeePerGasWithBuffer?.toString(),
   };
 
-  // Return prepared transaction (excluding gasPrice from request to avoid EIP-1559 conflicts)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { gasPrice: _gasPrice, ...requestWithoutGasPrice } = request;
 
