@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useChainId } from "wagmi";
 import { SettlerABI } from "@/lib/abis";
 import { getOrderService, isInDemoMode, type CreateOrderInput, type OrderResult } from "@/services/orders";
+import { prepareContractWrite } from "@/utils/prepareContractWrite";
 
 interface UseCreateOrderReturn {
   createOrder: (input: Omit<CreateOrderInput, "userAddress">) => Promise<OrderResult | null>;
@@ -16,11 +17,14 @@ interface UseCreateOrderReturn {
 }
 
 export const useCreateOrder = (): UseCreateOrderReturn => {
-  const { address } = useAccount();
+  const { address, chainId: connectedChainId } = useAccount();
+  const configChainId = useChainId();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [orderResult, setOrderResult] = useState<OrderResult | null>(null);
   const pendingInputRef = useRef<CreateOrderInput | null>(null);
+
+  const chainId = connectedChainId ?? configChainId;
 
   const { writeContract, data: txHash, isPending, error: writeError, reset: resetWrite } = useWriteContract();
 
@@ -78,12 +82,30 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
           const orderType = BigInt(fullInput.orderType === "BUY" ? 0 : 1);
           const maxSlippage = BigInt(Math.round(fullInput.maxSlippage * 100));
 
+          const prepared = await prepareContractWrite({
+            chainId,
+            account: address,
+            address: settlerAddress,
+            abi: SettlerABI,
+            functionName: "createOrder",
+            args: [amount, orderType, maxSlippage],
+          });
+
+          console.log("[useCreateOrder] createOrder transaction params:", {
+            ...prepared.debug,
+            settlerAddress,
+            amount: amount.toString(),
+            orderType: orderType.toString(),
+            maxSlippage: maxSlippage.toString(),
+          });
+
           writeContract(
             {
-              address: settlerAddress,
-              abi: SettlerABI,
-              functionName: "createOrder",
-              args: [amount, orderType, maxSlippage],
+              ...prepared.request,
+              type: prepared.type,
+              gas: prepared.gas,
+              maxFeePerGas: prepared.maxFeePerGas,
+              maxPriorityFeePerGas: prepared.maxPriorityFeePerGas,
             },
             {
               onSuccess: (hash) => {
@@ -106,7 +128,7 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
         return null;
       }
     },
-    [address, writeContract, resetWrite],
+    [address, chainId, writeContract, resetWrite],
   );
 
   // Handle successful transaction confirmation
