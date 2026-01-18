@@ -4,283 +4,282 @@
       "asset": "Bitcoin",
       "ticker": "BTC",
       "coinGeckoId": "bitcoin",
-      "allocation": 55.0,
-      "estimatedValue": 1584000000000
+      "coinbaseId": "BTC",
+      "allocation": 40.0
     },
     {
       "asset": "Ethereum",
       "ticker": "ETH",
       "coinGeckoId": "ethereum",
-      "allocation": 10.59,
-      "estimatedValue": 217820000000
+      "coinbaseId": "ETH",
+      "allocation": 5.9
     },
     {
-      "asset": "Tether",
-      "ticker": "USDT",
-      "coinGeckoId": "tether",
-      "allocation": 7.1,
-      "estimatedValue": 146080000000
-    },
-    {
-      "asset": "Ripple",
+      "asset": "XRP",
       "ticker": "XRP",
       "coinGeckoId": "ripple",
-      "allocation": 6.24,
-      "estimatedValue": 128280000000
-    },
-    {
-      "asset": "Binance Coin",
-      "ticker": "BNB",
-      "coinGeckoId": "binancecoin",
-      "allocation": 4.14,
-      "estimatedValue": 85050000000
+      "coinbaseId": "XRP",
+      "allocation": 3.5
     },
     {
       "asset": "Solana",
       "ticker": "SOL",
       "coinGeckoId": "solana",
-      "allocation": 3.83,
-      "estimatedValue": 78710000000
-    },
-    {
-      "asset": "USD Coin",
-      "ticker": "USDC",
-      "coinGeckoId": "usd-coin",
-      "allocation": 3.03,
-      "estimatedValue": 62350000000
-    },
-    {
-      "asset": "Dogecoin",
-      "ticker": "DOGE",
-      "coinGeckoId": "dogecoin",
-      "allocation": 1.37,
-      "estimatedValue": 28230000000
-    },
-    {
-      "asset": "Cardano",
-      "ticker": "ADA",
-      "coinGeckoId": "cardano",
-      "allocation": 1.24,
-      "estimatedValue": 25510000000
-    },
-    {
-      "asset": "TRON",
-      "ticker": "TRX",
-      "coinGeckoId": "tron",
-      "allocation": 1.12,
-      "estimatedValue": 23110000000
-    },
-    {
-      "asset": "Sui",
-      "ticker": "SUI",
-      "coinGeckoId": "sui",
-      "allocation": 0.57,
-      "estimatedValue": 11670000000
-    },
-    {
-      "asset": "Chainlink",
-      "ticker": "LINK",
-      "coinGeckoId": "chainlink",
-      "allocation": 0.48,
-      "estimatedValue": 9960000000
-    },
-    {
-      "asset": "Avalanche",
-      "ticker": "AVAX",
-      "coinGeckoId": "avalanche-2",
-      "allocation": 0.46,
-      "estimatedValue": 9480000000
-    },
-    {
-      "asset": "Stellar",
-      "ticker": "XLM",
-      "coinGeckoId": "stellar",
-      "allocation": 0.43,
-      "estimatedValue": 8910000000
-    },
-    {
-      "asset": "Shiba Inu",
-      "ticker": "SHIB",
-      "coinGeckoId": "shiba-inu",
-      "allocation": 0.43,
-      "estimatedValue": 8780000000
-    },
-    {
-      "asset": "Hedera",
-      "ticker": "HBAR",
-      "coinGeckoId": "hedera-hashgraph",
-      "allocation": 0.4,
-      "estimatedValue": 8250000000
-    },
-    {
-      "asset": "Toncoin",
-      "ticker": "TON",
-      "coinGeckoId": "the-open-network",
-      "allocation": 0.4,
-      "estimatedValue": 8180000000
-    },
-    {
-      "asset": "Bitcoin Cash",
-      "ticker": "BCH",
-      "coinGeckoId": "bitcoin-cash",
-      "allocation": 0.36,
-      "estimatedValue": 7430000000
-    },
-    {
-      "asset": "Polkadot",
-      "ticker": "DOT",
-      "coinGeckoId": "polkadot",
-      "allocation": 0.33,
-      "estimatedValue": 6790000000
-    },
-    {
-      "asset": "Litecoin",
-      "ticker": "LTC",
-      "coinGeckoId": "litecoin",
-      "allocation": 0.32,
-      "estimatedValue": 6630000000
-    },
-    {
-      "asset": "HyperLiquid",
-      "ticker": "HYPE",
-      "coinGeckoId": "hyperliquid",
-      "allocation": 0.3,
-      "estimatedValue": 6100000000
-    },
-    {
-      "asset": "Dai",
-      "ticker": "DAI",
-      "coinGeckoId": "dai",
-      "allocation": 0.26,
-      "estimatedValue": 5360000000
-    },
-    {
-      "asset": "Monero",
-      "ticker": "XMR",
-      "coinGeckoId": "monero",
-      "allocation": 0.2,
-      "estimatedValue": 4210000000
-    },
-    {
-      "asset": "Pepe",
-      "ticker": "PEPE",
-      "coinGeckoId": "pepe",
-      "allocation": 0.19,
-      "estimatedValue": 4000000000
-    },
-    {
-      "asset": "Internet Computer",
-      "ticker": "ICP",
-      "coinGeckoId": "internet-computer",
-      "allocation": 0.14,
-      "estimatedValue": 2900000000
-    },
-    {
-      "asset": "Aave",
-      "ticker": "AAVE",
-      "coinGeckoId": "aave",
-      "allocation": 0.13,
-      "estimatedValue": 2600000000
-    },
-    {
-      "asset": "Ethereum Classic",
-      "ticker": "ETC",
-      "coinGeckoId": "ethereum-classic",
-      "allocation": 0.13,
-      "estimatedValue": 2600000000
-    },
-    {
-      "asset": "VeChain",
-      "ticker": "VET",
-      "coinGeckoId": "vechain",
-      "allocation": 0.12,
-      "estimatedValue": 2400000000
-    },
-    {
-      "asset": "Algorand",
-      "ticker": "ALGO",
-      "coinGeckoId": "algorand",
-      "allocation": 0.1,
-      "estimatedValue": 2000000000
-    },
-    {
-      "asset": "Filecoin",
-      "ticker": "FIL",
-      "coinGeckoId": "filecoin",
-      "allocation": 0.09,
-      "estimatedValue": 1900000000
+      "coinbaseId": "SOL",
+      "allocation": 2.3
     },
     {
       "asset": "Arbitrum",
       "ticker": "ARB",
       "coinGeckoId": "arbitrum",
-      "allocation": 0.08,
-      "estimatedValue": 1700000000
+      "coinbaseId": "ARB",
+      "allocation": 1.7
     },
     {
-      "asset": "Bonk",
-      "ticker": "BONK",
-      "coinGeckoId": "bonk",
-      "allocation": 0.08,
-      "estimatedValue": 1600000000
+      "asset": "Optimism",
+      "ticker": "OP",
+      "coinGeckoId": "optimism",
+      "coinbaseId": "OP",
+      "allocation": 1.7
     },
     {
-      "asset": "Maker",
-      "ticker": "MKR",
-      "coinGeckoId": "maker",
-      "allocation": 0.06,
-      "estimatedValue": 1300000000
+      "asset": "Avalanche",
+      "ticker": "AVAX",
+      "coinGeckoId": "avalanche-2",
+      "coinbaseId": "AVAX",
+      "allocation": 1.7
     },
     {
-      "asset": "EOS",
-      "ticker": "EOS",
-      "coinGeckoId": "eos",
-      "allocation": 0.05,
-      "estimatedValue": 1100000000
+      "asset": "Polkadot",
+      "ticker": "DOT",
+      "coinGeckoId": "polkadot",
+      "coinbaseId": "DOT",
+      "allocation": 1.7
     },
     {
-      "asset": "The Graph",
-      "ticker": "GRT",
-      "coinGeckoId": "the-graph",
-      "allocation": 0.05,
-      "estimatedValue": 1000000000
+      "asset": "Cardano",
+      "ticker": "ADA",
+      "coinGeckoId": "cardano",
+      "coinbaseId": "ADA",
+      "allocation": 1.7
     },
     {
-      "asset": "Curve DAO Token",
-      "ticker": "CRV",
-      "coinGeckoId": "curve-dao-token",
-      "allocation": 0.05,
-      "estimatedValue": 939000000
+      "asset": "Chainlink",
+      "ticker": "LINK",
+      "coinGeckoId": "chainlink",
+      "coinbaseId": "LINK",
+      "allocation": 1.7
     },
     {
-      "asset": "Dogwifhat",
-      "ticker": "WIF",
-      "coinGeckoId": "dogwifcoin",
-      "allocation": 0.03,
-      "estimatedValue": 699900000
+      "asset": "Litecoin",
+      "ticker": "LTC",
+      "coinGeckoId": "litecoin",
+      "coinbaseId": "LTC",
+      "allocation": 1.7
     },
     {
-      "asset": "PancakeSwap",
-      "ticker": "CAKE",
-      "coinGeckoId": "pancakeswap-token",
-      "allocation": 0.03,
-      "estimatedValue": 678300000
-    },
-    {
-      "asset": "Tezos",
-      "ticker": "XTZ",
-      "coinGeckoId": "tezos",
-      "allocation": 0.03,
-      "estimatedValue": 602400000
+      "asset": "Polygon",
+      "ticker": "POL",
+      "coinGeckoId": "polygon-ecosystem-token",
+      "coinbaseId": "POL",
+      "allocation": 1.7
     },
     {
       "asset": "Zcash",
       "ticker": "ZEC",
       "coinGeckoId": "zcash",
-      "allocation": 0.03,
-      "estimatedValue": 552200000
+      "coinbaseId": "ZEC",
+      "allocation": 1.7
+    },
+    {
+      "asset": "Sui",
+      "ticker": "SUI",
+      "coinGeckoId": "sui",
+      "coinbaseId": "SUI",
+      "allocation": 1.7
+    },
+    {
+      "asset": "Bitcoin Cash",
+      "ticker": "BCH",
+      "coinGeckoId": "bitcoin-cash",
+      "coinbaseId": "BCH",
+      "allocation": 1.7
+    },
+    {
+      "asset": "Dogecoin",
+      "ticker": "DOGE",
+      "coinGeckoId": "dogecoin",
+      "coinbaseId": "DOGE",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Shiba Inu",
+      "ticker": "SHIB",
+      "coinGeckoId": "shiba-inu",
+      "coinbaseId": "SHIB",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Pepe",
+      "ticker": "PEPE",
+      "coinGeckoId": "pepe",
+      "coinbaseId": "PEPE",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Dogwifhat",
+      "ticker": "WIF",
+      "coinGeckoId": "dogwifcoin",
+      "coinbaseId": "WIF",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Fartcoin",
+      "ticker": "FARTCOIN",
+      "coinGeckoId": "fartcoin",
+      "coinbaseId": "FARTCOIN",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Bonk",
+      "ticker": "BONK",
+      "coinGeckoId": "bonk",
+      "coinbaseId": "BONK",
+      "allocation": 1.8
+    },
+    {
+      "asset": "Aave",
+      "ticker": "AAVE",
+      "coinGeckoId": "aave",
+      "coinbaseId": "AAVE",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Uniswap",
+      "ticker": "UNI",
+      "coinGeckoId": "uniswap",
+      "coinbaseId": "UNI",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Aerodrome Finance",
+      "ticker": "AERO",
+      "coinGeckoId": "aerodrome-finance",
+      "coinbaseId": "AERO",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Lombard",
+      "ticker": "BARD",
+      "coinGeckoId": "lombard-staked-btc",
+      "coinbaseId": "BARD",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Filecoin",
+      "ticker": "FIL",
+      "coinGeckoId": "filecoin",
+      "coinbaseId": "FIL",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Compound",
+      "ticker": "COMP",
+      "coinGeckoId": "compound-governance-token",
+      "coinbaseId": "COMP",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Curve DAO Token",
+      "ticker": "CRV",
+      "coinGeckoId": "curve-dao-token",
+      "coinbaseId": "CRV",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Ethereum Name Service",
+      "ticker": "ENS",
+      "coinGeckoId": "ethereum-name-service",
+      "coinbaseId": "ENS",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Amp",
+      "ticker": "AMP",
+      "coinGeckoId": "amp-token",
+      "coinbaseId": "AMP",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Maple Syrup",
+      "ticker": "SYRUP",
+      "coinGeckoId": "maple-syrup",
+      "coinbaseId": "SYRUP",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Injective",
+      "ticker": "INJ",
+      "coinGeckoId": "injective-protocol",
+      "coinbaseId": "INJ",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Fetch.ai",
+      "ticker": "FET",
+      "coinGeckoId": "fetch-ai",
+      "coinbaseId": "FET",
+      "allocation": 1.0
+    },
+    {
+      "asset": "Cryptex Finance",
+      "ticker": "CTX",
+      "coinGeckoId": "cryptex-finance",
+      "coinbaseId": "CTX",
+      "allocation": 2.0
+    },
+    {
+      "asset": "Sky",
+      "ticker": "SKY",
+      "coinGeckoId": "sky-token",
+      "coinbaseId": "SKY",
+      "allocation": 0.8
+    },
+    {
+      "asset": "World Liberty Financial",
+      "ticker": "WLFI",
+      "coinGeckoId": "world-liberty-financial",
+      "coinbaseId": "WLFI",
+      "allocation": 0.8
+    },
+    {
+      "asset": "PumpFun",
+      "ticker": "PUMP",
+      "coinGeckoId": "pump-fun",
+      "coinbaseId": "PUMP",
+      "allocation": 0.8
+    },
+    {
+      "asset": "Gala",
+      "ticker": "GALA",
+      "coinGeckoId": "gala",
+      "coinbaseId": "GALA",
+      "allocation": 0.8
+    },
+    {
+      "asset": "Helium",
+      "ticker": "HNT",
+      "coinGeckoId": "helium",
+      "coinbaseId": "HNT",
+      "allocation": 0.8
+    },
+    {
+      "asset": "Jito",
+      "ticker": "JTO",
+      "coinGeckoId": "jito-governance-token",
+      "coinbaseId": "JTO",
+      "allocation": 0.8
     }
   ],
-  "totalValue": 2509461800000,
   "totalAllocation": 100.0
 }
