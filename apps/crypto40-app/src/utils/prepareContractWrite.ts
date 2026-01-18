@@ -1,16 +1,21 @@
 "use client";
 
 import { simulateContract, estimateGas, estimateFeesPerGas } from "wagmi/actions";
-import { encodeFunctionData, type Abi } from "viem";
+import { encodeFunctionData, type Abi, type ContractFunctionName, type ContractFunctionArgs } from "viem";
 import { config } from "@/lib/wagmi";
 
-interface PrepareContractWriteParams<TAbi extends Abi> {
+type WritableMutability = "nonpayable" | "payable";
+
+interface PrepareContractWriteParams<
+  TAbi extends Abi,
+  TFunctionName extends ContractFunctionName<TAbi, WritableMutability>,
+> {
   chainId: number;
   account: `0x${string}`;
   address: `0x${string}`;
   abi: TAbi;
-  functionName: string;
-  args: unknown[];
+  functionName: TFunctionName;
+  args: ContractFunctionArgs<TAbi, WritableMutability, TFunctionName>;
   /** Buffer percentage for gas limit (default: 20) */
   gasBuffer?: number;
   /** Buffer percentage for gas prices (default: 10) */
@@ -23,7 +28,7 @@ interface PreparedTransaction {
     address: `0x${string}`;
     abi: Abi;
     functionName: string;
-    args: unknown[];
+    args: readonly unknown[];
     account: `0x${string}`;
   };
   gas: bigint;
@@ -40,6 +45,10 @@ interface PreparedTransaction {
   };
 }
 
+// Type for simulateContract's second parameter (extracted for cleaner assertion)
+type SimulateParams = Parameters<typeof simulateContract>[1];
+type EncodeParams = Parameters<typeof encodeFunctionData>[0];
+
 /**
  * Prepares a contract write transaction with explicit gas estimation.
  *
@@ -48,8 +57,15 @@ interface PreparedTransaction {
  * 2. Estimates gas using the configured RPC
  * 3. Estimates gas prices (maxFeePerGas, maxPriorityFeePerGas)
  * 4. Returns a fully prepared transaction
+ *
+ * Note: Type assertions are used internally because wagmi's UnionEvaluate types
+ * don't resolve with generic parameters. Callers still get full type safety
+ * for functionName and args through the generic constraints.
  */
-export const prepareContractWrite = async <TAbi extends Abi>({
+export const prepareContractWrite = async <
+  const TAbi extends Abi,
+  TFunctionName extends ContractFunctionName<TAbi, WritableMutability>,
+>({
   chainId,
   account,
   address,
@@ -58,7 +74,7 @@ export const prepareContractWrite = async <TAbi extends Abi>({
   args,
   gasBuffer = 20,
   gasPriceBuffer = 10,
-}: PrepareContractWriteParams<TAbi>): Promise<PreparedTransaction> => {
+}: PrepareContractWriteParams<TAbi, TFunctionName>): Promise<PreparedTransaction> => {
   const { request } = await simulateContract(config, {
     chainId,
     address,
@@ -66,7 +82,7 @@ export const prepareContractWrite = async <TAbi extends Abi>({
     functionName,
     args,
     account,
-  });
+  } as SimulateParams);
 
   const gasEstimate = await estimateGas(config, {
     chainId,
@@ -76,7 +92,7 @@ export const prepareContractWrite = async <TAbi extends Abi>({
       abi,
       functionName,
       args,
-    }),
+    } as EncodeParams),
   });
 
   const fees = await estimateFeesPerGas(config, { chainId });
@@ -102,7 +118,7 @@ export const prepareContractWrite = async <TAbi extends Abi>({
   const { gasPrice: _gasPrice, ...requestWithoutGasPrice } = request;
 
   return {
-    request: requestWithoutGasPrice as PreparedTransaction["request"],
+    request: requestWithoutGasPrice as unknown as PreparedTransaction["request"],
     gas: gasWithBuffer,
     maxFeePerGas: maxFeePerGasWithBuffer,
     maxPriorityFeePerGas: maxPriorityFeePerGasWithBuffer,
