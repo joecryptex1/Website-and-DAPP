@@ -135,6 +135,15 @@ export const IssueForm = ({
     }
   }, [shouldClearForm]);
 
+  // Sync currentAction when initialAction prop changes (from nav bar clicks)
+  const prevInitialAction = useRef(initialAction);
+  useEffect(() => {
+    if (initialAction && prevInitialAction.current !== initialAction) {
+      setCurrentAction(initialAction);
+      prevInitialAction.current = initialAction;
+    }
+  }, [initialAction]);
+
   const { data: tokensBalances, isLoading: isBalancesLoading, refetch: refetchBalances } = useTokenBalance();
 
   const { selectedSetToken, snapshots, userCurrentSetToken } = useCrypto40Context();
