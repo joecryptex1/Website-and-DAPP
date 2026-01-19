@@ -57,10 +57,6 @@ type EncodeParams = Parameters<typeof encodeFunctionData>[0];
  * 2. Estimates gas using the configured RPC
  * 3. Estimates gas prices (maxFeePerGas, maxPriorityFeePerGas)
  * 4. Returns a fully prepared transaction
- *
- * Note: Type assertions are used internally because wagmi's UnionEvaluate types
- * don't resolve with generic parameters. Callers still get full type safety
- * for functionName and args through the generic constraints.
  */
 export const prepareContractWrite = async <
   const TAbi extends Abi,
