@@ -8,6 +8,8 @@ remappings = ["@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/","
 
 [rpc_endpoints]
 arbitrum_sepolia = "${ARB_SEPOLIA_RPC_URL}"
+base_sepolia = "${BASE_SEPOLIA_RPC_URL}"
 
 [etherscan]
 arbitrum_sepolia = { key = "${ETHERSCAN_API_KEY}" }
+base_sepolia = { key = "${BASESCAN_API_KEY}", url = "https://api-sepolia.basescan.org/api" }

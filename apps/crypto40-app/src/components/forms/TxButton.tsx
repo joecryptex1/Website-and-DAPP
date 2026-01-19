@@ -13,6 +13,7 @@ interface TxButtonProps {
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   quotedTokenAmount: bigint;
+  indexAmount: bigint;
   hasAllowance: boolean;
   isIssuing: boolean;
   disabled: boolean;
@@ -24,6 +25,7 @@ export const TxButton = ({
   selectedSetToken,
   quotedToken,
   quotedTokenAmount,
+  indexAmount,
   hasAllowance,
   isIssuing,
   disabled,
@@ -165,7 +167,7 @@ export const TxButton = ({
     }
 
     // Max uint256 for unlimited approval, or amount + 2% buffer for specific approval
-    const approvalWithBuffer = quotedTokenAmount + (quotedTokenAmount * BigInt(2)) / BigInt(100);
+    const approvalWithBuffer = amountToApprove + (amountToApprove * BigInt(2)) / BigInt(100);
     const approvalAmount = isUnlimited
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
       : approvalWithBuffer;
@@ -216,6 +218,8 @@ export const TxButton = ({
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
+  // Use quotedTokenAmount when issuing (approving USDC), indexAmount when redeeming (approving CRYPTO40)
+  const amountToApprove = isIssuing ? quotedTokenAmount : indexAmount;
   const isApproving = writingTx || isApprovePending || isApprovalConfirming;
 
   if (!hasAllowance) {
@@ -234,7 +238,7 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
-            amount={quotedTokenAmount}
+            amount={amountToApprove}
             isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}
