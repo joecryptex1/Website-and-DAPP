@@ -619,6 +619,7 @@ export const IssueForm = ({
                         selectedSetToken={selectedSetToken}
                         quotedToken={quotedToken}
                         quotedTokenAmount={quotedTokenAmountBI}
+                        indexAmount={indexAmountBI}
                         isIssuing={currentAction === TradeActions.issue}
                         hasAllowance={hasAllowance}
                         disabled={

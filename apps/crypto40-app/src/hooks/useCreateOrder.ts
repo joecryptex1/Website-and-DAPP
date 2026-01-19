@@ -91,14 +91,6 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
             args: [amount, orderType, maxSlippage],
           });
 
-          console.log("[useCreateOrder] createOrder transaction params:", {
-            ...prepared.debug,
-            settlerAddress,
-            amount: amount.toString(),
-            orderType: orderType.toString(),
-            maxSlippage: maxSlippage.toString(),
-          });
-
           writeContract(
             {
               ...prepared.request,
