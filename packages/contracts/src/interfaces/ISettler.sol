@@ -48,9 +48,9 @@ interface ISettler {
 
   /// @notice Emitted when an order is taken by a market maker
   /// @param orderId Unique identifier for the order
-  /// @param user Address of the market maker who took the order
+  /// @param marketMaker Address of the market maker who took the order
   /// @param nonce Nonce used for the order
-  event OrderTaken(int256 orderId, address user, uint256 nonce);
+  event OrderTaken(int256 orderId, address marketMaker, uint256 nonce);
 
   /// @notice Emitted when an order is filled and completed
   /// @param orderId Unique identifier for the order

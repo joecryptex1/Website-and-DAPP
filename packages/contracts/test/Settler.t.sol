@@ -11,7 +11,7 @@ import { TokenIndex } from "../src/TokenIndex.sol";
 import { ISettler } from "../src/interfaces/ISettler.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-
+import { console } from "forge-std/console.sol";
 contract SettlerTest is Test {
   Settler public settler;
   address public ADMIN = address(0x01);
@@ -429,6 +429,7 @@ contract SettlerTest is Test {
     assertEq(fillDeadline, uint32(block.timestamp + fillDeadlineConfig));
     assertGt(fillDeadline, openDeadline);
     assertEq(USDC.balanceOf(settler.institutionToCustody(INSTITUTION)), 250_000_000);
+    assertEq(settler.orderToMarketMaker(1), MARKET_MAKER);
   }
 
   // Test: Market Makers can't take an order if it's not open
@@ -624,7 +625,7 @@ contract SettlerTest is Test {
     vm.startPrank(MARKET_MAKER);
     settler.takeOrder(2, 250_000_000);
     MockERC20(address(USDC)).mint(MARKET_MAKER, 250_000_000); // 250 USDC
-    MockERC20(address(USDC)).transfer(address(settler), 250_000_000);
+    MockERC20(address(USDC)).approve(address(settler), 250_000_000);
     vm.stopPrank();
     vm.prank(ADMIN);
     settler.markOrderAsFilled(2);

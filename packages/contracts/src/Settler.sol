@@ -31,8 +31,8 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     address user; /// @notice Address of the order creator
     uint32 openDeadline; /// @notice Deadline for the order to be taken
     uint32 fillDeadline; /// @notice Deadline for the order to be filled
-    OrderType orderType; /// @notice Type of the order (BUY or SELL)
-  }
+    OrderType orderType;
+  } /// @notice Type of the order (BUY or SELL)
 
   /// @notice Address of the guardian who can pause/unpause the contract
   address public guardian;
@@ -84,6 +84,9 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
 
   /// @notice Current order ID counter, increments for each new order
   int256 public currentOrderId;
+
+  /// @notice Tracks the market maker who took each order
+  mapping(int256 orderId => address marketMaker) public orderToMarketMaker;
 
   /// @notice Restricts access to guardian address only
   /// @dev Reverts if caller is not the guardian
@@ -379,6 +382,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     } else {
       TOKEN.burn(address(this), orders[_orderId].deposit);
     }
+    orderToMarketMaker[_orderId] = msg.sender;
     emit OrderTaken(_orderId, msg.sender, orders[_orderId].nonce);
   }
 
@@ -411,7 +415,11 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (orders[_orderId].orderType == OrderType.BUY) {
       TOKEN.mint(orders[_orderId].user, orders[_orderId].expectedAmount);
     } else {
-      IERC20Metadata(USDC_TOKEN).transfer(orders[_orderId].user, orders[_orderId].expectedAmount);
+      IERC20Metadata(USDC_TOKEN).transferFrom(
+        orderToMarketMaker[_orderId],
+        orders[_orderId].user,
+        orders[_orderId].expectedAmount
+      );
     }
     emit OrderFilled(_orderId, msg.sender, orders[_orderId].nonce);
   }
