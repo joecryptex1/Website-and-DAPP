@@ -11,7 +11,7 @@ import { TokenIndex } from "../src/TokenIndex.sol";
 import { ISettler } from "../src/interfaces/ISettler.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-import { console } from "forge-std/console.sol";
+
 contract SettlerTest is Test {
   Settler public settler;
   address public ADMIN = address(0x01);
