@@ -7,11 +7,13 @@ import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } 
 import { saveTokenApproval } from "../../utils/storage";
 import { ApproveTokenModal } from "./ApproveTokenModal";
 import { ERC20_ABI } from "../../lib/abis";
+import { prepareContractWrite } from "../../utils/prepareContractWrite";
 
 interface TxButtonProps {
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   quotedTokenAmount: bigint;
+  indexAmount: bigint;
   hasAllowance: boolean;
   isIssuing: boolean;
   disabled: boolean;
@@ -23,6 +25,7 @@ export const TxButton = ({
   selectedSetToken,
   quotedToken,
   quotedTokenAmount,
+  indexAmount,
   hasAllowance,
   isIssuing,
   disabled,
@@ -37,9 +40,7 @@ export const TxButton = ({
   const chains = useChains();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  // Use connected wallet's chainId, fallback to config chainId
   const chainId = connectedChainId ?? configChainId;
-  // Find chain name from configured chains
   const chainName = chains.find((c) => c.id === chainId)?.name || "Unsupported Network";
 
   const {
@@ -108,7 +109,6 @@ export const TxButton = ({
         setApprovalErrorMessage(shortMessage || "Transaction failed. Please try again.");
       }
       setWritingTx(false);
-      // Reset the writeContract state to allow retry attempts
       resetWriteContract();
     }
   }, [approvalError, writingTx, resetWriteContract]);
@@ -117,7 +117,7 @@ export const TxButton = ({
     if (!userAddress) return;
 
     setWritingTx(true);
-    setApprovalErrorMessage(null); // Clear any previous error
+    setApprovalErrorMessage(null);
 
     try {
       if (isDemoMode) {
@@ -166,19 +166,28 @@ export const TxButton = ({
       throw new Error("Token contract address not found");
     }
 
-    // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
-    // Add 2% buffer to approval amount to account for price fluctuations
-    const approvalWithBuffer = quotedTokenAmount + (quotedTokenAmount * BigInt(2)) / BigInt(100);
+    // Max uint256 for unlimited approval, or amount + 2% buffer for specific approval
+    const approvalWithBuffer = amountToApprove + (amountToApprove * BigInt(2)) / BigInt(100);
     const approvalAmount = isUnlimited
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
       : approvalWithBuffer;
 
-    writeContract({
+    // Prepare transaction with gas estimation using our configured RPC
+    const prepared = await prepareContractWrite({
       chainId,
+      account: userAddress as `0x${string}`,
       address: tokenAddress,
       abi: ERC20_ABI,
       functionName: "approve",
       args: [settlerAddress, approvalAmount],
+    });
+
+    writeContract({
+      ...prepared.request,
+      type: prepared.type,
+      gas: prepared.gas,
+      maxFeePerGas: prepared.maxFeePerGas,
+      maxPriorityFeePerGas: prepared.maxPriorityFeePerGas,
     });
   };
 
@@ -205,11 +214,12 @@ export const TxButton = ({
     if (writingTx) {
       setWritingTx(false);
     }
-    // Reset writeContract state when modal is closed to ensure clean state for next attempt
     resetWriteContract();
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
+  // Use quotedTokenAmount when issuing (approving USDC), indexAmount when redeeming (approving CRYPTO40)
+  const amountToApprove = isIssuing ? quotedTokenAmount : indexAmount;
   const isApproving = writingTx || isApprovePending || isApprovalConfirming;
 
   if (!hasAllowance) {
@@ -228,7 +238,7 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
-            amount={quotedTokenAmount}
+            amount={amountToApprove}
             isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}

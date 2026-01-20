@@ -80,13 +80,26 @@ const createEnvironmentConfig = () => {
   const otherChains = [arbitrumSepolia, baseSepolia, arbitrum, base, anvil].filter((c) => c.id !== activeChain.id);
   const allChains: [Chain, ...Chain[]] = [activeChain, ...otherChains];
 
+  // HTTP transport options
+  // - retryCount: retry failed requests up to 3 times
+  // - retryDelay: wait 150ms between retries (increases exponentially)
+  // - timeout: allow 20 seconds for RPC responses (gas estimation can be slow)
+  const httpOptions = {
+    retryCount: 3,
+    retryDelay: 150,
+    timeout: 20_000,
+  };
+
   // Use custom RPC URL for the active chain if provided, default http() for others
   const transports: Record<number, ReturnType<typeof http>> = {
-    [arbitrumSepolia.id]: http(activeChain.id === arbitrumSepolia.id && chainRpcUrl ? chainRpcUrl : undefined),
-    [baseSepolia.id]: http(activeChain.id === baseSepolia.id && chainRpcUrl ? chainRpcUrl : undefined),
-    [arbitrum.id]: http(activeChain.id === arbitrum.id && chainRpcUrl ? chainRpcUrl : undefined),
-    [base.id]: http(activeChain.id === base.id && chainRpcUrl ? chainRpcUrl : undefined),
-    [anvil.id]: http("http://localhost:8545"),
+    [arbitrumSepolia.id]: http(
+      activeChain.id === arbitrumSepolia.id && chainRpcUrl ? chainRpcUrl : undefined,
+      httpOptions,
+    ),
+    [baseSepolia.id]: http(activeChain.id === baseSepolia.id && chainRpcUrl ? chainRpcUrl : undefined, httpOptions),
+    [arbitrum.id]: http(activeChain.id === arbitrum.id && chainRpcUrl ? chainRpcUrl : undefined, httpOptions),
+    [base.id]: http(activeChain.id === base.id && chainRpcUrl ? chainRpcUrl : undefined, httpOptions),
+    [anvil.id]: http("http://localhost:8545", httpOptions),
   };
 
   return createConfig({
