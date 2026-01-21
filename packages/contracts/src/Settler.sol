@@ -170,6 +170,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _guardian The new guardian address
   function setGuardian(address _guardian) external onlyOwner {
     guardian = _guardian;
+    emit GuardianUpdated(_guardian);
   }
 
   /// @notice Adds an institution to the allowed list
@@ -181,6 +182,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
     if (_custody == address(0)) revert InvalidCustody(_custody);
     allowedInstitutions[_institution] = true;
     institutionToCustody[_institution] = _custody;
+    emit InstitutionAdded(_institution, _custody);
   }
 
   /// @notice Removes an institution from the allowed list
@@ -189,15 +191,24 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   function removeInstitution(address _institution) external onlyOwner {
     allowedInstitutions[_institution] = false;
     delete institutionToCustody[_institution];
+    emit InstitutionRemoved(_institution);
   }
 
-  /// @notice Sets the market maker status for an address
+  /// @notice Adds a market maker to the allowed list
   /// @dev Only callable by the contract owner
   /// @param _marketMaker The market maker address to update
-  /// @param _allowed Whether the market maker is allowed to take orders
-  function setMarketMakerStatus(address _marketMaker, bool _allowed) external onlyOwner {
+  function addMarketMaker(address _marketMaker) external onlyOwner {
     if (_marketMaker == address(0)) revert InvalidMarketMaker(_marketMaker);
-    allowedMarketMakers[_marketMaker] = _allowed;
+    allowedMarketMakers[_marketMaker] = true;
+    emit MarketMakerAdded(_marketMaker);
+  }
+
+  /// @notice Removes a market maker from the allowed list
+  /// @dev Only callable by the contract owner
+  /// @param _marketMaker The market maker address to remove
+  function removeMarketMaker(address _marketMaker) external onlyOwner {
+    allowedMarketMakers[_marketMaker] = false;
+    emit MarketMakerRemoved(_marketMaker);
   }
 
   /// @notice Sets the open deadline configuration
@@ -205,6 +216,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _openDeadlineConfig The new open deadline in seconds
   function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external onlyOwner {
     openDeadlineConfig = _openDeadlineConfig;
+    emit OpenDeadlineConfigSet(_openDeadlineConfig);
   }
 
   /// @notice Sets the fill deadline configuration
@@ -212,6 +224,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _fillDeadlineConfig The new fill deadline in seconds
   function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external onlyOwner {
     fillDeadlineConfig = _fillDeadlineConfig;
+    emit FillDeadlineConfigSet(_fillDeadlineConfig);
   }
 
   /// @notice Sets the slippage tolerance
@@ -219,6 +232,7 @@ contract Settler is Ownable, Pausable, Nonces, ISettler {
   /// @param _slippageTolerance The new slippage tolerance in basis points
   function setSlippageTolerance(uint256 _slippageTolerance) external onlyOwner {
     slippageTolerance = _slippageTolerance;
+    emit SlippageToleranceSet(_slippageTolerance);
   }
 
   /// @notice Calculates the amount of Index tokens that can be bought with a given USDC amount

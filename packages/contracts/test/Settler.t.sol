@@ -95,7 +95,11 @@ contract SettlerTest is Test {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setFillDeadlineConfig(1 hours);
     vm.startPrank(ADMIN);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.OpenDeadlineConfigSet(1 hours);
     settler.setOpenDeadlineConfig(1 hours);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.FillDeadlineConfigSet(1 hours);
     settler.setFillDeadlineConfig(1 hours);
     assertEq(settler.openDeadlineConfig(), 1 hours);
     assertEq(settler.fillDeadlineConfig(), 1 hours);
@@ -106,6 +110,8 @@ contract SettlerTest is Test {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setSlippageTolerance(10000);
     vm.startPrank(ADMIN);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.SlippageToleranceSet(5000);
     settler.setSlippageTolerance(5000);
     assertEq(settler.slippageTolerance(), 5000);
   }
@@ -115,6 +121,8 @@ contract SettlerTest is Test {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.setGuardian(INSTITUTION);
     vm.startPrank(ADMIN);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.GuardianUpdated(INSTITUTION);
     settler.setGuardian(INSTITUTION);
     assertEq(settler.guardian(), INSTITUTION);
   }
@@ -147,6 +155,8 @@ contract SettlerTest is Test {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
     settler.addInstitution(NOT_ALLOWED_INSTITUTION, CUSTODY);
     vm.startPrank(ADMIN);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.InstitutionAdded(INSTITUTION, CUSTODY);
     settler.addInstitution(INSTITUTION, CUSTODY);
     settler.addInstitution(INSTITUTION_2, CUSTODY_2);
     assertEq(settler.allowedInstitutions(INSTITUTION), true);
@@ -161,6 +171,8 @@ contract SettlerTest is Test {
     vm.startPrank(ADMIN);
     settler.addInstitution(INSTITUTION, CUSTODY);
     settler.addInstitution(INSTITUTION_2, CUSTODY_2);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.InstitutionRemoved(INSTITUTION);
     settler.removeInstitution(INSTITUTION);
     assertEq(settler.allowedInstitutions(INSTITUTION), false);
     assertEq(settler.allowedInstitutions(INSTITUTION_2), true);
@@ -175,16 +187,18 @@ contract SettlerTest is Test {
   function test_MarketMakersCannotBeZeroAddress() public {
     vm.prank(ADMIN);
     vm.expectRevert(abi.encodeWithSelector(ISettler.InvalidMarketMaker.selector, address(0)));
-    settler.setMarketMakerStatus(address(0), true);
+    settler.addMarketMaker(address(0));
   }
 
   // Test: Only admin can add market makers to allowlist
   function test_OnlyAdminCanAddMarketMakersToAllowlist() public {
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
-    settler.setMarketMakerStatus(NOT_ALLOWED_MARKET_MAKER, true);
+    settler.addMarketMaker(NOT_ALLOWED_MARKET_MAKER);
     vm.startPrank(ADMIN);
-    settler.setMarketMakerStatus(MARKET_MAKER, true);
-    settler.setMarketMakerStatus(MARKET_MAKER_2, true);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.MarketMakerAdded(MARKET_MAKER);
+    settler.addMarketMaker(MARKET_MAKER);
+    settler.addMarketMaker(MARKET_MAKER_2);
     assertEq(settler.allowedMarketMakers(MARKET_MAKER), true);
     assertEq(settler.allowedMarketMakers(MARKET_MAKER_2), true);
     assertEq(settler.allowedMarketMakers(NOT_ALLOWED_MARKET_MAKER), false);
@@ -193,14 +207,16 @@ contract SettlerTest is Test {
   // Test: Only admin can remove market makers from allowlist
   function test_OnlyAdminCanRemoveMarketMakersFromAllowlist() public {
     vm.startPrank(ADMIN);
-    settler.setMarketMakerStatus(MARKET_MAKER, true);
-    settler.setMarketMakerStatus(MARKET_MAKER_2, true);
-    settler.setMarketMakerStatus(MARKET_MAKER, false);
+    settler.addMarketMaker(MARKET_MAKER);
+    settler.addMarketMaker(MARKET_MAKER_2);
+    vm.expectEmit(true, true, true, true);
+    emit ISettler.MarketMakerRemoved(MARKET_MAKER);
+    settler.removeMarketMaker(MARKET_MAKER);
     assertEq(settler.allowedMarketMakers(MARKET_MAKER), false);
     assertEq(settler.allowedMarketMakers(MARKET_MAKER_2), true);
     vm.stopPrank();
     vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
-    settler.setMarketMakerStatus(MARKET_MAKER_2, false);
+    settler.removeMarketMaker(MARKET_MAKER_2);
   }
 
   function test_OrderShouldFailIfTheInstitutionIsNotAllowed() public {
@@ -517,7 +533,7 @@ contract SettlerTest is Test {
   function test_CanNotSellIfThereIsInsufficientBalance() public {
     vm.startPrank(ADMIN);
     settler.addInstitution(INSTITUTION, CUSTODY);
-    settler.setMarketMakerStatus(MARKET_MAKER, true);
+    settler.addMarketMaker(MARKET_MAKER);
     vm.stopPrank();
     vm.startPrank(INSTITUTION);
     vm.expectRevert(ISettler.InsufficientBalance.selector);
@@ -676,7 +692,7 @@ contract SettlerTest is Test {
     }
     vm.startPrank(ADMIN);
     settler.addInstitution(_institution, CUSTODY);
-    settler.setMarketMakerStatus(_marketMaker, true);
+    settler.addMarketMaker(_marketMaker);
     vm.stopPrank();
     vm.startPrank(_institution);
 
