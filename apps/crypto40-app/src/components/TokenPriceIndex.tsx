@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from "react";
 import { usePriceOracle } from "../hooks/usePriceOracle";
 import { useCrypto40Context } from "../contexts/crypto40Context";
 import { useTokenData } from "../hooks/useTokenData";
-import { useDemoPriceSimulation } from "../hooks/useDemoPriceSimulation";
 import { SetTokenMetadata } from "../constants/tokens";
 import { TYPOGRAPHY_STYLES } from "../constants/styles";
 
@@ -23,12 +22,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [countdown, setCountdown] = useState(refreshInterval / 1000);
 
-  const {
-    price: oraclePrice,
-    isLoading: isOracleLoading,
-    error: oracleError,
-    retry: retryOracle,
-  } = usePriceOracle(isDemoMode ? undefined : oracleAddress);
+  const { price: oraclePrice, isLoading: isOracleLoading, error: oracleError, retry: retryOracle } = usePriceOracle();
 
   // This is only for demo mode
   const {
@@ -40,28 +34,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
     enabled: isDemoMode,
   });
 
-  const basePrice = isDemoMode ? priceOneSetToken : oraclePrice > 0 ? oraclePrice : priceOneSetToken;
-
-  const { simulatedPrice, generateNewPrice } = useDemoPriceSimulation({
-    basePrice,
-    variancePercent: 1,
-  });
-
-  // useEffect(() => {
-  //   console.log("Price calculation:", {
-  //     isDemoMode,
-  //     basePrice,
-  //     priceOneSetToken,
-  //     currentPrice: simulatedPrice,
-  //   });
-  // }, [isDemoMode, basePrice, priceOneSetToken, simulatedPrice]);
-
-  // Generate initial random price when component loads or base price changes
-  useEffect(() => {
-    if (basePrice > 0) {
-      generateNewPrice();
-    }
-  }, [basePrice, generateNewPrice]);
+  const currentPrice = isDemoMode ? priceOneSetToken : oraclePrice > 0 ? oraclePrice : priceOneSetToken;
 
   const handleManualRefresh = useCallback(async () => {
     if (isRefreshing) return;
@@ -73,14 +46,13 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
       } else {
         await retryOracle();
       }
-      generateNewPrice();
       setCountdown(refreshInterval / 1000);
     } catch (error) {
       console.error("Manual refresh failed:", error);
     } finally {
       setIsRefreshing(false);
     }
-  }, [isDemoMode, retryTokenData, retryOracle, refreshInterval, isRefreshing, generateNewPrice]);
+  }, [isDemoMode, retryTokenData, retryOracle, refreshInterval, isRefreshing]);
 
   useEffect(() => {
     if (!isDemoMode && !oracleAddress) return;
@@ -89,7 +61,6 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
     const timer = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          generateNewPrice();
           if (!isRefreshing) {
             handleManualRefresh();
           }
@@ -100,9 +71,7 @@ export const TokenPriceIndex = ({ priceOneSetToken, oracleAddress, onPriceChange
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isDemoMode, oracleAddress, refreshInterval, handleManualRefresh, isRefreshing, generateNewPrice]);
-
-  const currentPrice = simulatedPrice;
+  }, [isDemoMode, oracleAddress, refreshInterval, handleManualRefresh, isRefreshing]);
 
   const isCurrentlyLoading = isDemoMode ? isTokenDataLoading : isOracleLoading;
 

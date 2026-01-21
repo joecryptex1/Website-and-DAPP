@@ -7,8 +7,8 @@ dataSources:
     network: arbitrum-sepolia
     source:
       abi: Settler
-      address: "0x20bfd123b2b74c8ae5525e19422830e948de1a2b"
-      startBlock: 171772815
+      address: "0x3CeA5e104dC9C2cF3a5788e3AF9362136C18395F"
+      startBlock: 234760082
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7

@@ -1,8 +1,8 @@
 {
   "arbitrum-sepolia": {
     "Settler": {
-      "address": "0x20bfd123b2b74c8ae5525e19422830e948de1a2b",
-      "startBlock": 171772815
+      "address": "0x3CeA5e104dC9C2cF3a5788e3AF9362136C18395F",
+      "startBlock": 234760082
     }
   },
   "arbitrum-one": {
@@ -31,8 +31,8 @@
   },
   "base-sepolia": {
     "Settler": {
-      "address": "0xae246b0016ae7d35488633431b990e183f6e527e",
-      "startBlock": 35942395
+      "address": "0xaAA2BF8714D24dEEEE1656CD8253879fB66ee133",
+      "startBlock": 36507536
     }
   }
 }

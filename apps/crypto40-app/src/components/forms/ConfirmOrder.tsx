@@ -8,13 +8,14 @@ import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
 import { SmartFormatter } from "../../utils/bigint";
 import { useEffect } from "react";
-import { useCoinGeckoData } from "../../hooks/useCoinGeckoData";
+import { useCoinbaseData } from "../../hooks/useCoinbaseData";
 import { useCreateOrder } from "../../hooks/useCreateOrder";
 import { parseUnits } from "viem";
 import assetAllocation from "@/constants/assetAllocation.json";
 
 const TOP_ASSETS_COUNT = 40;
-const topCoinGeckoIds = assetAllocation.assets.slice(0, TOP_ASSETS_COUNT).map((asset) => asset.coinGeckoId);
+const topAssets = assetAllocation.assets.slice(0, TOP_ASSETS_COUNT);
+const topCoinbaseTickers = topAssets.map((asset) => asset.coinbaseId);
 
 enum TradeActions {
   issue = "issue",
@@ -44,11 +45,12 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
   const { createOrder, isLoading: isSubmitting, error: orderError, orderResult, reset: resetOrder } = useCreateOrder();
 
   const {
-    data: coinData,
+    data: coinbaseData,
     isLoading: isLoadingCoinData,
     error: coinDataError,
     retry: retryCoinData,
-  } = useCoinGeckoData(topCoinGeckoIds);
+    getPrice,
+  } = useCoinbaseData(topCoinbaseTickers);
 
   const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken, action } = orderDetails;
   const isIssuing = action === TradeActions.issue;
@@ -61,10 +63,6 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     const fixed = value.toFixed(maxDecimals);
     const trimmed = fixed.replace(/\.?0+$/, "");
     return trimmed;
-  };
-
-  const formatPercentage = (value: number): string => {
-    return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
   };
 
   const indexAmountDecimal =
@@ -293,7 +291,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
           <div className="mb-6">
             <Collapsible
               title="Market Data"
-              badge={isLoadingCoinData ? "Loading..." : coinDataError ? "Error" : `${coinData.length} coins`}
+              badge={isLoadingCoinData ? "Loading..." : coinDataError ? "Error" : `${topAssets.length} coins`}
               className="bg-white dark:bg-gray-800"
               contentClassName="space-y-3"
             >
@@ -306,32 +304,32 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                     Retry Loading
                   </Button>
                 </div>
-              ) : coinData.length > 0 ? (
+              ) : coinbaseData ? (
                 <div className="space-y-2">
-                  {coinData.map((coin) => {
-                    const assetData = assetAllocation.assets.find((asset) => asset.coinGeckoId === coin.id);
+                  {topAssets.map((assetData) => {
+                    const currentPrice = getPrice(assetData.coinbaseId);
 
-                    if (!assetData) return null;
+                    if (!currentPrice) return null;
 
                     const usdValue = calculateUsdAllocation(assetData.allocation, quotedTokenAmountDecimal);
-                    const tokenAmount = calculateTokenAmount(usdValue, coin.current_price);
+                    const tokenAmount = calculateTokenAmount(usdValue, currentPrice);
 
                     return (
                       <div
-                        key={coin.id}
+                        key={assetData.coinbaseId}
                         className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-gray-700 last:border-0"
                       >
                         {/* Icon and Name */}
                         <div className="flex items-center space-x-3 flex-1">
                           <img
                             src={`/icons/${assetData.ticker.toLowerCase()}.png`}
-                            alt={coin.name}
+                            alt={assetData.asset}
                             className="w-8 h-8 rounded-full"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = "/icons/crypto_40.png";
                             }}
                           />
-                          <span className="font-medium">{coin.name}</span>
+                          <span className="font-medium">{assetData.asset}</span>
                         </div>
 
                         {/* Supply/Allocation */}
@@ -345,13 +343,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                         {/* Price and USD Value */}
                         <div className="flex-1 text-right">
                           <div className="font-medium">${formatPrice(usdValue)}</div>
-                          <div
-                            className={`text-xs ${
-                              coin.price_change_percentage_24h >= 0 ? "text-green-500" : "text-red-500"
-                            }`}
-                          >
-                            {formatPercentage(coin.price_change_percentage_24h)}
-                          </div>
+                          <div className="text-xs text-gray-500">@${formatPrice(currentPrice)}</div>
                         </div>
                       </div>
                     );

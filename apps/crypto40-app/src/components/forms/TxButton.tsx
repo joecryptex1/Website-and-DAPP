@@ -7,11 +7,13 @@ import { SupportedTokens, TokenMetadata, SupportedSetTokens, SetTokenMetadata } 
 import { saveTokenApproval } from "../../utils/storage";
 import { ApproveTokenModal } from "./ApproveTokenModal";
 import { ERC20_ABI } from "../../lib/abis";
+import { prepareContractWrite } from "../../utils/prepareContractWrite";
 
 interface TxButtonProps {
   selectedSetToken: SupportedSetTokens;
   quotedToken: SupportedTokens;
   quotedTokenAmount: bigint;
+  indexAmount: bigint;
   hasAllowance: boolean;
   isIssuing: boolean;
   disabled: boolean;
@@ -23,6 +25,7 @@ export const TxButton = ({
   selectedSetToken,
   quotedToken,
   quotedTokenAmount,
+  indexAmount,
   hasAllowance,
   isIssuing,
   disabled,
@@ -31,17 +34,22 @@ export const TxButton = ({
 }: TxButtonProps) => {
   const [writingTx, setWritingTx] = useState(false);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [approvalErrorMessage, setApprovalErrorMessage] = useState<string | null>(null);
   const { address: userAddress, chainId: connectedChainId } = useAccount();
   const configChainId = useChainId();
   const chains = useChains();
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-  // Use connected wallet's chainId, fallback to config chainId
   const chainId = connectedChainId ?? configChainId;
-  // Find chain name from configured chains
   const chainName = chains.find((c) => c.id === chainId)?.name || "Unsupported Network";
 
-  const { writeContract, data: approvalHash, isPending: isApprovePending, error: approvalError } = useWriteContract();
+  const {
+    writeContract,
+    data: approvalHash,
+    isPending: isApprovePending,
+    error: approvalError,
+    reset: resetWriteContract,
+  } = useWriteContract();
   const { isLoading: isApprovalConfirming, isSuccess: isApprovalSuccess } = useWaitForTransactionReceipt({
     hash: approvalHash,
   });
@@ -67,6 +75,9 @@ export const TxButton = ({
 
       setShowApprovalModal(false);
       setWritingTx(false);
+      // Reset the writeContract state to clear stale transaction data
+      // This prevents issues with subsequent transactions
+      resetWriteContract();
       onApprovalSuccess();
 
       handleTransaction();
@@ -80,18 +91,34 @@ export const TxButton = ({
     selectedSetToken,
     onApprovalSuccess,
     handleTransaction,
+    resetWriteContract,
   ]);
 
   useEffect(() => {
     if (approvalError && writingTx) {
+      const errorMessage = approvalError.message?.toLowerCase() || "";
+      const isUserRejection =
+        errorMessage.includes("user rejected") ||
+        errorMessage.includes("user denied") ||
+        errorMessage.includes("user cancelled") ||
+        errorMessage.includes("user canceled");
+
+      if (!isUserRejection) {
+        const shortMessage =
+          "shortMessage" in approvalError ? String(approvalError.shortMessage) : approvalError.message;
+        setApprovalErrorMessage(shortMessage || "Transaction failed. Please try again.");
+      }
       setWritingTx(false);
+      resetWriteContract();
     }
-  }, [approvalError, writingTx]);
+  }, [approvalError, writingTx, resetWriteContract]);
 
   const handleApprove = async (isUnlimited: boolean) => {
     if (!userAddress) return;
 
     setWritingTx(true);
+    setApprovalErrorMessage(null);
+
     try {
       if (isDemoMode) {
         await approvalInDemoMode(userAddress);
@@ -111,9 +138,11 @@ export const TxButton = ({
         console.log("Transaction cancelled by user");
       } else {
         const shortMessage =
-          error && typeof error === "object" && "shortMessage" in error ? error.shortMessage : undefined;
-        const message = error && typeof error === "object" && "message" in error ? error.message : undefined;
-        console.warn("Approval transaction failed:", shortMessage || message || error);
+          error && typeof error === "object" && "shortMessage" in error ? String(error.shortMessage) : undefined;
+        const message = error && typeof error === "object" && "message" in error ? String(error.message) : undefined;
+        const displayMessage = shortMessage || message || "Transaction failed. Please try again.";
+        setApprovalErrorMessage(displayMessage);
+        console.warn("Approval transaction failed:", displayMessage);
       }
       setWritingTx(false);
     }
@@ -137,19 +166,28 @@ export const TxButton = ({
       throw new Error("Token contract address not found");
     }
 
-    // Max uint256 = 2^256 - 1 = 115792089237316195423570985008687907853269984665640564039457584007913129639935n
-    // Add 2% buffer to approval amount to account for price fluctuations
-    const approvalWithBuffer = quotedTokenAmount + (quotedTokenAmount * BigInt(2)) / BigInt(100);
+    // Max uint256 for unlimited approval, or amount + 2% buffer for specific approval
+    const approvalWithBuffer = amountToApprove + (amountToApprove * BigInt(2)) / BigInt(100);
     const approvalAmount = isUnlimited
       ? BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
       : approvalWithBuffer;
 
-    writeContract({
+    // Prepare transaction with gas estimation using our configured RPC
+    const prepared = await prepareContractWrite({
       chainId,
+      account: userAddress as `0x${string}`,
       address: tokenAddress,
       abi: ERC20_ABI,
       functionName: "approve",
       args: [settlerAddress, approvalAmount],
+    });
+
+    writeContract({
+      ...prepared.request,
+      type: prepared.type,
+      gas: prepared.gas,
+      maxFeePerGas: prepared.maxFeePerGas,
+      maxPriorityFeePerGas: prepared.maxPriorityFeePerGas,
     });
   };
 
@@ -172,12 +210,16 @@ export const TxButton = ({
 
   const handleModalBack = () => {
     setShowApprovalModal(false);
+    setApprovalErrorMessage(null);
     if (writingTx) {
       setWritingTx(false);
     }
+    resetWriteContract();
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
+  // Use quotedTokenAmount when issuing (approving USDC), indexAmount when redeeming (approving CRYPTO40)
+  const amountToApprove = isIssuing ? quotedTokenAmount : indexAmount;
   const isApproving = writingTx || isApprovePending || isApprovalConfirming;
 
   if (!hasAllowance) {
@@ -196,10 +238,11 @@ export const TxButton = ({
         {showApprovalModal && (
           <ApproveTokenModal
             token={tokenToApprove}
-            amount={quotedTokenAmount}
+            amount={amountToApprove}
             isDemoMode={isDemoMode}
             chainName={chainName}
             isApproving={isApproving}
+            error={approvalErrorMessage}
             onApprove={handleApprove}
             onBack={handleModalBack}
           />

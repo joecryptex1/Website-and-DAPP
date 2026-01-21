@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useState, useCallback, useRef, useEffect } from "react";
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useChainId } from "wagmi";
 import { SettlerABI } from "@/lib/abis";
 import { getOrderService, isInDemoMode, type CreateOrderInput, type OrderResult } from "@/services/orders";
+import { prepareContractWrite } from "@/utils/prepareContractWrite";
 
 interface UseCreateOrderReturn {
   createOrder: (input: Omit<CreateOrderInput, "userAddress">) => Promise<OrderResult | null>;
@@ -16,11 +17,14 @@ interface UseCreateOrderReturn {
 }
 
 export const useCreateOrder = (): UseCreateOrderReturn => {
-  const { address } = useAccount();
+  const { address, chainId: connectedChainId } = useAccount();
+  const configChainId = useChainId();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [orderResult, setOrderResult] = useState<OrderResult | null>(null);
   const pendingInputRef = useRef<CreateOrderInput | null>(null);
+
+  const chainId = connectedChainId ?? configChainId;
 
   const { writeContract, data: txHash, isPending, error: writeError, reset: resetWrite } = useWriteContract();
 
@@ -28,12 +32,24 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
     hash: txHash,
   });
 
+  // Sync writeError to local error state via useEffect (not during render)
+  useEffect(() => {
+    if (writeError && !error) {
+      setError(writeError);
+      setIsLoading(false);
+    }
+  }, [writeError, error]);
+
   const createOrder = useCallback(
     async (input: Omit<CreateOrderInput, "userAddress">): Promise<OrderResult | null> => {
       if (!address) {
         setError(new Error("Wallet not connected"));
         return null;
       }
+
+      // Reset any previous writeContract state before starting a new transaction
+      // This prevents stale state from interfering with the new transaction
+      resetWrite();
 
       setIsLoading(true);
       setError(null);
@@ -66,12 +82,22 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
           const orderType = BigInt(fullInput.orderType === "BUY" ? 0 : 1);
           const maxSlippage = BigInt(Math.round(fullInput.maxSlippage * 100));
 
+          const prepared = await prepareContractWrite({
+            chainId,
+            account: address,
+            address: settlerAddress,
+            abi: SettlerABI,
+            functionName: "createOrder",
+            args: [amount, orderType, maxSlippage],
+          });
+
           writeContract(
             {
-              address: settlerAddress,
-              abi: SettlerABI,
-              functionName: "createOrder",
-              args: [amount, orderType, maxSlippage],
+              ...prepared.request,
+              type: prepared.type,
+              gas: prepared.gas,
+              maxFeePerGas: prepared.maxFeePerGas,
+              maxPriorityFeePerGas: prepared.maxPriorityFeePerGas,
             },
             {
               onSuccess: (hash) => {
@@ -94,35 +120,34 @@ export const useCreateOrder = (): UseCreateOrderReturn => {
         return null;
       }
     },
-    [address, writeContract],
+    [address, chainId, writeContract, resetWrite],
   );
 
-  if (writeError && !error) {
-    setError(writeError);
-  }
-
-  if (isConfirmed && txHash && !orderResult && !isInDemoMode()) {
-    const pendingInput = pendingInputRef.current;
-    const result: OrderResult = {
-      orderId: "",
-      transactionHash: txHash,
-      status: "OPEN",
-      type: pendingInput?.orderType || "BUY",
-      userAddress: address || "",
-      tokenSent: pendingInput?.tokenSent || "",
-      tokenSentAddress: pendingInput?.tokenSentAddress || "",
-      tokenSentAmount: pendingInput?.tokenSentAmount || "0",
-      tokenReceived: pendingInput?.tokenReceived || "",
-      tokenReceivedAddress: pendingInput?.tokenReceivedAddress || "",
-      tokenReceivedAmount: pendingInput?.tokenReceivedAmount || "0",
-      fee: pendingInput?.fee || "0",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setOrderResult(result);
-    setIsLoading(false);
-    pendingInputRef.current = null;
-  }
+  // Handle successful transaction confirmation
+  useEffect(() => {
+    if (isConfirmed && txHash && !orderResult && !isInDemoMode()) {
+      const pendingInput = pendingInputRef.current;
+      const result: OrderResult = {
+        orderId: "",
+        transactionHash: txHash,
+        status: "OPEN",
+        type: pendingInput?.orderType || "BUY",
+        userAddress: address || "",
+        tokenSent: pendingInput?.tokenSent || "",
+        tokenSentAddress: pendingInput?.tokenSentAddress || "",
+        tokenSentAmount: pendingInput?.tokenSentAmount || "0",
+        tokenReceived: pendingInput?.tokenReceived || "",
+        tokenReceivedAddress: pendingInput?.tokenReceivedAddress || "",
+        tokenReceivedAmount: pendingInput?.tokenReceivedAmount || "0",
+        fee: pendingInput?.fee || "0",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      setOrderResult(result);
+      setIsLoading(false);
+      pendingInputRef.current = null;
+    }
+  }, [isConfirmed, txHash, orderResult, address]);
 
   const reset = useCallback(() => {
     setIsLoading(false);
