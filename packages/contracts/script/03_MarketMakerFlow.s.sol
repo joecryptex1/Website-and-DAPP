@@ -52,7 +52,7 @@ contract AddMarketMaker is Script {
     }
 
     vm.startBroadcast();
-    settler.setMarketMakerStatus(marketMaker, true);
+    settler.addMarketMaker(marketMaker);
     vm.stopBroadcast();
 
     console.log("Status: Successfully added");
@@ -84,7 +84,7 @@ contract RemoveMarketMaker is Script {
     }
 
     vm.startBroadcast();
-    settler.setMarketMakerStatus(marketMaker, false);
+    settler.removeMarketMaker(marketMaker);
     vm.stopBroadcast();
 
     console.log("Status: Successfully removed");

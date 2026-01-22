@@ -18,6 +18,39 @@ interface ISettler {
     EXPIRED
   } /// @notice Order has expired due to deadline
 
+  /// @notice Emitted when the guardian is updated
+  /// @param guardian Address of the new guardian
+  event GuardianUpdated(address guardian);
+
+  /// @notice Emitted when an institution is added to the allowed list
+  /// @param institution Address of the institution
+  /// @param custody Address of the custody
+  event InstitutionAdded(address institution, address custody);
+
+  /// @notice Emitted when an institution is removed from the allowed list
+  /// @param institution Address of the institution
+  event InstitutionRemoved(address institution);
+
+  /// @notice Emitted when a market maker is added to the allowed list
+  /// @param marketMaker Address of the market maker
+  event MarketMakerAdded(address marketMaker);
+
+  /// @notice Emitted when a market maker is removed from the allowed list
+  /// @param marketMaker Address of the market maker
+  event MarketMakerRemoved(address marketMaker);
+
+  /// @notice Emitted when the slippage tolerance is set
+  /// @param slippageTolerance New slippage tolerance in basis points
+  event SlippageToleranceSet(uint256 slippageTolerance);
+
+  /// @notice Emitted when the open deadline configuration is set
+  /// @param openDeadlineConfig New open deadline in seconds
+  event OpenDeadlineConfigSet(uint256 openDeadlineConfig);
+
+  /// @notice Emitted when the fill deadline configuration is set
+  /// @param fillDeadlineConfig New fill deadline in seconds
+  event FillDeadlineConfigSet(uint256 fillDeadlineConfig);
+
   /// @notice Emitted when a new order is created
   /// @param orderId Unique identifier for the order
   /// @param user Address of the order creator
@@ -48,9 +81,9 @@ interface ISettler {
 
   /// @notice Emitted when an order is taken by a market maker
   /// @param orderId Unique identifier for the order
-  /// @param user Address of the market maker who took the order
+  /// @param marketMaker Address of the market maker who took the order
   /// @param nonce Nonce used for the order
-  event OrderTaken(int256 orderId, address user, uint256 nonce);
+  event OrderTaken(int256 orderId, address marketMaker, uint256 nonce);
 
   /// @notice Emitted when an order is filled and completed
   /// @param orderId Unique identifier for the order
@@ -129,22 +162,13 @@ interface ISettler {
   /// @param _institution The institution address to remove
   function removeInstitution(address _institution) external;
 
-  /// @notice Sets the market maker status for an address
-  /// @param _marketMaker The market maker address to update
-  /// @param _status Whether the market maker is allowed to take orders
-  function setMarketMakerStatus(address _marketMaker, bool _status) external;
+  /// @notice Adds a market maker to the allowed list
+  /// @param _marketMaker The market maker address to add
+  function addMarketMaker(address _marketMaker) external;
 
-  /// @notice Sets the slippage tolerance
-  /// @param _slippageTolerance The new slippage tolerance in basis points
-  function setSlippageTolerance(uint256 _slippageTolerance) external;
-
-  /// @notice Sets the open deadline configuration
-  /// @param _openDeadlineConfig The new open deadline in seconds
-  function setOpenDeadlineConfig(uint256 _openDeadlineConfig) external;
-
-  /// @notice Sets the fill deadline configuration
-  /// @param _fillDeadlineConfig The new fill deadline in seconds
-  function setFillDeadlineConfig(uint256 _fillDeadlineConfig) external;
+  /// @notice Removes a market maker from the allowed list
+  /// @param _marketMaker The market maker address to remove
+  function removeMarketMaker(address _marketMaker) external;
 
   /// @notice Creates a new order for buying or selling Index tokens
   /// @param _amount The amount of tokens to trade
