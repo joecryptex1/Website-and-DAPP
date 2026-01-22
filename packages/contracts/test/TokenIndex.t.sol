@@ -24,6 +24,8 @@ contract TokenIndexTest is Test {
     assertEq(tokenIndex.decimals(), 18);
     assertEq(tokenIndex.totalSupply(), 0);
     assertEq(tokenIndex.admin(), ADMIN);
+    assertEq(tokenIndex.transferable(), false);
+    assertEq(tokenIndex.transferList(OWNER), true);
   }
 
   function test_InitialAdminCannotBeZeroAddress() public {
@@ -57,22 +59,33 @@ contract TokenIndexTest is Test {
   }
 
   function test_tokenCanNotBeTransferred() public {
-    vm.startPrank(OWNER);
-    tokenIndex.mint(OWNER, 1000);
+    vm.prank(OWNER);
+    tokenIndex.mint(USER, 1000);
     vm.expectRevert(ITokenIndex.NotTransferable.selector);
-    tokenIndex.transfer(USER, 1000);
-    vm.stopPrank();
+    vm.prank(USER);
+    tokenIndex.transfer(USER2, 1000);
   }
 
   function test_tokenscanNotBeTransferredFrom() public {
-    vm.startPrank(OWNER);
-    tokenIndex.mint(OWNER, 1000);
-    tokenIndex.approve(USER, 1000);
-    vm.stopPrank();
-    vm.startPrank(USER);
+    vm.prank(OWNER);
+    tokenIndex.mint(USER, 1000);
+    vm.prank(USER);
+    tokenIndex.approve(USER2, 1000);
+    vm.prank(USER2);
     vm.expectRevert(ITokenIndex.NotTransferable.selector);
-    tokenIndex.transferFrom(OWNER, USER, 1000);
+    tokenIndex.transferFrom(USER, USER2, 1000);
     vm.stopPrank();
+  }
+
+  function test_defaultOwnerCanTransfer() public {
+    vm.prank(OWNER);
+    tokenIndex.mint(USER, 1000);
+    vm.prank(USER);
+    tokenIndex.approve(OWNER, 1000);
+    vm.prank(OWNER);
+    tokenIndex.transferFrom(USER, OWNER, 1000);
+    assertEq(tokenIndex.balanceOf(USER), 0);
+    assertEq(tokenIndex.balanceOf(OWNER), 1000);
   }
 
   function test_onlyAdminCanSetTransferable() public {
