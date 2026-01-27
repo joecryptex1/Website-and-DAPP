@@ -38,8 +38,8 @@ export const TokenMetadata: Record<SupportedTokens, TokenData> = {
 
 export const SetTokenMetadata: Record<SupportedSetTokens, SetTokenData> = {
   [SupportedSetTokens.crypto40]: {
-    symbol: "CRYPTO40",
-    name: "Crypto40 Index",
+    symbol: "CRYPTEX40",
+    name: "Cryptex40 Index",
     decimals: 18,
     icon: "/icons/crypto_40.png",
     token: process.env.NEXT_PUBLIC_CRYPTO40_ADDRESS || "",

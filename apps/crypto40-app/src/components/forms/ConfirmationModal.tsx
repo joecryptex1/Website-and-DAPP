@@ -22,9 +22,9 @@ const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) =
   const isDemoMode = isInDemoMode();
 
   const formatTokenAmount = (amount: Prisma.Decimal, tokenSymbol: string) => {
-    const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40";
+    const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40" | "cryptex40";
     const decimals =
-      lowerSymbol === "crypto40"
+      lowerSymbol === "crypto40" || lowerSymbol === "cryptex40"
         ? SetTokenMetadata.crypto40.decimals
         : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
@@ -121,7 +121,7 @@ const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) =
               <div className="flex items-center space-x-2">
                 <img
                   src={
-                    order.tokenSent.toLowerCase() === "crypto40"
+                    order.tokenSent.toLowerCase() === "crypto40" || order.tokenSent.toLowerCase() === "cryptex40"
                       ? SetTokenMetadata.crypto40.icon
                       : TokenMetadata[order.tokenSent.toLowerCase() as SupportedTokens]?.icon
                   }
@@ -139,7 +139,8 @@ const ConfirmationModal = ({ isOpen, onClose, order }: ConfirmationModalProps) =
               <div className="flex items-center space-x-2">
                 <img
                   src={
-                    order.tokenReceived.toLowerCase() === "crypto40"
+                    order.tokenReceived.toLowerCase() === "crypto40" ||
+                    order.tokenReceived.toLowerCase() === "cryptex40"
                       ? SetTokenMetadata.crypto40.icon
                       : TokenMetadata[order.tokenReceived.toLowerCase() as SupportedTokens]?.icon
                   }

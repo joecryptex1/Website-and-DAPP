@@ -6,16 +6,15 @@ import { Collapsible } from "@cryptex/ui";
 import { SupportedTokens, SupportedSetTokens, TokenMetadata, SetTokenMetadata } from "../../constants/tokens";
 import { useAccount } from "wagmi";
 import { useOrderStatus } from "../../contexts/orderStatusContext";
+import { useCoinbaseDataContext } from "../../contexts/coinbaseDataContext";
 import { SmartFormatter } from "../../utils/bigint";
 import { useEffect } from "react";
-import { useCoinbaseData } from "../../hooks/useCoinbaseData";
 import { useCreateOrder } from "../../hooks/useCreateOrder";
 import { parseUnits } from "viem";
 import assetAllocation from "@/constants/assetAllocation.json";
 
 const TOP_ASSETS_COUNT = 40;
 const topAssets = assetAllocation.assets.slice(0, TOP_ASSETS_COUNT);
-const topCoinbaseTickers = topAssets.map((asset) => asset.coinbaseId);
 
 enum TradeActions {
   issue = "issue",
@@ -50,7 +49,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
     error: coinDataError,
     retry: retryCoinData,
     getPrice,
-  } = useCoinbaseData(topCoinbaseTickers);
+  } = useCoinbaseDataContext();
 
   const { indexAmount, quotedTokenAmount, selectedSetToken, quotedToken, priceOneSetToken, action } = orderDetails;
   const isIssuing = action === TradeActions.issue;
@@ -211,7 +210,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                 />
                 <div className="text-center">
                   <div className="text-lg font-semibold">
-                    {isIssuing ? formattedQuotedAmount : formattedIndexAmount} {isIssuing ? "USDC" : "CRYPTO40"}
+                    {isIssuing ? formattedQuotedAmount : formattedIndexAmount} {isIssuing ? "USDC" : "CRYPTEX40"}
                   </div>
                   <div className="text-sm text-gray-500">~${isIssuing ? quotedUsdValue : indexUsdValue}</div>
                 </div>
@@ -248,7 +247,7 @@ export const ConfirmOrder = ({ onBack, orderDetails }: ConfirmOrderProps) => {
                 />
                 <div className="text-center">
                   <div className="text-lg font-semibold">
-                    {isIssuing ? formattedIndexAmount : formattedQuotedAmount} {isIssuing ? "CRYPTO40" : "USDC"}
+                    {isIssuing ? formattedIndexAmount : formattedQuotedAmount} {isIssuing ? "CRYPTEX40" : "USDC"}
                   </div>
                   <div className="text-sm text-gray-500">~${isIssuing ? indexUsdValue : quotedUsdValue}</div>
                 </div>

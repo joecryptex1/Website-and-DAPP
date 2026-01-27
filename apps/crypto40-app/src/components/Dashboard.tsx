@@ -278,7 +278,7 @@ export default function Dashboard({ onNavigateToIssue }: DashboardProps) {
                   </svg>
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No tokens found</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">Start by issuing your first Crypto40 tokens</p>
+                <p className="text-gray-600 dark:text-gray-400 mb-6">Start by issuing your first Cryptex40 tokens</p>
                 <button
                   onClick={onNavigateToIssue}
                   className="bg-purple-deep hover:bg-purple-vibrant text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"

@@ -187,8 +187,8 @@ export const useMulticallData = () => {
         allowanceRaw: crypto40AllowanceRaw,
         totalSupply: formatEther(crypto40TotalSupplyRaw),
         totalSupplyRaw: crypto40TotalSupplyRaw,
-        name: extractString(getResult(1), "Crypto40"),
-        symbol: extractString(getResult(2), "CRYPTO40"),
+        name: extractString(getResult(1), "Cryptex40"),
+        symbol: extractString(getResult(2), "CRYPTEX40"),
       },
       usdc: {
         balance: formatUnits(usdcBalanceRaw, usdcDecimals),
@@ -223,8 +223,8 @@ export const useMulticallData = () => {
       allowanceRaw: BigInt(0),
       totalSupply: "0",
       totalSupplyRaw: BigInt(0),
-      name: "Crypto40",
-      symbol: "CRYPTO40",
+      name: "Cryptex40",
+      symbol: "CRYPTEX40",
     },
     usdc: data?.usdc ?? {
       balance: "0",

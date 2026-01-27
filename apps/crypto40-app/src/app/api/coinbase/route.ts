@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 
     const response = await fetch(`${COINBASE_API_URL}/exchange-rates?currency=USD`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
+      cache: "no-store",
     });
 
     if (!response.ok) {
