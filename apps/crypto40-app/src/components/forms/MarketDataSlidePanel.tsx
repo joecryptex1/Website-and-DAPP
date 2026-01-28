@@ -52,6 +52,7 @@ const RollingNumber = ({ value, prefix = "", suffix = "" }: { value: string; pre
 
 interface MarketDataSlidePanelProps {
   isOpen?: boolean;
+  onToggle?: () => void;
   tokenAmount?: number;
 }
 
@@ -76,7 +77,7 @@ export const MarketDataSlidePanel = ({ isOpen: controlledIsOpen, tokenAmount = 1
 
   useEffect(() => {
     if (isOpen) {
-      // Thisis a small delay to ensure content is rendered
+      // This is a small delay to ensure content is rendered
       const timer = setTimeout(handleScroll, 100);
       return () => clearTimeout(timer);
     }
