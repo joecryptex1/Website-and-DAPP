@@ -6,8 +6,8 @@ import { RootProvider } from "../components/web3/providers/RootProvider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Crypto40 App",
-  description: "Crypto40 Application",
+  title: "Cryptex40 App",
+  description: "Cryptex40 Application",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

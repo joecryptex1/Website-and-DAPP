@@ -87,7 +87,7 @@ export const IndexInput = ({
 
     return (
       <span suppressHydrationWarning className="text-xs text-gray-500 dark:text-gray-400">
-        {formattedWithCommas} CRYPTO40
+        {formattedWithCommas} CRYPTEX40
       </span>
     );
   };

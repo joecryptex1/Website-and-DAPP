@@ -31,7 +31,7 @@ contract Deploy is Script {
     address predictedSettlerAddress = vm.computeCreateAddress(admin, currentNonce + 4);
 
     // Deploy Crypto40
-    tokenIndex = new TokenIndex(predictedSettlerAddress, guardian, "Crypto40", "CRYPTO40");
+    tokenIndex = new TokenIndex(predictedSettlerAddress, guardian, "Crypto40", "CRYPTEX40");
 
     // Deploy Oracless
     MockPriceOracle tokenPriceOracle = new MockPriceOracle();

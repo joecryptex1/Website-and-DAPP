@@ -19,7 +19,7 @@ export const NavigationBar = ({ onHomeClick, onIssueClick, onRedeemClick, active
   return (
     <nav className="flex items-center justify-between w-full p-6">
       <div className="flex items-center space-x-8">
-        <img src="/logo.svg" alt="Crypto40" className="h-10 mr-2" />
+        <img src="/logo.svg" alt="Cryptex40" className="h-10 mr-2" />
         <button type="button" onClick={onHomeClick} className={getLinkClassName("home")}>
           Home
         </button>

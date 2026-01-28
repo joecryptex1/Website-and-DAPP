@@ -218,7 +218,7 @@ export const TxButton = ({
   };
 
   const tokenToApprove = isIssuing ? quotedToken : selectedSetToken;
-  // Use quotedTokenAmount when issuing (approving USDC), indexAmount when redeeming (approving CRYPTO40)
+  // Use quotedTokenAmount when issuing (approving USDC), indexAmount when redeeming (approving CRYPTEX40)
   const amountToApprove = isIssuing ? quotedTokenAmount : indexAmount;
   const isApproving = writingTx || isApprovePending || isApprovalConfirming;
 

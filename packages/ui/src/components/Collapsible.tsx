@@ -7,11 +7,21 @@ export interface CollapsibleProps extends HTMLAttributes<HTMLDivElement>, BaseCo
   defaultOpen?: boolean;
   badge?: string;
   contentClassName?: string;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(
-  ({ children, className = "", title, defaultOpen = false, badge, contentClassName = "", ...props }, ref) => {
+  (
+    { children, className = "", title, defaultOpen = false, badge, contentClassName = "", onOpenChange, ...props },
+    ref,
+  ) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
+
+    const handleToggle = () => {
+      const newIsOpen = !isOpen;
+      setIsOpen(newIsOpen);
+      onOpenChange?.(newIsOpen);
+    };
 
     return (
       <div
@@ -20,7 +30,7 @@ export const Collapsible = forwardRef<HTMLDivElement, CollapsibleProps>(
         {...props}
       >
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={handleToggle}
           className="w-full px-4 py-3 flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50 rounded-lg"
         >
           <div className="flex items-center space-x-2">

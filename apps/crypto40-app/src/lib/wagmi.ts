@@ -59,12 +59,12 @@ const createEnvironmentConfig = () => {
     typeof window !== "undefined"
       ? [
           metaMask(),
-          coinbaseWallet({ appName: "Crypto40" }),
+          coinbaseWallet({ appName: "Cryptex40" }),
           walletConnect({
             projectId: projectId || "",
             metadata: {
-              name: "Crypto40",
-              description: "Crypto40 DeFi Application",
+              name: "Cryptex40",
+              description: "Cryptex40 DeFi Application",
               url: "https://cryptex.finance",
               icons: ["https://cryptex.finance/favicon.ico"],
             },

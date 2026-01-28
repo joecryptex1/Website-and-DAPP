@@ -208,9 +208,9 @@ const OrderStatusModal = ({ isOpen, onClose, order }: OrderStatusModalProps) => 
   };
 
   const formatTokenAmount = (amount: Prisma.Decimal, tokenSymbol: string) => {
-    const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40";
+    const lowerSymbol = tokenSymbol.toLowerCase() as SupportedTokens | "crypto40" | "cryptex40";
     const decimals =
-      lowerSymbol === "crypto40"
+      lowerSymbol === "crypto40" || lowerSymbol === "cryptex40"
         ? SetTokenMetadata.crypto40.decimals
         : TokenMetadata[lowerSymbol as SupportedTokens].decimals;
 
