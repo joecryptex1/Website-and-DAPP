@@ -1,4 +1,4 @@
-name: Claude PR Review (Enhanced)
+name: Claude PR Review
 
 on:
   pull_request:
@@ -260,7 +260,40 @@ jobs:
           CLAUDE_MAX_TOKENS: ${{ vars.CLAUDE_MAX_TOKENS || '4096' }}
           CLAUDE_MAX_RETRIES: ${{ vars.CLAUDE_MAX_RETRIES || '3' }}
           CLAUDE_RETRY_DELAY: ${{ vars.CLAUDE_RETRY_DELAY || '2000' }}
-        run: node review.js
+        run: |
+          # Debug: Check if API key exists
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "❌ ERROR: ANTHROPIC_API_KEY is not set!"
+            echo "Please add it in: Settings → Secrets and variables → Actions → Secrets"
+          else
+            echo "✅ API key is configured"
+          fi
+
+          # Debug: Check if files exist
+          echo "📁 Checking required files..."
+          ls -la pr_diff.txt review.js || echo "❌ Missing files!"
+
+          # Create a fallback review file in case of errors
+          echo "## ⏳ Review in progress..." > claude_review.txt
+
+          # Run the review
+          echo "🚀 Starting Claude review..."
+          node review.js 2>&1 | tee review_output.log || {
+            echo "## ❌ Claude Review Failed" > claude_review.txt
+            echo "" >> claude_review.txt
+            echo "The review process encountered an error." >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "### Error Log:" >> claude_review.txt
+            echo "\`\`\`" >> claude_review.txt
+            cat review_output.log >> claude_review.txt
+            echo "\`\`\`" >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "### Common Issues:" >> claude_review.txt
+            echo "- **API key not set**: Add ANTHROPIC_API_KEY in repository secrets" >> claude_review.txt
+            echo "- **Network issues**: Check Anthropic API status" >> claude_review.txt
+            echo "- **Rate limits**: Wait a few minutes and retry" >> claude_review.txt
+            exit 0  # Don't fail the workflow
+          }
         continue-on-error: true
 
       - name: Post review comment
