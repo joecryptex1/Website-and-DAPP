@@ -83,32 +83,31 @@ jobs:
             const diff = fs.readFileSync('pr_diff.txt', 'utf8');
             const changedFiles = process.env.CHANGED_FILES || 'No files detected';
 
-            const prompt = `You are an expert code reviewer for a blockchain/DeFi project.
+            const prompt = `You are a practical code reviewer for a blockchain/DeFi project.
 
-          ## Project Context
+          ## Context
           - Repository: cryptexfinance/monorepo-v3
           - PR #${process.env.PR_NUMBER} by @${process.env.PR_AUTHOR}
           - Target branch: ${process.env.BASE_BRANCH}
+          - Changed files: ${changedFiles}
 
-          ## Changed Files
-          ${changedFiles}
-
-          ## Your Task
+          ## Instructions
           Review this PR and provide:
-          1. **Summary**: Brief overview of changes
-          2. **Critical Issues**: Security vulnerabilities, bugs (if any)
-          3. **Suggestions**: Code quality improvements
-          4. **Recommendation**: Approve, Request Changes, or Comment
+          1. **Summary**: Brief overview (1-2 sentences)
+          2. **Issues**: Only actual bugs, security vulnerabilities, or breaking changes. If none, say "None found."
+          3. **Recommendation**: Approve, Request Changes, or Comment
 
-          ## Code Diff
+          IMPORTANT: Do NOT suggest improvements just for the sake of it. Only flag real problems. If the code works and is reasonable, approve it. Perfection is not the goal.
+
+          ## Diff
           \`\`\`diff
           ${diff}
           \`\`\`
 
-          Be specific and constructive.`;
+          Keep your review concise.`;
 
             const data = JSON.stringify({
-              model: 'claude-sonnet-4-20250514',
+              model: 'claude-3-5-sonnet-20241022',
               max_tokens: 4096,
               messages: [{ role: 'user', content: prompt }]
             });
@@ -170,12 +169,7 @@ jobs:
             const fs = require('fs');
             const reviewText = fs.readFileSync('claude_review.txt', 'utf8');
 
-            const comment = `## 🤖 Claude AI Code Review
-
-            ${reviewText}
-
-            ---
-            <sub>Automated review by Claude Sonnet 4 • [Feedback](https://github.com/${{ github.repository }}/issues)</sub>`;
+            const comment = `🤖 **Claude AI Code Review**\n\n${reviewText}\n\n---\n<sub>Automated review by Claude 3.5 Sonnet</sub>`;
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
