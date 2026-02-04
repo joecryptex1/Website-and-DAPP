@@ -293,6 +293,14 @@ jobs:
 
           console.log(`🚀 Starting Claude PR Review...\n`);
 
+          // Hard timeout - force exit after 3 minutes no matter what
+          const HARD_TIMEOUT = 180000;
+          setTimeout(() => {
+            console.error(`\n💀 HARD TIMEOUT: Force exiting after ${HARD_TIMEOUT/1000}s`);
+            fs.writeFileSync('claude_review.txt', '## ⏱️ Claude Review Timed Out\n\nThe API request took too long and was forcefully terminated.\n\n**Try:**\n- Re-running the workflow\n- Breaking large PRs into smaller ones');
+            process.exit(1);
+          }, HARD_TIMEOUT).unref();
+
           reviewPR()
             .then(review => {
               console.log(`\n✅ Review completed successfully!`);
@@ -365,8 +373,8 @@ jobs:
           echo "🚀 Starting Claude review..."
           echo "⏱️ Timeout: 5 minutes"
 
-          # Run with timeout and capture output
-          timeout 240s node review.js 2>&1 | tee review_output.log
+          # Run with timeout and capture output (SIGKILL after 10s if SIGTERM doesn't work)
+          timeout --signal=TERM --kill-after=10s 240s node review.js 2>&1 | tee review_output.log
           EXIT_CODE=$?
 
           if [ $EXIT_CODE -eq 124 ]; then
