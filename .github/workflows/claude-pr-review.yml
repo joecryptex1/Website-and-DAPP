@@ -1,0 +1,267 @@
+name: Claude PR Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - dev
+      - main
+
+permissions:
+  pull-requests: write
+  contents: read
+  issues: write
+
+jobs:
+  claude-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Get changed files
+        id: changed-files
+        uses: tj-actions/changed-files@v45
+        with:
+          files: |
+            packages/**
+            contracts/**
+            src/**
+            *.sol
+            *.ts
+            *.tsx
+            *.js
+            *.jsx
+
+      - name: Detect PR type
+        id: pr-type
+        run: |
+          changed_files="${{ steps.changed-files.outputs.all_changed_files }}"
+
+          has_solidity=false
+          has_frontend=false
+          has_api=false
+
+          for file in $changed_files; do
+            if [[ $file == *.sol ]]; then
+              has_solidity=true
+            fi
+            if [[ $file == *.tsx ]] || [[ $file == *.jsx ]] || [[ $file =~ ^(packages|src).*\.(ts|js)$ ]]; then
+              has_frontend=true
+            fi
+            if [[ $file =~ api.*\.(ts|js)$ ]] || [[ $file =~ functions.*\.(ts|js)$ ]]; then
+              has_api=true
+            fi
+          done
+
+          echo "has_solidity=$has_solidity" >> $GITHUB_OUTPUT
+          echo "has_frontend=$has_frontend" >> $GITHUB_OUTPUT
+          echo "has_api=$has_api" >> $GITHUB_OUTPUT
+
+      - name: Get PR diff
+        id: pr-diff
+        run: |
+          # Get the diff for changed files
+          git diff origin/${{ github.base_ref }}...${{ github.event.pull_request.head.sha }} > pr_diff.txt
+
+          # Truncate if too large (Claude has token limits)
+          if [ $(wc -c < pr_diff.txt) -gt 100000 ]; then
+            head -c 100000 pr_diff.txt > pr_diff_truncated.txt
+            mv pr_diff_truncated.txt pr_diff.txt
+            echo "TRUNCATED=true" >> $GITHUB_OUTPUT
+          else
+            echo "TRUNCATED=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate review prompt
+        id: review-prompt
+        run: |
+          cat << 'EOF' > review_prompt.txt
+          You are an expert code reviewer for a blockchain/DeFi project. Review this pull request thoroughly.
+
+          ## Project Context
+          - Monorepo with Next.js frontend (deployed on Vercel) and Solidity smart contracts
+          - Tech stack: Next.js, TypeScript/JavaScript, Solidity, Foundry
+          - This is production code for a financial protocol
+
+          ## Review Guidelines
+
+          ### For ALL code:
+          1. **Code Quality & Best Practices**
+             - Check for logic bugs, security vulnerabilities, and edge cases
+             - Verify error handling and validation
+             - Ensure code follows DRY principles
+             - Check for proper testing coverage needs
+
+          2. **PR Structure**
+             - Verify PR is focused and concise (should be reviewable in ~1 hour)
+             - Check if PR should be split into smaller PRs
+             - Ensure commits follow convention: `<type>: <description>`
+
+          3. **Documentation**
+             - Check for missing comments on complex logic
+             - Verify README updates if needed
+
+          ### For Solidity (.sol files):
+          1. **Security**
+             - Reentrancy vulnerabilities
+             - Access control issues
+             - Integer overflow/underflow (pre-0.8.0)
+             - Gas optimization opportunities
+             - Proper use of external calls
+
+          2. **Coding Style**
+             - Named imports only (e.g., `import {IERC20} from '@libraries/ERC20.sol'`)
+             - Import order: External libs → Internal libs → Interfaces → Contracts
+             - Naming conventions:
+               * Immutable/Constant: UPPERCASE_SNAKE_CASE
+               * Public/External: camelCase
+               * Private/Internal: _camelCase (underscore prefix)
+               * Interfaces: Must start with 'I'
+             - Events: Named in past tense, defined in interface
+             - Errors: Prefixed with contract name, CapWords style
+             - Structs/Enums: CapWords style, defined in interface
+
+          3. **NatSpec Documentation**
+             - Proper @notice, @dev, @param, @return tags
+             - Complete function documentation
+
+          4. **Testing Requirements**
+             - Unit tests for all functions
+             - Integration tests for contract interactions
+             - Fuzzing for critical functions
+             - Consider invariant testing needs
+
+          ### For Frontend/API (.tsx, .jsx, .ts, .js files):
+          1. **React Best Practices**
+             - No complex logic in render section
+             - Import order: React → Libraries → Internal components
+             - Use logical AND (&&) instead of ternary for conditionals
+             - No inline styles (use external CSS or styled components with MUI)
+             - Use theme variables (theme.palette.*) instead of hardcoded colors
+             - Proper break lines for readability
+             - Lock dependencies, no carets in package.json
+
+          2. **Security**
+             - No exposed API keys or secrets
+             - Proper environment variable usage
+             - Validate user inputs
+             - Secure API endpoints
+
+          3. **Performance**
+             - Image optimization (<250KB)
+             - Proper use of React hooks (useMemo, useCallback)
+             - Avoid unnecessary re-renders
+
+          ## PR Information
+          - Target branch: ${{ github.base_ref }}
+          - PR #${{ github.event.pull_request.number }}
+          - Author: @${{ github.event.pull_request.user.login }}
+
+          ## Changed Files
+          ${{ steps.changed-files.outputs.all_changed_files }}
+
+          ## File Types Detected
+          - Solidity: ${{ steps.pr-type.outputs.has_solidity }}
+          - Frontend: ${{ steps.pr-type.outputs.has_frontend }}
+          - API: ${{ steps.pr-type.outputs.has_api }}
+
+          ## Code Diff
+          ```diff
+          $(cat pr_diff.txt)
+          ```
+
+          ${{ steps.pr-diff.outputs.TRUNCATED == 'true' && '⚠️ Diff was truncated due to size. Focus on the most critical changes shown.' || '' }}
+
+          ## Review Request
+          Provide a comprehensive review with:
+          1. **Summary**: Brief overview of changes and overall assessment
+          2. **Critical Issues**: Security vulnerabilities, bugs, breaking changes (if any)
+          3. **Suggestions**: Improvements for code quality, performance, or best practices
+          4. **Positive Notes**: What was done well
+          5. **Recommendation**: Approve, Request Changes, or Comment only
+
+          Format your response in markdown. Be constructive and specific. Reference line numbers when possible.
+          EOF
+
+      - name: Call Claude API for review
+        id: claude-review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          response=$(curl -s https://api.anthropic.com/v1/messages \
+            -H "x-api-key: $ANTHROPIC_API_KEY" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d @- << 'EOF'
+          {
+            "model": "claude-sonnet-4-20250514",
+            "max_tokens": 4096,
+            "messages": [
+              {
+                "role": "user",
+                "content": "$(cat review_prompt.txt | jq -Rs .)"
+              }
+            ]
+          }
+          EOF
+          )
+
+          # Extract the review text from Claude's response
+          review_text=$(echo "$response" | jq -r '.content[0].text // "Error: Could not parse Claude response"')
+
+          # Save to file for posting
+          echo "$review_text" > claude_review.txt
+
+          # Also check for API errors
+          if echo "$response" | jq -e '.error' > /dev/null; then
+            error_message=$(echo "$response" | jq -r '.error.message')
+            echo "❌ Claude API Error: $error_message"
+            echo "error=true" >> $GITHUB_OUTPUT
+            echo "## ❌ Claude Review Failed\n\nAPI Error: $error_message" > claude_review.txt
+          else
+            echo "error=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Post review comment
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const reviewText = fs.readFileSync('claude_review.txt', 'utf8');
+
+            const comment = `## 🤖 Claude AI Code Review
+
+            ${reviewText}
+
+            ---
+            <sub>This review was automatically generated by Claude Sonnet 4. Please use human judgment for final decisions.</sub>`;
+
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: comment
+            });
+
+      - name: Check review recommendation
+        if: steps.claude-review.outputs.error == 'false'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const reviewText = fs.readFileSync('claude_review.txt', 'utf8');
+
+            // Check if Claude found critical issues
+            const hasCriticalIssues = /critical|security|vulnerability|breaking/i.test(reviewText);
+
+            if (hasCriticalIssues) {
+              core.warning('⚠️ Claude detected potential critical issues. Please review carefully.');
+            }
