@@ -81,7 +81,16 @@ jobs:
       - name: Generate review prompt
         id: review-prompt
         run: |
-          cat << 'EOF' > review_prompt.txt
+          # Read the diff content first
+          DIFF_CONTENT=$(cat pr_diff.txt)
+          CHANGED_FILES="${{ steps.changed-files.outputs.all_changed_files }}"
+          TRUNCATION_WARNING=""
+          if [ "${{ steps.pr-diff.outputs.TRUNCATED }}" == "true" ]; then
+            TRUNCATION_WARNING="⚠️ Note: Diff was truncated due to size. Focus on the most critical changes shown."
+          fi
+
+          # Create the prompt with variables properly expanded
+          cat > review_prompt.txt << EOF
           You are an expert code reviewer for a blockchain/DeFi project. Review this pull request thoroughly.
 
           ## Project Context
@@ -101,7 +110,7 @@ jobs:
           2. **PR Structure**
              - Verify PR is focused and concise (should be reviewable in ~1 hour)
              - Check if PR should be split into smaller PRs
-             - Ensure commits follow convention: `<type>: <description>`
+             - Ensure commits follow convention: \`<type>: <description>\`
 
           3. **Documentation**
              - Check for missing comments on complex logic
@@ -116,7 +125,7 @@ jobs:
              - Proper use of external calls
 
           2. **Coding Style**
-             - Named imports only (e.g., `import {IERC20} from '@libraries/ERC20.sol'`)
+             - Named imports only (e.g., \`import {IERC20} from '@libraries/ERC20.sol'\`)
              - Import order: External libs → Internal libs → Interfaces → Contracts
              - Naming conventions:
                * Immutable/Constant: UPPERCASE_SNAKE_CASE
@@ -164,7 +173,7 @@ jobs:
           - Author: @${{ github.event.pull_request.user.login }}
 
           ## Changed Files
-          ${{ steps.changed-files.outputs.all_changed_files }}
+          ${CHANGED_FILES}
 
           ## File Types Detected
           - Solidity: ${{ steps.pr-type.outputs.has_solidity }}
@@ -172,11 +181,11 @@ jobs:
           - API: ${{ steps.pr-type.outputs.has_api }}
 
           ## Code Diff
-          ```diff
-          $(cat pr_diff.txt)
-          ```
+          \`\`\`diff
+          ${DIFF_CONTENT}
+          \`\`\`
 
-          ${{ steps.pr-diff.outputs.TRUNCATED == 'true' && '⚠️ Diff was truncated due to size. Focus on the most critical changes shown.' || '' }}
+          ${TRUNCATION_WARNING}
 
           ## Review Request
           Provide a comprehensive review with:
