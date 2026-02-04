@@ -1,4 +1,4 @@
-name: Claude PR Review
+name: Claude PR Review (Enhanced)
 
 on:
   pull_request:
@@ -84,6 +84,7 @@ jobs:
             maxTokens: parseInt(process.env.CLAUDE_MAX_TOKENS || '4096'),
             maxRetries: parseInt(process.env.CLAUDE_MAX_RETRIES || '3'),
             retryDelay: parseInt(process.env.CLAUDE_RETRY_DELAY || '2000'),
+            requestTimeout: 60000, // 60 seconds per request
           };
 
           async function sleep(ms) {
@@ -91,6 +92,8 @@ jobs:
           }
 
           async function makeAPIRequest(data, attempt = 1) {
+            console.log(`📡 Making API request (attempt ${attempt}/${config.maxRetries})...`);
+
             const options = {
               hostname: 'api.anthropic.com',
               path: '/v1/messages',
@@ -100,25 +103,41 @@ jobs:
                 'x-api-key': process.env.ANTHROPIC_API_KEY,
                 'anthropic-version': '2023-06-01',
                 'Content-Length': data.length
-              }
+              },
+              timeout: config.requestTimeout
             };
 
             return new Promise((resolve, reject) => {
+              let responseReceived = false;
+
               const req = https.request(options, (res) => {
                 let body = '';
-                res.on('data', (chunk) => body += chunk);
+
+                console.log(`📥 Response status: ${res.statusCode}`);
+
+                res.on('data', (chunk) => {
+                  body += chunk;
+                  // Show progress for large responses
+                  if (body.length % 10000 === 0) {
+                    console.log(`📊 Received ${body.length} bytes...`);
+                  }
+                });
+
                 res.on('end', () => {
+                  responseReceived = true;
+                  console.log(`✅ Response complete (${body.length} bytes)`);
+
                   try {
                     const response = JSON.parse(body);
 
                     // Handle rate limits with retry
                     if (response.error?.type === 'rate_limit_error' && attempt < config.maxRetries) {
-                      console.log(`⚠️ Rate limit hit. Retrying in ${config.retryDelay}ms... (Attempt ${attempt}/${config.maxRetries})`);
+                      console.log(`⚠️ Rate limit hit. Retrying in ${config.retryDelay * attempt}ms...`);
                       setTimeout(() => {
                         makeAPIRequest(data, attempt + 1)
                           .then(resolve)
                           .catch(reject);
-                      }, config.retryDelay * attempt); // Exponential backoff
+                      }, config.retryDelay * attempt);
                       return;
                     }
 
@@ -127,17 +146,36 @@ jobs:
                     } else if (response.content && response.content[0]) {
                       resolve(response.content[0].text);
                     } else {
-                      reject(new Error('Unexpected API response format'));
+                      reject(new Error(`Unexpected API response format: ${JSON.stringify(response).substring(0, 200)}`));
                     }
                   } catch (error) {
+                    console.error('❌ Failed to parse response:', error.message);
+                    console.error('Response preview:', body.substring(0, 500));
                     reject(new Error(`Failed to parse API response: ${error.message}`));
                   }
                 });
               });
 
+              // Set request timeout
+              req.on('timeout', () => {
+                console.error(`⏱️ Request timeout after ${config.requestTimeout}ms`);
+                req.destroy();
+                if (!responseReceived && attempt < config.maxRetries) {
+                  console.log(`🔄 Retrying after timeout...`);
+                  setTimeout(() => {
+                    makeAPIRequest(data, attempt + 1)
+                      .then(resolve)
+                      .catch(reject);
+                  }, config.retryDelay * attempt);
+                } else {
+                  reject(new Error('Request timeout'));
+                }
+              });
+
               req.on('error', (error) => {
-                if (attempt < config.maxRetries) {
-                  console.log(`⚠️ Network error. Retrying... (Attempt ${attempt}/${config.maxRetries})`);
+                console.error(`❌ Request error: ${error.message}`);
+                if (!responseReceived && attempt < config.maxRetries) {
+                  console.log(`🔄 Retrying after error (attempt ${attempt + 1}/${config.maxRetries})...`);
                   setTimeout(() => {
                     makeAPIRequest(data, attempt + 1)
                       .then(resolve)
@@ -148,19 +186,33 @@ jobs:
                 }
               });
 
+              console.log(`📤 Sending request to Anthropic API...`);
               req.write(data);
               req.end();
             });
           }
 
           async function reviewPR() {
-            console.log(`🤖 Using Claude model: ${config.model}`);
-            console.log(`📝 Max tokens: ${config.maxTokens}`);
-            console.log(`🔄 Max retries: ${config.maxRetries}`);
+            console.log(`\n🤖 Claude PR Review Configuration:`);
+            console.log(`   Model: ${config.model}`);
+            console.log(`   Max tokens: ${config.maxTokens}`);
+            console.log(`   Max retries: ${config.maxRetries}`);
+            console.log(`   Timeout: ${config.requestTimeout}ms\n`);
+
+            // Verify API key
+            if (!process.env.ANTHROPIC_API_KEY) {
+              throw new Error('ANTHROPIC_API_KEY environment variable is not set');
+            }
+            console.log(`✅ API key found (${process.env.ANTHROPIC_API_KEY.length} characters)\n`);
 
             // Read the diff
+            console.log(`📖 Reading PR diff...`);
             const diff = fs.readFileSync('pr_diff.txt', 'utf8');
+            console.log(`   Diff size: ${diff.length} characters`);
+
             const changedFiles = process.env.CHANGED_FILES || 'No files detected';
+            console.log(`   Changed files: ${changedFiles.split(' ').length} file(s)\n`);
+
             const wasTruncated = process.env.WAS_TRUNCATED === 'true';
             const originalSize = process.env.ORIGINAL_SIZE || 'unknown';
 
@@ -173,52 +225,54 @@ jobs:
             // Build the prompt
             const prompt = `You are an expert code reviewer for a blockchain/DeFi project.
 
-          ## Project Context
-          - Repository: cryptexfinance/monorepo-v3
-          - Stack: Solidity smart contracts, Next.js frontend, TypeScript/JavaScript APIs
-          - PR #${{ github.event.pull_request.number }} by @${{ github.event.pull_request.user.login }}
-          - Target branch: ${{ github.base_ref }}
+            ## Project Context
+            - Repository: cryptexfinance/monorepo-v3
+            - Stack: Solidity smart contracts, Next.js frontend, TypeScript/JavaScript APIs
+            - PR #${{ github.event.pull_request.number }} by @${{ github.event.pull_request.user.login }}
+            - Target branch: ${{ github.base_ref }}
 
-          ## Changed Files
-          ${changedFiles}
-          ${truncationNote}
+            ## Changed Files
+            ${changedFiles}
+            ${truncationNote}
 
-          ## Your Task
-          Review this PR thoroughly and provide:
-          1. **Summary**: Brief overview of changes
-          2. **Critical Issues**: Security vulnerabilities, bugs, breaking changes (if any)
-          3. **Suggestions**: Code quality, performance, best practices improvements
-          4. **Positive Feedback**: What was done well
-          5. **Recommendation**: Approve, Request Changes, or Comment
+            ## Your Task
+            Review this PR thoroughly and provide:
+            1. **Summary**: Brief overview of changes
+            2. **Critical Issues**: Security vulnerabilities, bugs, breaking changes (if any)
+            3. **Suggestions**: Code quality, performance, best practices improvements
+            4. **Positive Feedback**: What was done well
+            5. **Recommendation**: Approve, Request Changes, or Comment
 
-          ## Review Guidelines
+            ## Review Guidelines
 
-          ### For Solidity (.sol):
-          - **Security**: Reentrancy, access control, external calls, front-running
-          - **Style**: Named imports, proper naming (UPPERCASE constants, _camelCase private)
-          - **Documentation**: NatSpec (@notice, @param, @return)
-          - **Gas optimization**: Storage operations, loops, unnecessary SLOADs
-          - **Testing**: Unit tests, integration tests, fuzzing needs
+            ### For Solidity (.sol):
+            - **Security**: Reentrancy, access control, external calls, front-running
+            - **Style**: Named imports, proper naming (UPPERCASE constants, _camelCase private)
+            - **Documentation**: NatSpec (@notice, @param, @return)
+            - **Gas optimization**: Storage operations, loops, unnecessary SLOADs
+            - **Testing**: Unit tests, integration tests, fuzzing needs
 
-          ### For Frontend (.tsx, .jsx, .ts, .js):
-          - **React**: No logic in render, proper hooks, import order (React → Libs → Internal)
-          - **Styling**: Use theme variables, no inline styles, use styled() or CSS
-          - **Security**: No exposed secrets, validate inputs, XSS prevention
-          - **Performance**: Images <250KB, proper memoization, avoid re-renders
+            ### For Frontend (.tsx, .jsx, .ts, .js):
+            - **React**: No logic in render, proper hooks, import order (React → Libs → Internal)
+            - **Styling**: Use theme variables, no inline styles, use styled() or CSS
+            - **Security**: No exposed secrets, validate inputs, XSS prevention
+            - **Performance**: Images <250KB, proper memoization, avoid re-renders
 
-          ### For All Code:
-          - PR focused and reviewable (~1 hour)
-          - Proper error handling
-          - DRY principles
-          - Testing coverage
-          - Documentation for complex logic
+            ### For All Code:
+            - PR focused and reviewable (~1 hour)
+            - Proper error handling
+            - DRY principles
+            - Testing coverage
+            - Documentation for complex logic
 
-          ## Code Diff
-          \`\`\`diff
-          ${diff}
-          \`\`\`
+            ## Code Diff
+            \`\`\`diff
+            ${diff}
+            \`\`\`
 
-          Provide your review in markdown. Be specific, constructive, and reference line numbers when possible.`;
+            Provide your review in markdown. Be specific, constructive, and reference line numbers when possible.`;
+
+            console.log(`📝 Prompt prepared (${prompt.length} characters)`);
 
             // Prepare the API request
             const requestData = JSON.stringify({
@@ -232,19 +286,25 @@ jobs:
               ]
             });
 
+            console.log(`📦 Request size: ${requestData.length} bytes\n`);
+
             return makeAPIRequest(requestData);
           }
 
+          console.log(`🚀 Starting Claude PR Review...\n`);
+
           reviewPR()
             .then(review => {
+              console.log(`\n✅ Review completed successfully!`);
+              console.log(`   Review length: ${review.length} characters`);
               fs.writeFileSync('claude_review.txt', review);
-              console.log('✅ Review completed successfully');
+              console.log(`   Saved to: claude_review.txt\n`);
               process.exit(0);
             })
             .catch(error => {
-              const errorMsg = `## ❌ Claude Review Failed\n\n**Error**: ${error.message}\n\n### Troubleshooting Steps:\n1. Check that ANTHROPIC_API_KEY is correctly set\n2. Verify your API key has sufficient credits\n3. Check [Anthropic status](https://status.anthropic.com/)\n4. Review the workflow logs for detailed error information\n\n### Error Details:\n\`\`\`\n${error.stack}\n\`\`\``;
+              console.error(`\n❌ Review failed: ${error.message}\n`);
+              const errorMsg = `## ❌ Claude Review Failed\n\n**Error**: ${error.message}\n\n### Troubleshooting Steps:\n1. Check that ANTHROPIC_API_KEY is correctly set\n2. Verify your API key has sufficient credits at console.anthropic.com\n3. Check API status at status.anthropic.com\n4. Review the workflow logs for detailed error information\n\n### Technical Details:\n\`\`\`\n${error.stack}\n\`\`\``;
               fs.writeFileSync('claude_review.txt', errorMsg);
-              console.error('❌ Review failed:', error);
               process.exit(1);
             });
           SCRIPTEOF
@@ -260,40 +320,93 @@ jobs:
           CLAUDE_MAX_TOKENS: ${{ vars.CLAUDE_MAX_TOKENS || '4096' }}
           CLAUDE_MAX_RETRIES: ${{ vars.CLAUDE_MAX_RETRIES || '3' }}
           CLAUDE_RETRY_DELAY: ${{ vars.CLAUDE_RETRY_DELAY || '2000' }}
+        timeout-minutes: 5
         run: |
           # Debug: Check if API key exists
           if [ -z "$ANTHROPIC_API_KEY" ]; then
             echo "❌ ERROR: ANTHROPIC_API_KEY is not set!"
             echo "Please add it in: Settings → Secrets and variables → Actions → Secrets"
+            echo "## ❌ Claude Review Failed" > claude_review.txt
+            echo "" >> claude_review.txt
+            echo "**Error**: ANTHROPIC_API_KEY secret is not configured." >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "Please add your Anthropic API key in repository settings:" >> claude_review.txt
+            echo "Settings → Secrets and variables → Actions → New repository secret" >> claude_review.txt
+            exit 0
           else
-            echo "✅ API key is configured"
+            echo "✅ API key is configured (${#ANTHROPIC_API_KEY} characters)"
           fi
 
           # Debug: Check if files exist
           echo "📁 Checking required files..."
-          ls -la pr_diff.txt review.js || echo "❌ Missing files!"
+          ls -la pr_diff.txt review.js 2>&1 || echo "❌ Missing files!"
 
-          # Create a fallback review file in case of errors
+          # Check diff size
+          if [ -f pr_diff.txt ]; then
+            DIFF_SIZE=$(wc -c < pr_diff.txt)
+            echo "📊 Diff size: $DIFF_SIZE bytes"
+
+            if [ $DIFF_SIZE -eq 0 ]; then
+              echo "⚠️ Warning: pr_diff.txt is empty!"
+              echo "## ⚠️ Empty Diff Detected" > claude_review.txt
+              echo "" >> claude_review.txt
+              echo "The PR diff appears to be empty. This could mean:" >> claude_review.txt
+              echo "- No code changes were detected" >> claude_review.txt
+              echo "- Only ignored files were changed (.md, .json, etc.)" >> claude_review.txt
+              echo "- There was an issue getting the diff" >> claude_review.txt
+              exit 0
+            fi
+          fi
+
+          # Create a fallback review file
           echo "## ⏳ Review in progress..." > claude_review.txt
 
-          # Run the review
+          # Run the review with timeout
           echo "🚀 Starting Claude review..."
-          node review.js 2>&1 | tee review_output.log || {
+          echo "⏱️ Timeout: 5 minutes"
+
+          # Run with timeout and capture output
+          timeout 240s node review.js 2>&1 | tee review_output.log
+          EXIT_CODE=$?
+
+          if [ $EXIT_CODE -eq 124 ]; then
+            # Timeout occurred
+            echo "⏱️ Review timed out after 4 minutes"
+            echo "## ⏱️ Claude Review Timed Out" > claude_review.txt
+            echo "" >> claude_review.txt
+            echo "The review took too long and was cancelled." >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "**Possible causes:**" >> claude_review.txt
+            echo "- Very large diff (>100KB)" >> claude_review.txt
+            echo "- Network issues with Anthropic API" >> claude_review.txt
+            echo "- Rate limiting" >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "**Try:**" >> claude_review.txt
+            echo "- Breaking this PR into smaller PRs" >> claude_review.txt
+            echo "- Re-running the workflow in a few minutes" >> claude_review.txt
+            exit 0
+          elif [ $EXIT_CODE -ne 0 ]; then
+            # Other error occurred
+            echo "❌ Review failed with exit code: $EXIT_CODE"
             echo "## ❌ Claude Review Failed" > claude_review.txt
             echo "" >> claude_review.txt
-            echo "The review process encountered an error." >> claude_review.txt
+            echo "The review encountered an error (exit code: $EXIT_CODE)." >> claude_review.txt
             echo "" >> claude_review.txt
-            echo "### Error Log:" >> claude_review.txt
-            echo "\`\`\`" >> claude_review.txt
-            cat review_output.log >> claude_review.txt
-            echo "\`\`\`" >> claude_review.txt
-            echo "" >> claude_review.txt
+            if [ -f review_output.log ] && [ -s review_output.log ]; then
+              echo "### Error Output:" >> claude_review.txt
+              echo "\`\`\`" >> claude_review.txt
+              tail -50 review_output.log >> claude_review.txt
+              echo "\`\`\`" >> claude_review.txt
+              echo "" >> claude_review.txt
+            fi
             echo "### Common Issues:" >> claude_review.txt
-            echo "- **API key not set**: Add ANTHROPIC_API_KEY in repository secrets" >> claude_review.txt
-            echo "- **Network issues**: Check Anthropic API status" >> claude_review.txt
-            echo "- **Rate limits**: Wait a few minutes and retry" >> claude_review.txt
-            exit 0  # Don't fail the workflow
-          }
+            echo "- **Invalid API key**: Verify your key at console.anthropic.com" >> claude_review.txt
+            echo "- **Rate limits**: Wait a few minutes and re-run" >> claude_review.txt
+            echo "- **Network issues**: Check status.anthropic.com" >> claude_review.txt
+            exit 0
+          else
+            echo "✅ Review completed successfully!"
+          fi
         continue-on-error: true
 
       - name: Post review comment
