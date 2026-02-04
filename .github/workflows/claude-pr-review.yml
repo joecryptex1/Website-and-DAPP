@@ -107,7 +107,7 @@ jobs:
           Keep your review concise.`;
 
             const data = JSON.stringify({
-              model: 'claude-3-5-sonnet-latest',
+              model: 'claude-3-haiku-20240307',
               max_tokens: 4096,
               messages: [{ role: 'user', content: prompt }]
             });
@@ -131,13 +131,16 @@ jobs:
                   try {
                     const response = JSON.parse(body);
                     if (response.error) {
-                      reject(new Error(response.error.message));
+                      console.error('API Error:', JSON.stringify(response.error));
+                      reject(new Error(`${response.error.type}: ${response.error.message}`));
                     } else if (response.content?.[0]?.text) {
                       resolve(response.content[0].text);
                     } else {
+                      console.error('Unexpected response:', body.substring(0, 500));
                       reject(new Error('Unexpected API response'));
                     }
                   } catch (e) {
+                    console.error('Parse error. Response:', body.substring(0, 500));
                     reject(e);
                   }
                 });
@@ -169,7 +172,7 @@ jobs:
             const fs = require('fs');
             const reviewText = fs.readFileSync('claude_review.txt', 'utf8');
 
-            const comment = `🤖 **Claude AI Code Review**\n\n${reviewText}\n\n---\n<sub>Automated review by Claude 3.5 Sonnet</sub>`;
+            const comment = `🤖 **Claude AI Code Review**\n\n${reviewText}\n\n---\n<sub>Automated review by Claude</sub>`;
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
