@@ -182,6 +182,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
         run: |
+          # Create fallback file in case script fails early
+          echo "## ⚠️ Review Failed\n\nThe review script encountered an error before completion." > claude_review.txt
           node review.js
         continue-on-error: true
 
