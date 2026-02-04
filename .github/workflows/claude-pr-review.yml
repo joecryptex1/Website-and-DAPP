@@ -51,78 +51,66 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Create review script
+      - name: Run Claude review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          cat > review.js << 'SCRIPTEOF'
+          node << 'SCRIPT'
           const https = require('https');
           const fs = require('fs');
 
-          async function reviewPR() {
-            // Read the diff
+          function writeError(msg) {
+            fs.writeFileSync('claude_review.txt', `## ❌ Review Failed\n\n${msg}`);
+          }
+
+          async function main() {
+            // Check API key
+            if (!process.env.ANTHROPIC_API_KEY) {
+              writeError('ANTHROPIC_API_KEY secret is not configured.\n\nAdd it in: Settings → Secrets → Actions');
+              process.exit(1);
+            }
+
+            // Check diff file
+            if (!fs.existsSync('pr_diff.txt')) {
+              writeError('pr_diff.txt not found. The diff step may have failed.');
+              process.exit(1);
+            }
+
             const diff = fs.readFileSync('pr_diff.txt', 'utf8');
             const changedFiles = process.env.CHANGED_FILES || 'No files detected';
 
-            // Build the prompt
             const prompt = `You are an expert code reviewer for a blockchain/DeFi project.
 
           ## Project Context
           - Repository: cryptexfinance/monorepo-v3
-          - Stack: Solidity smart contracts, Next.js frontend, TypeScript/JavaScript APIs
-          - PR #${{ github.event.pull_request.number }} by @${{ github.event.pull_request.user.login }}
-          - Target branch: ${{ github.base_ref }}
+          - PR #${process.env.PR_NUMBER} by @${process.env.PR_AUTHOR}
+          - Target branch: ${process.env.BASE_BRANCH}
 
           ## Changed Files
           ${changedFiles}
 
           ## Your Task
-          Review this PR thoroughly and provide:
+          Review this PR and provide:
           1. **Summary**: Brief overview of changes
-          2. **Critical Issues**: Security vulnerabilities, bugs, breaking changes (if any)
-          3. **Suggestions**: Code quality, performance, best practices improvements
-          4. **Positive Feedback**: What was done well
-          5. **Recommendation**: Approve, Request Changes, or Comment
-
-          ## Review Guidelines
-
-          ### For Solidity (.sol):
-          - Security: Check for reentrancy, access control, external calls
-          - Style: Named imports, proper naming (UPPERCASE constants, _camelCase private)
-          - Documentation: NatSpec comments required
-          - Gas optimization opportunities
-          - Testing needs
-
-          ### For Frontend (.tsx, .jsx, .ts, .js):
-          - React best practices (no logic in render, proper hooks usage)
-          - Import order: React → Libraries → Internal
-          - Use logical AND (&&) over ternary when possible
-          - No inline styles (use styled components or CSS)
-          - Use theme variables, not hardcoded colors
-          - Security: No exposed secrets, validate inputs
-          - Performance: Images <250KB, proper memoization
-
-          ### For All Code:
-          - PR should be focused and reviewable (~1 hour)
-          - Proper error handling
-          - Code follows DRY principles
-          - Documentation for complex logic
+          2. **Critical Issues**: Security vulnerabilities, bugs (if any)
+          3. **Suggestions**: Code quality improvements
+          4. **Recommendation**: Approve, Request Changes, or Comment
 
           ## Code Diff
           \`\`\`diff
           ${diff}
           \`\`\`
 
-          Please provide your review in markdown format. Be specific and constructive.`;
+          Be specific and constructive.`;
 
-            // Prepare the API request
             const data = JSON.stringify({
-              model: "claude-3-5-sonnet-20241022",
+              model: 'claude-sonnet-4-20250514',
               max_tokens: 4096,
-              messages: [
-                {
-                  role: "user",
-                  content: prompt
-                }
-              ]
+              messages: [{ role: 'user', content: prompt }]
             });
 
             const options = {
@@ -132,59 +120,46 @@ jobs:
               headers: {
                 'Content-Type': 'application/json',
                 'x-api-key': process.env.ANTHROPIC_API_KEY,
-                'anthropic-version': '2023-06-01',
-                'Content-Length': data.length
+                'anthropic-version': '2023-06-01'
               }
             };
 
             return new Promise((resolve, reject) => {
               const req = https.request(options, (res) => {
                 let body = '';
-                res.on('data', (chunk) => body += chunk);
+                res.on('data', chunk => body += chunk);
                 res.on('end', () => {
                   try {
                     const response = JSON.parse(body);
                     if (response.error) {
                       reject(new Error(response.error.message));
-                    } else if (response.content && response.content[0]) {
+                    } else if (response.content?.[0]?.text) {
                       resolve(response.content[0].text);
                     } else {
-                      reject(new Error('Unexpected API response format'));
+                      reject(new Error('Unexpected API response'));
                     }
-                  } catch (error) {
-                    reject(error);
+                  } catch (e) {
+                    reject(e);
                   }
                 });
               });
-
               req.on('error', reject);
               req.write(data);
               req.end();
             });
           }
 
-          reviewPR()
+          main()
             .then(review => {
               fs.writeFileSync('claude_review.txt', review);
-              console.log('✅ Review completed successfully');
-              process.exit(0);
+              console.log('✅ Review completed');
             })
-            .catch(error => {
-              const errorMsg = `## ❌ Claude Review Failed\n\nError: ${error.message}\n\nPlease check the workflow logs for details.`;
-              fs.writeFileSync('claude_review.txt', errorMsg);
-              console.error('❌ Review failed:', error.message);
+            .catch(err => {
+              console.error('❌ Failed:', err.message);
+              writeError(err.message);
               process.exit(1);
             });
-          SCRIPTEOF
-
-      - name: Run Claude review
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
-        run: |
-          # Create fallback file in case script fails early
-          echo "## ⚠️ Review Failed\n\nThe review script encountered an error before completion." > claude_review.txt
-          node review.js
+          SCRIPT
         continue-on-error: true
 
       - name: Post review comment
