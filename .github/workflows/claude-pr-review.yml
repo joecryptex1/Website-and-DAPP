@@ -60,23 +60,18 @@ jobs:
           BASE_BRANCH: ${{ github.base_ref }}
         run: |
           node << 'SCRIPT'
-          const https = require('https');
           const fs = require('fs');
 
-          function writeError(msg) {
-            fs.writeFileSync('claude_review.txt', `## ❌ Review Failed\n\n${msg}`);
-          }
-
           async function main() {
-            // Check API key
+            const writeError = (msg) => fs.writeFileSync('claude_review.txt', `## ❌ Review Failed\n\n${msg}`);
+
             if (!process.env.ANTHROPIC_API_KEY) {
-              writeError('ANTHROPIC_API_KEY secret is not configured.\n\nAdd it in: Settings → Secrets → Actions');
+              writeError('ANTHROPIC_API_KEY secret is not configured.');
               process.exit(1);
             }
 
-            // Check diff file
             if (!fs.existsSync('pr_diff.txt')) {
-              writeError('pr_diff.txt not found. The diff step may have failed.');
+              writeError('pr_diff.txt not found.');
               process.exit(1);
             }
 
@@ -106,61 +101,46 @@ jobs:
 
           Keep your review concise.`;
 
-            const data = JSON.stringify({
-              model: 'claude-3-haiku-20240307',
-              max_tokens: 4096,
-              messages: [{ role: 'user', content: prompt }]
-            });
-
-            const options = {
-              hostname: 'api.anthropic.com',
-              path: '/v1/messages',
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-api-key': process.env.ANTHROPIC_API_KEY,
-                'anthropic-version': '2023-06-01'
-              }
-            };
-
-            return new Promise((resolve, reject) => {
-              const req = https.request(options, (res) => {
-                let body = '';
-                res.on('data', chunk => body += chunk);
-                res.on('end', () => {
-                  try {
-                    const response = JSON.parse(body);
-                    if (response.error) {
-                      console.error('API Error:', JSON.stringify(response.error));
-                      reject(new Error(`${response.error.type}: ${response.error.message}`));
-                    } else if (response.content?.[0]?.text) {
-                      resolve(response.content[0].text);
-                    } else {
-                      console.error('Unexpected response:', body.substring(0, 500));
-                      reject(new Error('Unexpected API response'));
-                    }
-                  } catch (e) {
-                    console.error('Parse error. Response:', body.substring(0, 500));
-                    reject(e);
-                  }
-                });
+            try {
+              const res = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-api-key': process.env.ANTHROPIC_API_KEY,
+                  'anthropic-version': '2023-06-01'
+                },
+                body: JSON.stringify({
+                  model: 'claude-3-haiku-20240307',
+                  max_tokens: 4096,
+                  messages: [{ role: 'user', content: prompt }]
+                })
               });
-              req.on('error', reject);
-              req.write(data);
-              req.end();
-            });
-          }
 
-          main()
-            .then(review => {
-              fs.writeFileSync('claude_review.txt', review);
-              console.log('✅ Review completed');
-            })
-            .catch(err => {
-              console.error('❌ Failed:', err.message);
+              const data = await res.json();
+              console.log('Response status:', res.status);
+
+              if (!res.ok) {
+                console.error('API Error:', JSON.stringify(data));
+                writeError(`API Error (${res.status}): ${JSON.stringify(data.error || data)}`);
+                process.exit(1);
+              }
+
+              if (data.content?.[0]?.text) {
+                fs.writeFileSync('claude_review.txt', data.content[0].text);
+                console.log('✅ Review completed');
+              } else {
+                console.error('Unexpected response:', JSON.stringify(data));
+                writeError('Unexpected API response format');
+                process.exit(1);
+              }
+            } catch (err) {
+              console.error('Request failed:', err);
               writeError(err.message);
               process.exit(1);
-            });
+            }
+          }
+
+          main();
           SCRIPT
         continue-on-error: true
 
