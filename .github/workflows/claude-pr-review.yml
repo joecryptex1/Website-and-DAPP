@@ -194,23 +194,35 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          response=$(curl -s https://api.anthropic.com/v1/messages \
-            -H "x-api-key: $ANTHROPIC_API_KEY" \
-            -H "anthropic-version: 2023-06-01" \
-            -H "content-type: application/json" \
-            -d @- << 'EOF'
+          # Read the prompt and properly escape it for JSON
+          PROMPT=$(cat review_prompt.txt)
+
+          # Create the JSON payload with proper escaping using jq
+          cat > request.json << 'JSONEOF'
           {
             "model": "claude-sonnet-4-20250514",
             "max_tokens": 4096,
             "messages": [
               {
                 "role": "user",
-                "content": "$(cat review_prompt.txt | jq -Rs .)"
+                "content": ""
               }
             ]
           }
-          EOF
-          )
+          JSONEOF
+
+          # Use jq to properly insert the prompt content (handles all escaping)
+          jq --arg prompt "$PROMPT" '.messages[0].content = $prompt' request.json > request_final.json
+
+          # Make the API call
+          response=$(curl -s https://api.anthropic.com/v1/messages \
+            -H "x-api-key: $ANTHROPIC_API_KEY" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "content-type: application/json" \
+            -d @request_final.json)
+
+          # Save full response for debugging
+          echo "$response" > api_response.json
 
           # Extract the review text from Claude's response
           review_text=$(echo "$response" | jq -r '.content[0].text // "Error: Could not parse Claude response"')
@@ -223,7 +235,11 @@ jobs:
             error_message=$(echo "$response" | jq -r '.error.message')
             echo "❌ Claude API Error: $error_message"
             echo "error=true" >> $GITHUB_OUTPUT
-            echo "## ❌ Claude Review Failed\n\nAPI Error: $error_message" > claude_review.txt
+            echo "## ❌ Claude Review Failed" > claude_review.txt
+            echo "" >> claude_review.txt
+            echo "API Error: $error_message" >> claude_review.txt
+            echo "" >> claude_review.txt
+            echo "Check the workflow logs for more details." >> claude_review.txt
           else
             echo "error=false" >> $GITHUB_OUTPUT
           fi
