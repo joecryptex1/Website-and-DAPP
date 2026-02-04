@@ -152,7 +152,7 @@ jobs:
             const fs = require('fs');
             const reviewText = fs.readFileSync('claude_review.txt', 'utf8');
 
-            const comment = `🤖 **Claude AI Code Review**\n\n${reviewText}\n\n---\n<sub>Automated review by Claude</sub>`;
+            const comment = `# 🤖 **Claude AI Code Review**\n\n${reviewText}\n\n---\n<sub>Automated review by Claude</sub>`;
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
